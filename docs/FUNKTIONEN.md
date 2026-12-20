@@ -19,7 +19,8 @@ Geplant, noch nicht vorhanden: Favoriten, Klang, Einschlaftimer, grafischer Edit
 - **Wozu:** Auf einen Blick sehen, wo was läuft, und einen Raum auswählen.
 - **Aufruf:** Ab 720 px Kartenbreite steht die Liste links. Darunter öffnet sie ein Tipp auf „Räume & Gruppen“. Ein Tipp auf einen Raum wählt ihn aus.
 - **Beispiele:** Spielen Wohnzimmer und Küche als Gruppe und das Bad allein, steht oben „2 aktiv“ und die Gruppe erscheint als „Wohnzimmer + Küche“.
-- **Einstellungen:** siehe [Konfiguration](#konfiguration).
+- **Modell:** Neben dem Zustand steht das Lautsprechermodell, etwa „Pausiert · Era 100“. Heißt der Raum so wie das Modell (Raum „Roam“ mit einer Roam), entfällt es, ohne Rücksicht auf Groß- und Kleinschreibung. `show_model: false` blendet es überall aus.
+- **Einstellungen:** `entities`, `title`, `show_model`, siehe [Konfiguration](#konfiguration).
 - **Aufbau:** `src/data/rooms.ts` liest Register und `group_members`, `src/views/room-list.ts` zeichnet. Der erste Eintrag in `group_members` ist der Koordinator. Siehe [KONZEPT.md](KONZEPT.md).
 - **Rechte und Grenzen:** nur lesend. Beim Öffnen ist der erste spielende Raum gewählt. Die Auswahl gilt, bis die Seite neu geladen wird. Ist nur ein Teil einer Gruppe konfiguriert, zeigt die Karte trotzdem die ganze Gruppe.
 - **Fehlerbilder:**
@@ -110,6 +111,7 @@ entities:
 |---|---|---|
 | `entities` | alle gefundenen Sonos-Player | Räume in der gewünschten Reihenfolge |
 | `title` | „Räume & Gruppen“ | Überschrift der Raumliste |
+| `show_model` | `true` | `false` blendet das Lautsprechermodell in Liste, Kopfzeile und Gruppenfenster aus |
 
 Die Farben kommen aus dem HA-Theme. Eigene Werte setzt man im Theme über diese Variablen:
 
@@ -131,7 +133,7 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 - **Wozu:** Die Karte ohne Home Assistant und ohne Lautsprecher ansehen.
 - **Aufruf:** im Projektordner `npm run dev`, dann `http://127.0.0.1:5190/` im Browser öffnen. Beenden mit Strg+C.
 - **Beispiele:** `http://127.0.0.1:5190/?width=390&theme=light&lang=en` zeigt die helle Handy-Ansicht auf Englisch.
-- **Einstellungen:** Auswahlfelder für Breite, Farben, Sprache und Dienste. „Dienste“ stellt langsame Antworten, einen Lautsprecher ohne Reaktion und Fehler nach. Neu laden setzt alles zurück.
+- **Einstellungen:** Auswahlfelder für Breite, Farben, Sprache, Dienste und Modell (entspricht `show_model`). „Dienste“ stellt langsame Antworten, einen Lautsprecher ohne Reaktion und Fehler nach. Neu laden setzt alles zurück.
 - **Aufbau:** `dev/`, mit nachgestellten Daten aus `dev/mock-hass.ts` und nachgestellten Diensten aus `dev/simulator.ts`.
 - **Rechte und Grenzen:** nur am eigenen Rechner erreichbar, keine Verbindung zu Home Assistant, kein Teil des Bundles.
 - **Fehlerbilder:** „Port 5190 is already in use“: Es läuft schon eine Vorschau.

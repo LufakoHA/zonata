@@ -1,6 +1,6 @@
 import type { HomeAssistant } from '../types';
 import { hasFeature } from './playback';
-import { buildGroups, type Room, type RoomGroup } from './rooms';
+import { buildGroups, type Room, type RoomGroup, type RoomOptions } from './rooms';
 import { readVolumes, type RoomVolume } from './volume';
 
 const GROUPING = 524288;
@@ -22,8 +22,9 @@ export function groupCandidates(
   hass: HomeAssistant,
   playerIds: string[],
   group: RoomGroup,
+  options: RoomOptions = {},
 ): GroupCandidate[] {
-  const groups = buildGroups(hass, playerIds);
+  const groups = buildGroups(hass, playerIds, options);
   const rooms = new Map(
     [...groups.flatMap((entry) => entry.members), ...group.members].map((room) => [
       room.entityId,

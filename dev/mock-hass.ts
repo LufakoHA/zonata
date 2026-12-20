@@ -96,11 +96,11 @@ const ROOMS: MockRoom[] = [
       entity_picture: cover('#065f46', '#fbbf24'),
     },
   },
-  { key: 'werkstatt', name: 'Werkstatt', model: 'Play:1', state: 'idle', volume: 0.2 },
+  { key: 'roam', name: 'Roam', model: 'Roam', state: 'idle', volume: 0.2 },
   { key: 'terrasse', name: 'Terrasse', model: 'Move 2', state: 'unavailable', volume: 0 },
 ];
 
-/** EQ-Entitäten je Gerät: eine Soundbar, normale Lautsprecher, die Werkstatt ganz ohne. */
+/** EQ-Entitäten je Gerät: eine Soundbar, normale Lautsprecher, der Roam ganz ohne. */
 const SPEAKER_EQ = { bass: 2, treble: 1, loudness: 'on' };
 const EQ: Record<string, Record<string, number | string>> = {
   wohnzimmer: { ...SPEAKER_EQ, night_mode: 'off', dialog_level: 'on' },

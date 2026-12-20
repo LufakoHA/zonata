@@ -7,6 +7,9 @@ export function parseConfig(config: CardConfig): CardConfig {
   if (!config || typeof config !== 'object') throw new Error('Invalid configuration');
   const { entities, title } = config;
   if (title !== undefined && typeof title !== 'string') throw new Error('"title" must be a text');
+  if (config.show_model !== undefined && typeof config.show_model !== 'boolean') {
+    throw new Error('"show_model" must be true or false');
+  }
   if (entities === undefined) return { ...config };
   if (!Array.isArray(entities)) throw new Error('"entities" must be a list of media players');
   for (const id of entities) {

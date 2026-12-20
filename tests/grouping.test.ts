@@ -9,9 +9,9 @@ const LIVING = 'media_player.wohnzimmer';
 const KITCHEN = 'media_player.kueche';
 const BATH = 'media_player.bad';
 const OFFICE = 'media_player.buero';
-const WORKSHOP = 'media_player.werkstatt';
+const ROAM = 'media_player.roam';
 const TERRACE = 'media_player.terrasse';
-const ALL = [LIVING, KITCHEN, BATH, OFFICE, WORKSHOP, TERRACE];
+const ALL = [LIVING, KITCHEN, BATH, OFFICE, ROAM, TERRACE];
 
 const ROW = (id: string) => `.candidates li:nth-child(${ALL.indexOf(id) + 1})`;
 const BOX = (id: string) => `${ROW(id)} input[type='checkbox']`;
@@ -114,9 +114,9 @@ describe('Gruppieren', () => {
     const { click, calls, text, regroup } = await openDialog();
     await click(SELECT_ALL);
     expect(calls()).toEqual([
-      ['media_player.join', LIVING, { group_members: [BATH, OFFICE, WORKSHOP] }],
+      ['media_player.join', LIVING, { group_members: [BATH, OFFICE, ROAM] }],
     ]);
-    await regroup([LIVING, KITCHEN, BATH, OFFICE, WORKSHOP]);
+    await regroup([LIVING, KITCHEN, BATH, OFFICE, ROAM]);
     expect(text('dialog .toast')).toBe('5 Räume gruppiert');
   });
 
@@ -151,7 +151,7 @@ describe('Gruppieren', () => {
     await pass(20_000);
     expect(find('.toast')).toBeNull();
     finish();
-    await regroup([LIVING, KITCHEN, BATH, OFFICE, WORKSHOP]);
+    await regroup([LIVING, KITCHEN, BATH, OFFICE, ROAM]);
     expect(text('dialog .toast')).toBe('5 Räume gruppiert');
   });
 

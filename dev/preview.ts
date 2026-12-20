@@ -19,12 +19,13 @@ customElements.define('ha-card', PreviewHaCard);
 const form = document.querySelector<HTMLFormElement>('#controls')!;
 const stage = document.querySelector<HTMLElement>('#stage')!;
 const card = document.createElement('zonata-card') as ZonataCard;
-card.setConfig({
+const config = {
   type: 'custom:zonata-card',
-  entities: ['wohnzimmer', 'kueche', 'bad', 'buero', 'werkstatt', 'terrasse'].map(
+  entities: ['wohnzimmer', 'kueche', 'bad', 'buero', 'roam', 'terrasse'].map(
     (key) => `media_player.${key}`,
   ),
-});
+};
+card.setConfig(config);
 stage.append(card);
 
 const params = new URLSearchParams(location.search);
@@ -41,6 +42,7 @@ function apply(): void {
   document.documentElement.dataset['theme'] = String(data.get('theme'));
   simulator.setLanguage(String(data.get('lang')));
   simulator.mode = data.get('services') as ServiceMode;
+  card.setConfig({ ...config, show_model: data.get('model') !== 'hide' });
 }
 
 form.addEventListener('change', apply);

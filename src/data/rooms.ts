@@ -35,15 +35,24 @@ export function groupMemberIds(hass: HomeAssistant, entityId: string): string[] 
   return members.includes(entityId) ? members.filter((id) => typeof id === 'string') : [entityId];
 }
 
+export interface RoomOptions {
+  /** `false` blendet das Modell überall aus. */
+  showModel?: boolean;
+}
+
 /** Fasst Räume zu Gruppen zusammen. Jeder Raum kommt genau einmal vor. */
-export function buildGroups(hass: HomeAssistant, entityIds: string[]): RoomGroup[] {
+export function buildGroups(
+  hass: HomeAssistant,
+  entityIds: string[],
+  options: RoomOptions = {},
+): RoomGroup[] {
   const seen = new Set<string>();
   const groups: RoomGroup[] = [];
   for (const entityId of entityIds) {
     if (seen.has(entityId)) continue;
     const members = groupMemberIds(hass, entityId)
       .filter((id) => !seen.has(id) && (id === entityId || hass.states[id]))
-      .map((id) => toRoom(hass, id));
+      .map((id) => toRoom(hass, id, options));
     members.forEach((room) => seen.add(room.entityId));
     const coordinator = members[0];
     if (coordinator) groups.push({ coordinator, members, state: coordinator.state });
@@ -68,12 +77,23 @@ export function selectGroup(groups: RoomGroup[], entityId?: string): RoomGroup |
   );
 }
 
-function toRoom(hass: HomeAssistant, entityId: string): Room {
+/** Das Modell, außer es lautet wie der Raum (etwa ein Raum namens „Beam“ mit einer Beam). */
+export function visibleModel(model: string | null | undefined, name: string): string | undefined {
+  const text = model?.trim();
+  if (!text) return undefined;
+  return text.toLocaleLowerCase() === name.trim().toLocaleLowerCase() ? undefined : text;
+}
+
+function toRoom(hass: HomeAssistant, entityId: string, options: RoomOptions): Room {
   const deviceId = hass.entities?.[entityId]?.device_id;
-  const model = deviceId ? hass.devices?.[deviceId]?.model : undefined;
+  const name = roomName(hass, entityId);
+  const model =
+    options.showModel === false || !deviceId
+      ? undefined
+      : visibleModel(hass.devices?.[deviceId]?.model, name);
   return {
     entityId,
-    name: roomName(hass, entityId),
+    name,
     ...(model ? { model } : {}),
     state: playState(hass.states[entityId]?.state),
   };

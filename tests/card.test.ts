@@ -5,7 +5,7 @@ import type { CardConfig, HomeAssistant } from '../src/types';
 
 const BATH = 'media_player.bad';
 const OFFICE = 'media_player.buero';
-const WORKSHOP = 'media_player.werkstatt';
+const ROAM = 'media_player.roam';
 
 async function mount(hass: HomeAssistant, config: Partial<CardConfig> = {}) {
   const card = document.createElement('zonata-card') as ZonataCard;
@@ -37,7 +37,7 @@ describe('Karte', () => {
 
   it('zeigt Raumliste, Zähler und den ersten spielenden Raum', async () => {
     const { text, all } = await mount(createMockHass(), {
-      entities: [OFFICE, 'media_player.kueche', WORKSHOP],
+      entities: [OFFICE, 'media_player.kueche', ROAM],
     });
     expect(all('.room')).toHaveLength(3);
     expect(text('.list-head .pill')).toBe('1 aktiv');
@@ -47,25 +47,25 @@ describe('Karte', () => {
   });
 
   it('wechselt den Raum, schließt die Liste und behält die Auswahl', async () => {
-    const { card, text, all } = await mount(createMockHass(), { entities: [BATH, WORKSHOP] });
+    const { card, text, all } = await mount(createMockHass(), { entities: [BATH, ROAM] });
     all('.toggle')[0]!.click();
     await card.updateComplete;
     expect(all('.toggle')[0]!.getAttribute('aria-expanded')).toBe('true');
     all('.room')[1]!.click();
     await card.updateComplete;
-    expect(text('.player h2')).toBe('Werkstatt');
+    expect(text('.player h2')).toBe('Roam');
     expect(text('.track h3')).toBe('Es läuft nichts');
     expect(all('.list.open')).toHaveLength(0);
 
     card.hass = withState(card.hass!, BATH, { state: 'paused' });
     await card.updateComplete;
-    expect(text('.player h2')).toBe('Werkstatt');
+    expect(text('.player h2')).toBe('Roam');
     expect(text('.list-head .pill')).toBe('0 aktiv');
   });
 
   it('bleibt beim ersten Raum, wenn später ein anderer zu spielen beginnt', async () => {
-    const { card, text } = await mount(createMockHass(), { entities: [OFFICE, WORKSHOP] });
-    card.hass = withState(card.hass!, WORKSHOP, { state: 'playing' });
+    const { card, text } = await mount(createMockHass(), { entities: [OFFICE, ROAM] });
+    card.hass = withState(card.hass!, ROAM, { state: 'playing' });
     await card.updateComplete;
     expect(text('.player h2')).toBe('Büro');
   });
@@ -86,6 +86,15 @@ describe('Karte', () => {
     expect(text('.room-text')).toBe('Terrasse Nicht verfügbar · Move 2');
     expect(text('.track h3')).toBe('Nicht verfügbar');
     expect(card.shadowRoot!.textContent).not.toContain('Es läuft nichts');
+  });
+
+  it('wiederholt den Raumnamen nicht als Modell und blendet das Modell auf Wunsch aus', async () => {
+    const roam = await mount(createMockHass(), { entities: [ROAM] });
+    expect(roam.text('.room-text')).toBe('Roam Es läuft nichts Bereit');
+    expect(roam.card.shadowRoot!.textContent).not.toMatch(/·\s*Roam/);
+    const hidden = await mount(createMockHass(), { entities: [BATH], show_model: false });
+    expect(hidden.text('.room-text')).not.toContain('Era 100');
+    expect(hidden.card.shadowRoot!.textContent).not.toContain('Era 100');
   });
 
   it('ersetzt ein nicht ladbares Cover durch ein Symbol', async () => {

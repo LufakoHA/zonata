@@ -6,7 +6,7 @@ import { mountCard } from './helpers';
 const LIVING = 'media_player.wohnzimmer';
 const BATH = 'media_player.bad';
 const OFFICE = 'media_player.buero';
-const WORKSHOP = 'media_player.werkstatt';
+const ROAM = 'media_player.roam';
 
 const SHUFFLE = '.mode:first-child';
 const REPEAT = '.mode:last-child';
@@ -60,10 +60,10 @@ describe('Wiedergabedaten', () => {
     const allowed = (entityId: string, states = hass) =>
       Object.entries(readPlayback(states, entityId).can).flatMap(([key, on]) => (on ? [key] : []));
     expect(allowed(BATH)).toEqual(['playPause']);
-    expect(allowed(WORKSHOP)).toEqual([]);
+    expect(allowed(ROAM)).toEqual([]);
     expect(allowed('media_player.terrasse')).toEqual([]);
-    const tv = withState(hass, WORKSHOP, { state: 'playing', attributes: { source: 'TV' } });
-    expect(allowed(WORKSHOP, tv)).toEqual([]);
+    const tv = withState(hass, ROAM, { state: 'playing', attributes: { source: 'TV' } });
+    expect(allowed(ROAM, tv)).toEqual([]);
   });
 });
 

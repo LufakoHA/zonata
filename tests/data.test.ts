@@ -8,6 +8,7 @@ import {
   findSonosPlayers,
   groupName,
   selectGroup,
+  visibleModel,
 } from '../src/data/rooms';
 import { translator } from '../src/localize';
 import { de } from '../src/localize/de';
@@ -17,14 +18,14 @@ const LIVING = 'media_player.wohnzimmer';
 const KITCHEN = 'media_player.kueche';
 const BATH = 'media_player.bad';
 const OFFICE = 'media_player.buero';
-const WORKSHOP = 'media_player.werkstatt';
+const ROAM = 'media_player.roam';
 
 describe('Räume', () => {
   it('findet nur sichtbare Player der Sonos-Integration, nach Namen sortiert', () => {
     const hass = createMockHass();
     hass.entities![BATH] = { ...hass.entities![BATH]!, hidden: true };
     const names = findSonosPlayers(hass).map((id) => hass.states[id]!.attributes['friendly_name']);
-    expect(names).toEqual(['Büro', 'Küche', 'Terrasse', 'Werkstatt', 'Wohnzimmer']);
+    expect(names).toEqual(['Büro', 'Küche', 'Roam', 'Terrasse', 'Wohnzimmer']);
   });
 
   it('kommt ohne Register aus', () => {
@@ -60,6 +61,27 @@ describe('Gruppen', () => {
     expect(buildGroups(hass, [LIVING, BATH]).map(groupName)).toEqual(['Wohnzimmer', 'Bad']);
   });
 
+  it('zeigt das Modell nur, wenn es anders heißt als der Raum', () => {
+    expect(visibleModel('Beam', 'Beam')).toBeUndefined();
+    expect(visibleModel(' beam ', 'BEAM')).toBeUndefined();
+    expect(visibleModel('Era 100', 'Bad')).toBe('Era 100');
+    expect(visibleModel('', 'Bad')).toBeUndefined();
+    expect(visibleModel(null, 'Bad')).toBeUndefined();
+    const hass = createMockHass();
+    const [roam, bath] = buildGroups(hass, [ROAM, BATH]);
+    expect(roam!.coordinator.model).toBeUndefined();
+    expect(bath!.coordinator.model).toBe('Era 100');
+  });
+
+  it('blendet das Modell auf Wunsch überall aus', () => {
+    const groups = buildGroups(createMockHass(), [LIVING, BATH], { showModel: false });
+    expect(groups.flatMap((group) => group.members).map((room) => room.model)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
   it('zeigt einen fehlenden Player als nicht verfügbar', () => {
     const [group] = buildGroups(createMockHass(), ['media_player.weg']);
     expect(group!.state).toBe('unavailable');
@@ -88,15 +110,15 @@ describe('Medien', () => {
   });
 
   it('erfindet nichts, wenn keine Medien gemeldet werden', () => {
-    expect(readMedia(createMockHass(), WORKSHOP)).toEqual({});
+    expect(readMedia(createMockHass(), ROAM)).toEqual({});
   });
 
   it('nennt den Eingang als Titel, aber nicht doppelt', () => {
-    const hass = withState(createMockHass(), WORKSHOP, {
+    const hass = withState(createMockHass(), ROAM, {
       state: 'playing',
       attributes: { source: 'TV' },
     });
-    expect(readMedia(hass, WORKSHOP)).toEqual({ title: 'TV' });
+    expect(readMedia(hass, ROAM)).toEqual({ title: 'TV' });
   });
 });
 
@@ -107,6 +129,8 @@ describe('Konfiguration', () => {
     expect(() => parseConfig({ type, entities: ['light.x'] })).toThrow('light.x');
     expect(() => parseConfig({ type, entities: LIVING as never })).toThrow('list');
     expect(() => parseConfig({ type, title: 5 as never })).toThrow('title');
+    expect(() => parseConfig({ type, show_model: 'nein' as never })).toThrow('show_model');
+    expect(parseConfig({ type, show_model: false }).show_model).toBe(false);
   });
 
   it('entfernt doppelte Räume', () => {

@@ -12,6 +12,7 @@ import {
   groupMemberIds,
   groupName,
   selectGroup,
+  type RoomOptions,
 } from './data/rooms';
 import { canGroup, groupCandidates, type GroupCandidate } from './data/grouping';
 import { readLevel, readVolumes, type RoomVolume } from './data/volume';
@@ -114,7 +115,7 @@ export class ZonataCard extends LitElement {
   protected override willUpdate(): void {
     if (this._selected || !this.hass || !this._config) return;
     // Die erste Auswahl bleibt bestehen, auch wenn später ein anderer Raum zu spielen beginnt.
-    const groups = buildGroups(this.hass, this._playerIds(this.hass));
+    const groups = buildGroups(this.hass, this._playerIds(this.hass), this._roomOptions);
     this._selected = selectGroup(groups)?.coordinator.entityId;
   }
 
@@ -145,7 +146,7 @@ export class ZonataCard extends LitElement {
     clearTimeout(this._tick);
     if (!hass || !this._config) return html``;
     const t = translator(hass);
-    const groups = buildGroups(hass, this._playerIds(hass));
+    const groups = buildGroups(hass, this._playerIds(hass), this._roomOptions);
     const selected = selectGroup(groups, this._selected);
     if (!selected) return html`<ha-card><p class="message">${t('no_players')}</p></ha-card>`;
 
@@ -156,7 +157,7 @@ export class ZonataCard extends LitElement {
     const elapsed = this._seek.elapsed(playback, Date.now());
     this._scheduleTick(playback, elapsed);
     const volumes = readVolumes(hass, selected);
-    const candidates = groupCandidates(hass, this._playerIds(hass), selected);
+    const candidates = groupCandidates(hass, this._playerIds(hass), selected, this._roomOptions);
     const pausable = groups
       .map((group) => readPlayback(hass, group.coordinator.entityId))
       .filter((entry) => entry.playing && entry.can.playPause)
@@ -405,6 +406,10 @@ export class ZonataCard extends LitElement {
     const result = await confirmation.result;
     if (result === false) this._toast.show(translator(this.hass)('no_response'), true);
     else if (result && options.done) this._toast.show(options.done);
+  }
+
+  private get _roomOptions(): RoomOptions {
+    return { showModel: this._config?.show_model !== false };
   }
 
   private _playerIds(hass: HomeAssistant): string[] {

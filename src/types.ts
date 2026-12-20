@@ -42,4 +42,6 @@ export interface CardConfig {
   title?: string;
   /** Sonos-Player in der gewünschten Reihenfolge. Ohne Angabe alle gefundenen. */
   entities?: string[];
+  /** `false` blendet das Lautsprechermodell aus. Standard: anzeigen. */
+  show_model?: boolean;
 }
