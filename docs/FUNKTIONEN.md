@@ -9,10 +9,11 @@ Stand: Paket D.
 - **Wiedergabe steuern:** Play/Pause, Zurück, Weiter, Zufall, Wiederholen, Springen im Titel, alle Räume pausieren.
 - **Lautstärke:** Regler und Stumm je Raum, bei Gruppen zusätzlich für alle zusammen.
 - **Gruppieren:** Räume zu einer Gruppe verbinden und wieder trennen.
+- **Favoriten:** die Sonos-Favoriten als Kacheln, ein Tipp spielt sie im gewählten Raum.
 - **Meldungen:** kurze Bestätigungen und Fehler in der Karte.
 - **Vorschau:** die Karte ohne Home Assistant ansehen (für die Entwicklung).
 
-Geplant, noch nicht vorhanden: Favoriten, Klang, Einschlaftimer, grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md).
+Geplant, noch nicht vorhanden: Klang, Einschlaftimer, grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md).
 
 ## Raumliste
 
@@ -85,6 +86,30 @@ Geplant, noch nicht vorhanden: Favoriten, Klang, Einschlaftimer, grafischer Edit
   - „wird hinzugefügt …“ bleibt einige Sekunden stehen: Sonos gruppiert einen Raum nach dem anderen.
   - Der Haken springt zurück: Die Änderung ist gescheitert, die Meldung nennt den Grund.
 
+## Favoriten
+
+- **Wozu:** Sonos-Favoriten (Playlists, Sender, Alben) mit einem Tipp im gewählten Raum oder in der gewählten Gruppe starten.
+- **Aufruf:**
+  - Reiter „Sonos Favoriten“ über der Wiedergabe: alle Favoriten. Pfeiltasten links/rechts wechseln zwischen den Reitern.
+  - Schnellzugriff unter der Wiedergabe: die ersten sechs, „Alle anzeigen“ öffnet den Reiter.
+  - Tipp auf eine Kachel spielt den Favoriten.
+- **Beispiele:**
+  - Gewählt ist „Wohnzimmer + Küche“, Tipp auf „Beispielradio“: Die ganze Gruppe spielt den Sender, oben steht „„Beispielradio“ läuft in Wohnzimmer + Küche.“
+  - Läuft gerade ein Sender oder eine Playlist mit dem Namen eines Favoriten, hat dessen Kachel einen Rahmen in Akzentfarbe und den Zusatz „Läuft“.
+- **Einstellungen:** `show_favorite_images` (Standard `true`). `false` lädt keine Favoritenbilder, alle Kacheln zeigen dann den Platzhalter.
+- **Aufbau:** `src/data/favorites.ts` fragt den Medienbrowser von Home Assistant (`media_player/browse_media`): erst die Favoriten, dann jeden Ordner (Playlists, Radio …). Der Ordnername steht als Art unter dem Titel. Abgespielt wird mit `media_player.play_media`, Art `favorite_item_id`, immer am Koordinator der Gruppe. `src/controllers/favorites.ts` hält die Liste, `src/views/favorites.ts` zeichnet. Zu den Bildern siehe [ADR 0002](adr/0002-favoritenbilder.md).
+- **Rechte und Grenzen:**
+  - Favoriten gelten für das ganze Sonos-System. Geladen wird einmal über den gewählten oder einen anderen erreichbaren Lautsprecher, beim Öffnen des Reiters erneut. Die alte Liste bleibt dabei stehen.
+  - Anlegen, Umbenennen und Löschen geht nur in der Sonos-App.
+  - Favoritenbilder lädt der Browser direkt vom Musikdienst oder vom Lautsprecher, denn Home Assistant leitet sie nicht weiter. Zugelassen sind nur `http`, `https` und Pfade auf Home Assistant.
+  - „Läuft“ ist ein Namensvergleich mit Sender und Playlist. Sonos meldet keine Kennung des laufenden Favoriten, bei Alben und Titeln gibt es deshalb keine Markierung.
+  - Eine Bestätigung erscheint erst, wenn Home Assistant die neue Wiedergabe meldet. Bis dahin sind die Kacheln gesperrt und die gewählte zeigt „Startet …“.
+- **Fehlerbilder:**
+  - „Keine Sonos-Favoriten vorhanden.“: In der Sonos-App gibt es keine Favoriten. Nach dem Anlegen den Reiter neu öffnen oder „Erneut laden“ drücken.
+  - „Die Favoriten konnten nicht geladen werden.“ mit „Erneut laden“: Der Medienbrowser hat nicht geantwortet, etwa weil der Lautsprecher gerade neu startet.
+  - „… ist nicht erreichbar.“: Der gewählte Raum ist aus. Die Kacheln sind gesperrt, ein anderer Raum lässt sich wählen.
+  - Platzhalter statt Bild: kein Bild gemeldet, Bilder abgeschaltet, Adresse nicht zugelassen oder vom Browser blockiert (etwa ein `http`-Bild vom Lautsprecher, wenn Home Assistant über `https` läuft).
+
 ## Meldungen
 
 - **Wozu:** Bestätigt Aktionen, deren Wirkung man leicht übersieht, und zeigt Fehler.
@@ -112,6 +137,7 @@ entities:
 | `entities` | alle gefundenen Sonos-Player | Räume in der gewünschten Reihenfolge |
 | `title` | „Räume & Gruppen“ | Überschrift der Raumliste |
 | `show_model` | `true` | `false` blendet das Lautsprechermodell in Liste, Kopfzeile und Gruppenfenster aus |
+| `show_favorite_images` | `true` | `false` lädt keine Favoritenbilder (siehe [Favoriten](#favoriten)) |
 
 Die Farben kommen aus dem HA-Theme. Eigene Werte setzt man im Theme über diese Variablen:
 
@@ -133,7 +159,7 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 - **Wozu:** Die Karte ohne Home Assistant und ohne Lautsprecher ansehen.
 - **Aufruf:** im Projektordner `npm run dev`, dann `http://127.0.0.1:5190/` im Browser öffnen. Beenden mit Strg+C.
 - **Beispiele:** `http://127.0.0.1:5190/?width=390&theme=light&lang=en` zeigt die helle Handy-Ansicht auf Englisch.
-- **Einstellungen:** Auswahlfelder für Breite, Farben, Sprache, Dienste und Modell (entspricht `show_model`). „Dienste“ stellt langsame Antworten, einen Lautsprecher ohne Reaktion und Fehler nach. Neu laden setzt alles zurück.
+- **Einstellungen:** Auswahlfelder für Breite, Farben, Sprache, Dienste, Modell (`show_model`), Favoriten (normal, keine, Ladefehler; lädt die Seite neu) und Favoritenbilder (`show_favorite_images`). Die Auswahl steht in der Adresse und übersteht ein Neuladen. „Dienste“ stellt langsame Antworten, einen Lautsprecher ohne Reaktion und Fehler nach. Neu laden setzt alles zurück.
 - **Aufbau:** `dev/`, mit nachgestellten Daten aus `dev/mock-hass.ts` und nachgestellten Diensten aus `dev/simulator.ts`.
 - **Rechte und Grenzen:** nur am eigenen Rechner erreichbar, keine Verbindung zu Home Assistant, kein Teil des Bundles.
 - **Fehlerbilder:** „Port 5190 is already in use“: Es läuft schon eine Vorschau.
@@ -149,6 +175,10 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 | Regler „Lautstärke“ oder „Gruppenlautstärke“ | Lautstärke stellen |
 | Lautsprecher-Symbol | stumm schalten, wieder einschalten |
 | „Gruppieren“ | Fenster zum Verbinden und Trennen öffnen |
+| Reiter „Wiedergabe“ / „Sonos Favoriten“ | Ansicht wechseln (auch Pfeiltasten) |
+| Kachel eines Favoriten | Favorit im gewählten Raum oder in der Gruppe abspielen |
+| „Alle anzeigen“ | Reiter „Sonos Favoriten“ öffnen |
+| „Erneut laden“ | Favoriten neu laden |
 | Escape, „Fertig“ oder Klick neben das Fenster | Fenster schließen |
 | „Alle Räume pausieren“ | pausiert jeden spielenden Raum der Karte |
 | `npm run dev` | Vorschau starten |

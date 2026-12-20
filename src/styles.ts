@@ -803,6 +803,171 @@ export const styles = css`
 
   /* Meldung */
 
+  .tabs {
+    display: inline-flex;
+    gap: 4px;
+    margin-top: 16px;
+    padding: 4px;
+    background: var(--_raised);
+    border: 1px solid var(--_border);
+    border-radius: var(--_radius);
+  }
+
+  .tabs [role='tab'] {
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--_muted);
+    border-radius: calc(var(--_radius) - 4px);
+  }
+
+  .tabs [role='tab']:hover {
+    color: var(--_text);
+  }
+
+  /* Wie in der Vorlage: der aktive Reiter in Textfarbe, die Schrift in Hintergrundfarbe. */
+  .tabs [aria-selected='true'],
+  .tabs [aria-selected='true']:hover {
+    font-weight: 600;
+    color: var(--_solid);
+    background: var(--_text);
+  }
+
+  .quick-favorites {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--_border);
+  }
+
+  .section-head {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .section-head h3 {
+    font-size: 15px;
+  }
+
+  .link {
+    padding: 8px 4px;
+    font-size: 13px;
+    color: var(--_muted);
+  }
+
+  .link:hover {
+    color: var(--_text);
+  }
+
+  .favorite-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: 12px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .favorite-grid.quick {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    margin: 0;
+  }
+
+  .favorite {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    padding: 10px;
+    background: var(--_raised);
+    border-color: var(--_border);
+  }
+
+  .favorite:hover:enabled {
+    border-color: var(--_muted);
+  }
+
+  .favorite.playing {
+    border-color: var(--_accent);
+  }
+
+  .favorite.quick {
+    flex-direction: column;
+    gap: 8px;
+    align-items: stretch;
+    padding: 8px;
+  }
+
+  .favorite-art {
+    flex: none;
+    width: 64px;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: calc(var(--_radius) * 0.75);
+  }
+
+  .favorite.quick .favorite-art {
+    width: 100%;
+  }
+
+  .favorite-art .no-cover .icon {
+    width: 40%;
+    height: 40%;
+    stroke-width: 1.5;
+  }
+
+  .favorite-text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .favorite-text > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .favorite-title {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .favorite-text .muted,
+  .favorite-status {
+    font-size: 12px;
+  }
+
+  .favorite-status {
+    font-weight: 600;
+  }
+
+  .favorites {
+    padding-top: 20px;
+  }
+
+  .favorites h3 {
+    font-size: 20px;
+  }
+
+  .favorites > .muted {
+    margin-top: 4px;
+    font-size: 14px;
+  }
+
+  .favorites-notice {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    margin-top: 20px;
+    padding: 20px;
+    border: 1px dashed var(--_border);
+    border-radius: var(--_radius);
+  }
+
   .toast-area {
     /* Oben, damit sie keine Knöpfe verdeckt. Höhe 0, damit nichts verrutscht. */
     position: sticky;

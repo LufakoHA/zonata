@@ -6,7 +6,7 @@ The name combines *zone*, the room a speaker plays in, and *sonata*.
 
 It uses the official [Sonos integration](https://www.home-assistant.io/integrations/sonos/) and loads nothing from external servers by itself.
 
-Current state: room list, now-playing view, playback controls, volume (including proportional group volume) and grouping. See [docs/KONZEPT.md](docs/KONZEPT.md) (German) for the plan.
+Current state: room list, now-playing view, playback controls, volume (including proportional group volume), grouping and Sonos favorites. See [docs/KONZEPT.md](docs/KONZEPT.md) (German) for the plan.
 
 ## Development
 
@@ -21,6 +21,10 @@ npm run screenshots                   # writes to screenshots/
 ```
 
 The preview uses simulated data. It never connects to a Home Assistant instance.
+
+## Privacy note
+
+Home Assistant does not proxy the artwork of Sonos favorites. To show it, your browser loads these images directly from the music service or the speaker, which reveals your IP address to that service. Set `show_favorite_images: false` to turn this off; the card then shows a neutral placeholder.
 
 ## License
 

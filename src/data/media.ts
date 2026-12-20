@@ -1,4 +1,5 @@
 import type { HomeAssistant } from '../types';
+import { safeImageUrl } from './urls';
 
 export interface MediaInfo {
   title?: string;
@@ -23,13 +24,7 @@ export function readMedia(hass: HomeAssistant, entityId: string): MediaInfo {
     artist: text('media_artist'),
     album: text('media_album_name'),
     source: source === title ? undefined : source,
-    picture: resolvePicture(hass, text('entity_picture')),
+    picture: safeImageUrl(hass, text('entity_picture')),
   };
   return Object.fromEntries(Object.entries(entries).filter(([, value]) => value !== undefined));
-}
-
-/** Home Assistant liefert meist einen relativen Pfad. Er gilt zur HA-Adresse, nicht zur Seite. */
-function resolvePicture(hass: HomeAssistant, picture: string | undefined): string | undefined {
-  if (!picture?.startsWith('/') || picture.startsWith('//')) return picture;
-  return hass.hassUrl ? hass.hassUrl(picture) : picture;
 }

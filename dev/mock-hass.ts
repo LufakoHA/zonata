@@ -1,14 +1,12 @@
 import type { HassEntity, HomeAssistant } from '../src/types';
+import { artPath, BROKEN_ART } from './mock-art';
 
 /**
  * Nachgestelltes `hass` für Vorschau und Tests. Aufbau wie bei der echten Sonos-Integration:
  * Gruppenmitglieder melden die Medien des Koordinators, ein leerer Raum hat keine Medienangaben.
  * Alle Namen und Titel sind erfunden.
  */
-const cover = (from: string, to: string) =>
-  `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><path fill="url(#g)" d="M0 0h300v300H0z"/><circle cx="150" cy="150" r="80" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><circle cx="150" cy="150" r="14" fill="#fff" fill-opacity=".8"/></svg>`,
-  )}`;
+const cover = artPath;
 
 /** Titel, zwischen denen „Zurück“ und „Weiter“ in der Vorschau wechseln. */
 export const PLAYLIST = [
@@ -109,6 +107,70 @@ const EQ: Record<string, Record<string, number | string>> = {
   buero: SPEAKER_EQ,
 };
 
+/**
+ * Sonos-Favoriten so, wie der Medienbrowser sie liefert: Ordner je Art, darin die Einträge.
+ * Ein Eintrag ohne Bild und einer mit defektem Bild zeigen den Platzhalter.
+ */
+const folder = (title: string, id: string, items: [string, string | undefined][]) => ({
+  title,
+  id,
+  items: items.map(([name, thumbnail], index) => ({
+    title: name,
+    media_content_type: 'favorite_item_id',
+    media_content_id: `FV:2/${id.length}${index}`,
+    can_play: true,
+    can_expand: false,
+    thumbnail: thumbnail ?? null,
+  })),
+});
+
+export const FAVORITE_FOLDERS = [
+  folder('Playlists', 'object.container.playlistContainer', [
+    ['Ruhiger Abend', cover('#1e3a8a', '#a78bfa')],
+    ['Sonntagmorgen', cover('#0f766e', '#a3e635')],
+    ['Laufrunde', cover('#b91c1c', '#f97316')],
+    ['Konzentration', cover('#334155', '#94a3b8')],
+  ]),
+  folder('Radio', 'object.item.audioItem.audioBroadcast', [
+    ['Beispielradio', cover('#0e7490', '#1e1b4b')],
+    ['Stadtfunk Jazz', undefined],
+    ['Nachtwelle', BROKEN_ART],
+  ]),
+  folder('Alben', 'object.container.album.musicAlbum', [
+    ['Nachtfahrt', cover('#4338ca', '#ec4899')],
+  ]),
+];
+
+/** Antwort auf `media_player/browse_media` für die Favoriten. */
+export function browseFavorites(message: Record<string, unknown>): unknown {
+  const type = message['media_content_type'];
+  const id = message['media_content_id'];
+  if (type === 'favorites') {
+    return {
+      title: 'Favorites',
+      media_content_type: 'favorites',
+      media_content_id: '',
+      children: FAVORITE_FOLDERS.map((entry) => ({
+        title: entry.title,
+        media_content_type: 'favorites_folder',
+        media_content_id: entry.id,
+        can_play: false,
+        can_expand: true,
+      })),
+    };
+  }
+  const match = FAVORITE_FOLDERS.find((entry) => entry.id === id);
+  if (type === 'favorites_folder' && match) {
+    return {
+      title: match.title,
+      media_content_type: type,
+      media_content_id: id,
+      children: match.items,
+    };
+  }
+  throw { code: 'browse_media_failed', message: `Unknown media ${String(type)}/${String(id)}` };
+}
+
 const playerId = (key: string) => `media_player.${key}`;
 
 export function createMockHass(language = 'de'): HomeAssistant {
@@ -170,6 +232,10 @@ export function createMockHass(language = 'de'): HomeAssistant {
     language,
     locale: { language },
     callService: () => Promise.resolve(),
+    callWS: <T>(message: { type: string } & Record<string, unknown>) =>
+      message.type === 'media_player/browse_media'
+        ? Promise.resolve().then(() => browseFavorites(message) as T)
+        : Promise.reject({ code: 'unknown_command', message: message.type }),
     hassUrl: (path = '') => new URL(path, 'http://ha.example:8123').toString(),
   };
 }

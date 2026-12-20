@@ -109,6 +109,27 @@ describe('Medien', () => {
     expect(picture('https://img.example/a.png')).toBe('https://img.example/a.png');
   });
 
+  it('lässt nur http, https und Pfade auf Home Assistant als Cover zu', () => {
+    const picture = (entity_picture: string) =>
+      readMedia(withState(createMockHass(), BATH, { attributes: { entity_picture } }), BATH)
+        .picture;
+    for (const bad of [
+      'javascript:alert(1)',
+      ' JavaScript:alert(1)',
+      'data:image/svg+xml,<svg onload=alert(1)>',
+      'blob:https://x.example/1',
+      'file:///etc/passwd',
+      '//fremd.example/a.png',
+      '/\\fremd.example/a.png',
+      'kein bild',
+    ]) {
+      expect(picture(bad), bad).toBeUndefined();
+    }
+    expect(picture('http://lautsprecher.example:1400/art.jpg')).toBe(
+      'http://lautsprecher.example:1400/art.jpg',
+    );
+  });
+
   it('erfindet nichts, wenn keine Medien gemeldet werden', () => {
     expect(readMedia(createMockHass(), ROAM)).toEqual({});
   });

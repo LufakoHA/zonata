@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
+import { mockArt } from './dev/mock-art.ts';
 
 const project = fileURLToPath(new URL('.', import.meta.url));
 
@@ -7,6 +8,7 @@ export default defineConfig(({ command, mode }) => ({
   // Der Entwicklungsserver zeigt nur die Vorschau. Das Bundle entsteht allein aus src/.
   root: command === 'serve' && mode !== 'test' ? `${project}dev` : project,
   publicDir: false,
+  plugins: [mockArt()],
   server: {
     host: '127.0.0.1',
     port: 5190,

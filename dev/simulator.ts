@@ -1,8 +1,11 @@
 import type { HomeAssistant } from '../src/types';
-import { PLAYLIST, withState } from './mock-hass';
+import { FAVORITE_FOLDERS, PLAYLIST, withState } from './mock-hass';
 
 /** Verhalten der nachgestellten Dienste. „silent“: Aufruf gelingt, der Lautsprecher tut nichts. */
 export type ServiceMode = 'normal' | 'slow' | 'silent' | 'error';
+
+/** Antwort des Medienbrowsers auf die Frage nach den Favoriten. */
+export type FavoritesMode = 'normal' | 'empty' | 'error';
 
 const DELAY_MS: Record<ServiceMode, number> = { normal: 150, slow: 2500, silent: 150, error: 150 };
 
@@ -17,6 +20,7 @@ const NO_MEDIA = Object.fromEntries(
 /** Stellt die Dienste der Sonos-Integration so weit nach, dass die Vorschau bedienbar ist. */
 export class Simulator {
   mode: ServiceMode = 'normal';
+  favorites: FavoritesMode = 'normal';
   private hass: HomeAssistant;
 
   constructor(
@@ -27,6 +31,14 @@ export class Simulator {
       ...initial,
       callService: (domain, service, data = {}, target) =>
         this.call(`${domain}.${service}`, data, [target?.entity_id ?? []].flat()),
+      callWS: async <T>(message: { type: string } & Data): Promise<T> => {
+        await new Promise((resolve) => setTimeout(resolve, DELAY_MS[this.mode]));
+        if (this.favorites === 'error') {
+          throw { code: 'browse_media_failed', message: 'Zeitüberschreitung (simuliert)' };
+        }
+        const answer = await initial.callWS<T & { children?: unknown[] }>(message);
+        return this.favorites === 'empty' ? { ...answer, children: [] } : answer;
+      },
     };
     publish(this.hass);
     setInterval(() => this.playOn(), 1000);
@@ -62,7 +74,27 @@ export class Simulator {
     'media_player.unjoin': (id) => this.leave(id),
     'media_player.volume_set': (id, data) => this.changeRoom(id, data),
     'media_player.volume_mute': (id, data) => this.changeRoom(id, data),
+    'media_player.play_media': (id, data) =>
+      this.playFavorite(id, String(data['media_content_id'])),
   };
+
+  /** Radio ohne Länge, alles andere wie eine Playlist mit dem ersten Titel. */
+  private playFavorite(entityId: string, favoriteId: string): void {
+    const folder = FAVORITE_FOLDERS.find((entry) =>
+      entry.items.some((item) => item.media_content_id === favoriteId),
+    );
+    const item = folder?.items.find((entry) => entry.media_content_id === favoriteId);
+    if (!folder || !item) throw { message: `Favorite ${favoriteId} not found` };
+    const picture = item.thumbnail ?? undefined;
+    const media: Data =
+      folder.title === 'Radio'
+        ? { media_title: 'Live aus dem Studio', media_channel: item.title, entity_picture: picture }
+        : { ...PLAYLIST[0], media_playlist: item.title, entity_picture: picture };
+    this.changeGroup(entityId, {
+      state: 'playing',
+      attributes: { ...NO_MEDIA, ...media, ...positionNow(0) },
+    });
+  }
 
   private setPlaying(entityId: string, state: string): void {
     this.changeGroup(entityId, { state, attributes: positionNow(this.position(entityId)) });

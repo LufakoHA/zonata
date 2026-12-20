@@ -56,7 +56,55 @@ const SCENES = [
     steps: [button('Gruppieren'), check('Bad')],
     page: true,
   },
+  {
+    name: 'e-schnellzugriff',
+    query: 'width=1280&theme=none',
+    steps: [visible('.quick-favorites')],
+  },
+  {
+    name: 'e-favoriten',
+    query: 'width=1280&theme=none',
+    steps: [tab('Sonos Favoriten'), visible('.favorites .favorite')],
+  },
+  {
+    name: 'e-favoriten-handy-hell',
+    query: 'width=390&theme=light',
+    steps: [tab('Sonos Favoriten'), visible('.favorites .favorite')],
+  },
+  {
+    name: 'e-gestartet',
+    query: 'width=800&theme=dark',
+    steps: [
+      tab('Sonos Favoriten'),
+      visible('.favorites .favorite'),
+      favorite('Beispielradio'),
+      visible('.toast'),
+    ],
+  },
+  {
+    name: 'e-leer',
+    query: 'width=800&theme=dark&favorites=empty',
+    steps: [tab('Sonos Favoriten'), visible('.favorites-notice')],
+  },
+  {
+    name: 'e-fehler',
+    query: 'width=800&theme=none&favorites=error',
+    steps: [tab('Sonos Favoriten'), visible('.favorites-notice button')],
+  },
+  {
+    name: 'e-bilder-aus',
+    query: 'width=1280&theme=dark&favorite_images=off',
+    steps: [tab('Sonos Favoriten'), visible('.favorites .favorite')],
+  },
 ];
+
+function tab(name) {
+  return (card) => card.getByRole('tab', { name }).click();
+}
+
+function favorite(name) {
+  return (card) => card.locator('.favorites .favorite', { hasText: name }).click();
+}
 
 function check(name) {
   return (card) => card.getByRole('checkbox', { name }).click();

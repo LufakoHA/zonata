@@ -1,6 +1,6 @@
 # ADR 0002: Bilder der Favoriten
 
-- Status: angenommen mit Auftrag 2, 20.12.2026. Umsetzung in Paket E
+- Status: angenommen mit Auftrag 2, 20.12.2026. Umgesetzt in Paket E (Einstellung `show_favorite_images`)
 - Grundlage: Quelltext von Home Assistant Core (`master`), gelesen am 20.12.2026, nicht an echten Geräten geprüft
 
 ## Frage
@@ -21,6 +21,7 @@ Das Cover der **laufenden** Wiedergabe (`entity_picture`) ist davon nicht betrof
 - Die Karte lädt Favoritenbilder direkt von der gemeldeten Adresse (Musikdienst oder Lautsprecher).
 - Eine Einstellung schaltet das ab, Standard ist an. Abgeschaltet entsteht keine Anfrage.
 - Relative Adressen laufen über Home Assistant und bleiben auch dann erlaubt.
+- Zugelassen sind nur `http`, `https` und Pfade auf Home Assistant. `javascript:`, `data:`, `blob:` und Ähnliches werden verworfen, ebenso beim Cover der laufenden Wiedergabe.
 - Ohne Bild, bei Ladefehlern und abgeschaltet steht ein neutraler Platzhalter.
 
 ## Folgen

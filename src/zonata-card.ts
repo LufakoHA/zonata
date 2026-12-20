@@ -1,9 +1,17 @@
 import { html, LitElement, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { parseConfig } from './config';
 import { ConfirmController } from './controllers/confirm';
+import { FavoritesController } from './controllers/favorites';
 import { SeekController } from './controllers/seek';
 import { ToastController } from './controllers/toast';
 import { VolumeController } from './controllers/volume';
+import {
+  FAVORITE_TYPE,
+  favoritePicture,
+  isFavoritePlaying,
+  loadFavorites,
+  type Favorite,
+} from './data/favorites';
 import { nextRepeat, readPlayback, type Playback } from './data/playback';
 import {
   buildGroups,
@@ -12,6 +20,7 @@ import {
   groupMemberIds,
   groupName,
   selectGroup,
+  type RoomGroup,
   type RoomOptions,
 } from './data/rooms';
 import { canGroup, groupCandidates, type GroupCandidate } from './data/grouping';
@@ -22,6 +31,13 @@ import type { CardConfig, HomeAssistant } from './types';
 import { controlsView } from './views/controls';
 import { coverView } from './views/cover';
 import { dialogView, onBackdropClick, onBackdropDown } from './views/dialog';
+import {
+  favoritesView,
+  quickFavoritesView,
+  tabsView,
+  type FavoritesOptions,
+  type Tab,
+} from './views/favorites';
 import { groupingView, type Regrouping } from './views/grouping';
 import { chevronIcon, groupIcon, pauseIcon } from './views/icons';
 import { playerView } from './views/player';
@@ -42,6 +58,8 @@ export class ZonataCard extends LitElement {
     _failedPictures: { state: true },
     _dialog: { state: true },
     _regrouping: { state: true },
+    _tab: { state: true },
+    _starting: { state: true },
   };
 
   declare hass?: HomeAssistant;
@@ -52,6 +70,9 @@ export class ZonataCard extends LitElement {
   /** Offenes Fenster. */
   declare private _dialog?: 'group' | undefined;
   declare private _regrouping: Regrouping;
+  declare private _tab: Tab;
+  /** Favorit, der gerade gestartet wird. */
+  declare private _starting?: string | undefined;
 
   private readonly _toast = new ToastController(this);
   private readonly _confirm = new ConfirmController(this, () => this.hass);
@@ -62,6 +83,9 @@ export class ZonataCard extends LitElement {
     send: (entityId, level) => this._call('volume_set', entityId, { volume_level: level / 100 }),
     reported: (entityId) => this.hass && readLevel(this.hass, entityId),
   });
+  private readonly _favorites = new FavoritesController(this, (entityId) =>
+    loadFavorites(this.hass!, entityId),
+  );
   private _forced = false;
   private _tick?: ReturnType<typeof setTimeout> | undefined;
 
@@ -70,6 +94,7 @@ export class ZonataCard extends LitElement {
     this._listOpen = false;
     this._failedPictures = new Set();
     this._regrouping = new Map();
+    this._tab = 'player';
   }
 
   /** Vorbelegung beim Hinzufügen der Karte: alle gefundenen Sonos-Player. */
@@ -137,6 +162,7 @@ export class ZonataCard extends LitElement {
   }
 
   protected override updated(): void {
+    if (this.hass && this._config) this._favorites.ensure(this._browsePlayer(this.hass));
     const dialog = this.renderRoot.querySelector('dialog');
     if (this._dialog && dialog && !dialog.open && this.isConnected) dialog.showModal();
   }
@@ -166,6 +192,7 @@ export class ZonataCard extends LitElement {
       coverView(picture, this._failedPictures, (url) => {
         this._failedPictures = new Set([...this._failedPictures, url]);
       });
+    const favorites = this._favoritesOptions(hass, selected, t, cover);
 
     return html`<ha-card>
       ${toastView(this._dialog ? undefined : this._toast.toast)}
@@ -224,6 +251,16 @@ export class ZonataCard extends LitElement {
               dragGroup: (level) => this._volume.dragGroup(volumes, level),
             },
           }),
+          tab: this._tab,
+          tabs: tabsView(this._tab, t, (tab) => this._showTab(tab)),
+          quick: quickFavoritesView(favorites, () => this._showTab('favorites')),
+          favorites: () => {
+            const browseId = this._browsePlayer(hass);
+            return favoritesView(
+              favorites,
+              browseId ? () => void this._favorites.load(browseId) : undefined,
+            );
+          },
         })}
       </div>
       <dialog
@@ -235,6 +272,80 @@ export class ZonataCard extends LitElement {
         ${this._dialog ? this._groupDialog(candidates, t) : nothing}
       </dialog>
     </ha-card>`;
+  }
+
+  private _favoritesOptions(
+    hass: HomeAssistant,
+    group: RoomGroup,
+    t: Translate,
+    cover: FavoritesOptions['cover'],
+  ): FavoritesOptions {
+    const state = this._favorites.state;
+    const coordinator = group.coordinator.entityId;
+    const showImages = this._config?.show_favorite_images !== false;
+    return {
+      state,
+      tiles:
+        state.status === 'ready'
+          ? state.items.map((favorite) => ({
+              favorite,
+              picture: favoritePicture(hass, favorite, showImages),
+              playing: isFavoritePlaying(hass, coordinator, favorite),
+            }))
+          : [],
+      room: groupName(group),
+      available: group.state !== 'unavailable',
+      starting: this._starting,
+      t,
+      cover,
+      onPlay: (favorite) => void this._playFavorite(favorite, group, t),
+    };
+  }
+
+  /** Die Favoriten gelten für alle Räume. Geladen wird über den gewählten oder einen erreichbaren. */
+  private _browsePlayer(hass: HomeAssistant): string | undefined {
+    const groups = buildGroups(hass, this._playerIds(hass), this._roomOptions);
+    const selected = selectGroup(groups, this._selected);
+    return [selected, ...groups].find((group) => group && group.state !== 'unavailable')
+      ?.coordinator.entityId;
+  }
+
+  private _showTab(tab: Tab): void {
+    this._tab = tab;
+    const browseId = this.hass && this._browsePlayer(this.hass);
+    // Beim Öffnen frisch laden, die bisherige Liste bleibt dabei stehen.
+    if (tab === 'favorites' && browseId && this._favorites.state.status !== 'loading') {
+      void this._favorites.load(browseId);
+    }
+  }
+
+  /** Spielt im Koordinator, also in der ganzen Gruppe. Bestätigt, sobald HA die Wiedergabe meldet. */
+  private async _playFavorite(favorite: Favorite, group: RoomGroup, t: Translate): Promise<void> {
+    const entityId = group.coordinator.entityId;
+    const before = this.hass?.states[entityId];
+    const media = (entity: typeof before) =>
+      ['media_title', 'media_channel', 'media_playlist', 'entity_picture']
+        .map((key) => String(entity?.attributes[key] ?? ''))
+        .join('|');
+    this._starting = favorite.id;
+    try {
+      await this._callAndConfirm('play_media', entityId, {
+        key: 'favorite',
+        data: { media_content_type: FAVORITE_TYPE, media_content_id: favorite.id },
+        check: (hass) => {
+          const now = hass.states[entityId];
+          if (now?.state !== 'playing') return false;
+          return (
+            before?.state !== 'playing' ||
+            media(now) !== media(before) ||
+            isFavoritePlaying(hass, entityId, favorite)
+          );
+        },
+        done: t('favorite_started', { title: favorite.title, room: groupName(group) }),
+      });
+    } finally {
+      this._starting = undefined;
+    }
   }
 
   private _headActions(candidates: GroupCandidate[], t: Translate): TemplateResult {

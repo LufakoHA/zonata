@@ -51,6 +51,22 @@ export const en = {
   state_paused: 'Paused',
   state_idle: 'Idle',
   state_unavailable: 'Unavailable',
+  tabs: 'View',
+  tab_player: 'Now playing',
+  tab_favorites: 'Sonos Favorites',
+  quick_favorites: 'Quick access · Sonos Favorites',
+  show_all: 'Show all',
+  favorites_hint: 'Tap a favorite to start it in {room}.',
+  favorites_loading: 'Loading favorites …',
+  favorites_empty: 'No Sonos favorites yet. Add favorites in the Sonos app.',
+  favorites_error: 'Could not load the favorites.',
+  favorites_no_player: 'No speaker reachable, favorites cannot be loaded.',
+  favorites_room_unavailable: '{room} is not reachable.',
+  retry: 'Try again',
+  favorite_play: 'Play {name} in {room}',
+  favorite_playing: 'Playing',
+  favorite_starting: 'Starting …',
+  favorite_started: '"{title}" is playing in {room}.',
 };
 
 export type TextKey = keyof typeof en;

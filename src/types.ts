@@ -34,6 +34,8 @@ export interface HomeAssistant {
     target?: { entity_id: string | string[] },
     notifyOnError?: boolean,
   ) => Promise<unknown>;
+  /** WebSocket-Befehl, hier nur `media_player/browse_media`. */
+  callWS: <T>(message: { type: string } & Record<string, unknown>) => Promise<T>;
 }
 
 export interface CardConfig {
@@ -44,4 +46,6 @@ export interface CardConfig {
   entities?: string[];
   /** `false` blendet das Lautsprechermodell aus. Standard: anzeigen. */
   show_model?: boolean;
+  /** `false` lädt keine Favoritenbilder, siehe ADR 0002. Standard: laden. */
+  show_favorite_images?: boolean;
 }

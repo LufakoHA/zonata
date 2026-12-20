@@ -1,7 +1,7 @@
 import '../src/zonata-card';
 import type { ZonataCard } from '../src/zonata-card';
 import { createMockHass } from './mock-hass';
-import { Simulator, type ServiceMode } from './simulator';
+import { Simulator, type FavoritesMode, type ServiceMode } from './simulator';
 
 /** Ersatz für die Kartenhülle, die sonst Home Assistant mitbringt. */
 class PreviewHaCard extends HTMLElement {
@@ -33,7 +33,12 @@ for (const select of form.querySelectorAll('select')) {
   select.value = params.get(select.name) ?? select.value;
 }
 
-const simulator = new Simulator(createMockHass(), (hass) => (card.hass = hass));
+// Pfade wie /mock-art/… liefert der Vorschauserver selbst aus, nicht ein Home Assistant.
+const initial = {
+  ...createMockHass(),
+  hassUrl: (path = '') => new URL(path, location.origin).href,
+};
+const simulator = new Simulator(initial, (hass) => (card.hass = hass));
 
 function apply(): void {
   const data = new FormData(form);
@@ -42,8 +47,22 @@ function apply(): void {
   document.documentElement.dataset['theme'] = String(data.get('theme'));
   simulator.setLanguage(String(data.get('lang')));
   simulator.mode = data.get('services') as ServiceMode;
-  card.setConfig({ ...config, show_model: data.get('model') !== 'hide' });
+  simulator.favorites = data.get('favorites') as FavoritesMode;
+  card.setConfig({
+    ...config,
+    show_model: data.get('model') !== 'hide',
+    show_favorite_images: data.get('favorite_images') !== 'off',
+  });
 }
 
-form.addEventListener('change', apply);
+form.addEventListener('change', (event) => {
+  // Die Auswahl steht in der Adresse, damit sie ein Neuladen übersteht.
+  const query = new URLSearchParams(
+    [...new FormData(form)].map(([key, value]) => [key, String(value)]),
+  );
+  history.replaceState(null, '', `?${query}`);
+  // Favoriten lädt die Karte einmal. Eine andere Antwort zeigt sich erst nach dem Neuladen.
+  if ((event.target as HTMLSelectElement).name === 'favorites') location.reload();
+  else apply();
+});
 apply();
