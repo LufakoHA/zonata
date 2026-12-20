@@ -1058,6 +1058,36 @@ export const styles = css`
     transform: translateX(16px);
   }
 
+  .sleep {
+    display: grid;
+    flex: 1;
+    gap: 16px;
+    min-height: 0;
+    padding: 16px 20px;
+    overflow-y: auto;
+  }
+
+  .sleep > .muted {
+    font-size: 14px;
+  }
+
+  .sleep-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .sleep-options .secondary {
+    width: 100%;
+  }
+
+  .sleep-clear {
+    justify-self: start;
+  }
+
   .toast-area {
     /* Oben, damit sie keine Knöpfe verdeckt. Höhe 0, damit nichts verrutscht. */
     position: sticky;

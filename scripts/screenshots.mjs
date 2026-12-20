@@ -121,6 +121,17 @@ const SCENES = [
     ],
     page: true,
   },
+  {
+    name: 'g-fenster',
+    query: 'width=1280&theme=none',
+    steps: [button('Einschlaftimer')],
+    page: true,
+  },
+  {
+    name: 'g-gesetzt-handy-hell',
+    query: 'width=390&theme=light',
+    steps: [button('Einschlaftimer'), button('Timer auf 30 Minuten setzen'), visible('.toast')],
+  },
 ];
 
 function tab(name) {

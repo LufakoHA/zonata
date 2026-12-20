@@ -48,4 +48,6 @@ export interface CardConfig {
   show_model?: boolean;
   /** `false` lädt keine Favoritenbilder, siehe ADR 0002. Standard: laden. */
   show_favorite_images?: boolean;
+  /** Wählbare Zeiten des Einschlaftimers in Minuten. Standard: 15, 30, 45, 60, 90. */
+  sleep_timer_minutes?: number[];
 }

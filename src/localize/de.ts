@@ -85,4 +85,13 @@ export const de: Record<TextKey, string> = {
   eq_of: '{setting} {room}',
   on: 'An',
   off: 'Aus',
+  sleep: 'Einschlaftimer',
+  sleep_for: 'Für {room}',
+  sleep_hint:
+    'Nach Ablauf stoppt die Wiedergabe. Ein neuer Timer ersetzt einen laufenden. Home Assistant meldet nicht, ob ein Timer läuft, deshalb zeigt die Karte keine Restzeit.',
+  sleep_minutes: '{minutes} Min.',
+  sleep_minutes_label: 'Timer auf {minutes} Minuten setzen',
+  sleep_clear: 'Timer löschen',
+  sleep_set: 'Einschlaftimer für {room} auf {minutes} Minuten gesetzt.',
+  sleep_cleared: 'Einschlaftimer für {room} gelöscht.',
 };

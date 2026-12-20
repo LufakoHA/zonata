@@ -11,10 +11,11 @@ Stand: Paket D.
 - **Gruppieren:** Räume zu einer Gruppe verbinden und wieder trennen.
 - **Favoriten:** die Sonos-Favoriten als Kacheln, ein Tipp spielt sie im gewählten Raum.
 - **Klang & EQ:** Bass, Höhen und Loudness je Raum, bei Soundbars Nachtmodus und Sprachverbesserung.
+- **Einschlaftimer:** Timer mit fester Zeit setzen oder löschen.
 - **Meldungen:** kurze Bestätigungen und Fehler in der Karte.
 - **Vorschau:** die Karte ohne Home Assistant ansehen (für die Entwicklung).
 
-Geplant, noch nicht vorhanden: Einschlaftimer, grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md).
+Geplant, noch nicht vorhanden: grafischer Editor, kompakte Variante. Siehe [KONZEPT.md](KONZEPT.md).
 
 ## Raumliste
 
@@ -131,6 +132,21 @@ Geplant, noch nicht vorhanden: Einschlaftimer, grafischer Editor. Siehe [KONZEPT
   - Regler oder Schalter gesperrt: Die Entität ist gerade nicht verfügbar.
   - „Keine Rückmeldung vom Lautsprecher.“: Der Schalter springt nach fünf Sekunden auf den echten Zustand zurück.
 
+## Einschlaftimer
+
+- **Wozu:** Die Wiedergabe nach einer festen Zeit beenden, etwa beim Einschlafen.
+- **Aufruf:** Knopf „Einschlaftimer“ in der Kopfzeile, dann eine Zeit wählen oder „Timer löschen“. Der Knopf erscheint nur bei einem erreichbaren Sonos-Player.
+- **Beispiele:**
+  - „Wohnzimmer + Küche“, Tipp auf „30 Min.“: Das Fenster schließt, oben steht „Einschlaftimer für Wohnzimmer + Küche auf 30 Minuten gesetzt.“ Nach 30 Minuten stoppt die ganze Gruppe.
+  - „Timer löschen“: „Einschlaftimer für Bad gelöscht.“
+- **Einstellungen:** `sleep_timer_minutes` mit den wählbaren Zeiten in ganzen Minuten, 1 bis 1439. Standard `[15, 30, 45, 60, 90]`.
+- **Aufbau:** `sonos.set_sleep_timer` mit `sleep_time` in Sekunden, `sonos.clear_sleep_timer`, beide am Koordinator der Gruppe. Ansicht in `src/views/sleep.ts`.
+- **Rechte und Grenzen:**
+  - Home Assistant meldet nicht, ob ein Timer läuft und wie lange noch. Die Karte zeigt deshalb keine Restzeit und keine Markierung, auch nicht für einen eben gesetzten Timer. Ein Satz im Fenster sagt das.
+  - Die Meldung bestätigt nur, dass Home Assistant den Aufruf angenommen hat. Ob der Lautsprecher den Timer übernommen hat, lässt sich nicht prüfen.
+  - Ein neuer Timer ersetzt einen laufenden, auch einen aus der Sonos-App.
+- **Fehlerbilder:** „Das hat nicht geklappt.“ mit Zusatz im Fenster: Home Assistant hat den Aufruf abgelehnt, das Fenster bleibt offen.
+
 ## Meldungen
 
 - **Wozu:** Bestätigt Aktionen, deren Wirkung man leicht übersieht, und zeigt Fehler.
@@ -159,6 +175,7 @@ entities:
 | `title` | „Räume & Gruppen“ | Überschrift der Raumliste |
 | `show_model` | `true` | `false` blendet das Lautsprechermodell in Liste, Kopfzeile und Gruppenfenster aus |
 | `show_favorite_images` | `true` | `false` lädt keine Favoritenbilder (siehe [Favoriten](#favoriten)) |
+| `sleep_timer_minutes` | `[15, 30, 45, 60, 90]` | wählbare Zeiten des [Einschlaftimers](#einschlaftimer) in Minuten |
 
 Die Farben kommen aus dem HA-Theme. Eigene Werte setzt man im Theme über diese Variablen:
 
@@ -203,6 +220,8 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 | „Klang & EQ“ | Fenster mit Bass, Höhen und Schaltern öffnen |
 | Regler „Bass“, „Höhen“ | Klang einstellen |
 | Schalter „Loudness“, „Nachtmodus“, „Sprachverbesserung“ | ein- und ausschalten |
+| „Einschlaftimer“, dann eine Zeit | Timer setzen |
+| „Einschlaftimer“, dann „Timer löschen“ | Timer löschen |
 | Escape, „Fertig“ oder Klick neben das Fenster | Fenster schließen |
 | „Alle Räume pausieren“ | pausiert jeden spielenden Raum der Karte |
 | `npm run dev` | Vorschau starten |

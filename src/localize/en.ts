@@ -82,6 +82,15 @@ export const en = {
   eq_of: '{setting} {room}',
   on: 'On',
   off: 'Off',
+  sleep: 'Sleep timer',
+  sleep_for: 'For {room}',
+  sleep_hint:
+    'Playback stops when the time is up. A new timer replaces a running one. Home Assistant does not report whether a timer is running, so the card shows no remaining time.',
+  sleep_minutes: '{minutes} min',
+  sleep_minutes_label: 'Set timer to {minutes} minutes',
+  sleep_clear: 'Clear timer',
+  sleep_set: 'Sleep timer for {room} set to {minutes} minutes.',
+  sleep_cleared: 'Sleep timer for {room} cleared.',
 };
 
 export type TextKey = keyof typeof en;

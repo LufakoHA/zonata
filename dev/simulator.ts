@@ -79,6 +79,9 @@ export class Simulator {
     'number.set_value': (id, data) => this.setState(id, String(data['value'])),
     'switch.turn_on': (id) => this.setState(id, 'on'),
     'switch.turn_off': (id) => this.setState(id, 'off'),
+    // Den Timer meldet die Integration nicht, also ändert sich nichts Sichtbares.
+    'sonos.set_sleep_timer': () => undefined,
+    'sonos.clear_sleep_timer': () => undefined,
   };
 
   /** Radio ohne Länge, alles andere wie eine Playlist mit dem ersten Titel. */

@@ -1,5 +1,5 @@
 import { html, LitElement, nothing, type PropertyValues, type TemplateResult } from 'lit';
-import { parseConfig } from './config';
+import { parseConfig, SLEEP_MINUTES } from './config';
 import { ConfirmController } from './controllers/confirm';
 import { FavoritesController } from './controllers/favorites';
 import { SeekController } from './controllers/seek';
@@ -40,9 +40,10 @@ import {
   type Tab,
 } from './views/favorites';
 import { groupingView, type Regrouping } from './views/grouping';
-import { chevronIcon, groupIcon, pauseIcon, soundIcon } from './views/icons';
+import { chevronIcon, groupIcon, moonIcon, pauseIcon, soundIcon } from './views/icons';
 import { playerView } from './views/player';
 import { roomListView } from './views/room-list';
+import { sleepView } from './views/sleep';
 import { soundView } from './views/sound';
 import { toastView } from './views/toast';
 import { volumeView, type VolumeActions } from './views/volume';
@@ -63,6 +64,7 @@ export class ZonataCard extends LitElement {
     _tab: { state: true },
     _starting: { state: true },
     _eqPending: { state: true },
+    _sleepBusy: { state: true },
   };
 
   declare hass?: HomeAssistant;
@@ -71,13 +73,14 @@ export class ZonataCard extends LitElement {
   declare private _listOpen: boolean;
   declare private _failedPictures: ReadonlySet<string>;
   /** Offenes Fenster. */
-  declare private _dialog?: 'group' | 'sound' | undefined;
+  declare private _dialog?: 'group' | 'sound' | 'sleep' | undefined;
   declare private _regrouping: Regrouping;
   declare private _tab: Tab;
   /** Favorit, der gerade gestartet wird. */
   declare private _starting?: string | undefined;
   /** Schalter, deren neuer Zustand noch nicht gemeldet ist. */
   declare private _eqPending: ReadonlyMap<string, boolean>;
+  declare private _sleepBusy: boolean;
 
   private readonly _toast = new ToastController(this);
   private readonly _confirm = new ConfirmController(this, () => this.hass);
@@ -111,6 +114,7 @@ export class ZonataCard extends LitElement {
     this._regrouping = new Map();
     this._tab = 'player';
     this._eqPending = new Map();
+    this._sleepBusy = false;
   }
 
   /** Vorbelegung beim Hinzufügen der Karte: alle gefundenen Sonos-Player. */
@@ -192,6 +196,7 @@ export class ZonataCard extends LitElement {
     if (this.hass && this._config) this._favorites.ensure(this._browsePlayer(this.hass));
     const dialog = this.renderRoot.querySelector('dialog');
     if (this._dialog && dialog && !dialog.open && this.isConnected) dialog.showModal();
+    if (!this._dialog && dialog?.open) dialog.close();
   }
 
   protected override render(): TemplateResult {
@@ -301,7 +306,9 @@ export class ZonataCard extends LitElement {
             ? this._groupDialog(candidates, t)
             : this._dialog === 'sound'
               ? this._soundDialog(hass, selected, t)
-              : nothing
+              : this._dialog === 'sleep'
+                ? this._sleepDialog(selected, t)
+                : nothing
         }
       </dialog>
     </ha-card>`;
@@ -388,6 +395,10 @@ export class ZonataCard extends LitElement {
   ): TemplateResult {
     const hass = this.hass!;
     const sound = group.members.some((room) => hasEq(readRoomEq(hass, room)));
+    const coordinator = group.coordinator.entityId;
+    // Der Dienst gehört zur Sonos-Integration und wirkt auf die ganze Gruppe.
+    const sleep =
+      hass.entities?.[coordinator]?.platform === 'sonos' && group.state !== 'unavailable';
     return html`<div class="head-actions">
       ${
         sound
@@ -398,6 +409,18 @@ export class ZonataCard extends LitElement {
               @click=${() => (this._dialog = 'sound')}
             >
               ${soundIcon}${t('sound')}
+            </button>`
+          : nothing
+      }
+      ${
+        sleep
+          ? html`<button
+              type="button"
+              class="secondary sleep-button"
+              aria-haspopup="dialog"
+              @click=${() => (this._dialog = 'sleep')}
+            >
+              ${moonIcon}${t('sleep')}
             </button>`
           : nothing
       }
@@ -441,6 +464,42 @@ export class ZonataCard extends LitElement {
         },
       }),
     });
+  }
+
+  private _sleepDialog(group: RoomGroup, t: Translate): TemplateResult {
+    return dialogView({
+      title: t('sleep'),
+      subtitle: t('sleep_for', { room: groupName(group) }),
+      t,
+      toast: toastView(this._toast.toast),
+      content: sleepView({
+        minutes: this._config?.sleep_timer_minutes ?? SLEEP_MINUTES,
+        busy: this._sleepBusy,
+        t,
+        onSet: (minutes) => void this._setSleep(group, minutes, t),
+        onClear: () => void this._setSleep(group, undefined, t),
+      }),
+    });
+  }
+
+  /**
+   * Setzt oder löscht den Timer am Koordinator. Home Assistant meldet danach nichts, deshalb
+   * bestätigt die Karte nur den gelungenen Aufruf und schließt das Fenster.
+   */
+  private async _setSleep(group: RoomGroup, minutes: number | undefined, t: Translate) {
+    this._sleepBusy = true;
+    const room = groupName(group);
+    const ok = await this._call(
+      minutes ? 'set_sleep_timer' : 'clear_sleep_timer',
+      group.coordinator.entityId,
+      minutes ? { sleep_time: minutes * 60 } : {},
+      'sonos',
+    );
+    this._sleepBusy = false;
+    if (!ok) return;
+    // Erst den Zustand, dann das Fenster: „close“ kommt im Browser verzögert.
+    this._dialog = undefined;
+    this._toast.show(minutes ? t('sleep_set', { room, minutes }) : t('sleep_cleared', { room }));
   }
 
   /** Schaltet sofort sichtbar um und wartet, bis Home Assistant den neuen Zustand meldet. */

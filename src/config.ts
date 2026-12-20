@@ -1,6 +1,9 @@
 import type { CardConfig } from './types';
 
 const PLAYER_ID = /^media_player\.[a-z0-9_]+$/;
+/** Die Sonos-Integration nimmt höchstens 86399 Sekunden. */
+export const MAX_SLEEP_MINUTES = 1439;
+export const SLEEP_MINUTES = [15, 30, 45, 60, 90];
 
 /** Prüft die Konfiguration. Eine Ausnahme zeigt Home Assistant als Fehlerkarte an. */
 export function parseConfig(config: CardConfig): CardConfig {
@@ -11,6 +14,19 @@ export function parseConfig(config: CardConfig): CardConfig {
     if (config[key] !== undefined && typeof config[key] !== 'boolean') {
       throw new Error(`"${key}" must be true or false`);
     }
+  }
+  const minutes = config.sleep_timer_minutes;
+  if (
+    minutes !== undefined &&
+    (!Array.isArray(minutes) ||
+      !minutes.length ||
+      !minutes.every(
+        (value) => Number.isInteger(value) && value >= 1 && value <= MAX_SLEEP_MINUTES,
+      ))
+  ) {
+    throw new Error(
+      `"sleep_timer_minutes" must be a list of whole minutes from 1 to ${MAX_SLEEP_MINUTES}`,
+    );
   }
   if (entities === undefined) return { ...config };
   if (!Array.isArray(entities)) throw new Error('"entities" must be a list of media players');
