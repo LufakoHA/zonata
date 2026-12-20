@@ -10,10 +10,11 @@ Stand: Paket D.
 - **Lautstärke:** Regler und Stumm je Raum, bei Gruppen zusätzlich für alle zusammen.
 - **Gruppieren:** Räume zu einer Gruppe verbinden und wieder trennen.
 - **Favoriten:** die Sonos-Favoriten als Kacheln, ein Tipp spielt sie im gewählten Raum.
+- **Klang & EQ:** Bass, Höhen und Loudness je Raum, bei Soundbars Nachtmodus und Sprachverbesserung.
 - **Meldungen:** kurze Bestätigungen und Fehler in der Karte.
 - **Vorschau:** die Karte ohne Home Assistant ansehen (für die Entwicklung).
 
-Geplant, noch nicht vorhanden: Klang, Einschlaftimer, grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md).
+Geplant, noch nicht vorhanden: Einschlaftimer, grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md).
 
 ## Raumliste
 
@@ -110,6 +111,26 @@ Geplant, noch nicht vorhanden: Klang, Einschlaftimer, grafischer Editor. Siehe [
   - „… ist nicht erreichbar.“: Der gewählte Raum ist aus. Die Kacheln sind gesperrt, ein anderer Raum lässt sich wählen.
   - Platzhalter statt Bild: kein Bild gemeldet, Bilder abgeschaltet, Adresse nicht zugelassen oder vom Browser blockiert (etwa ein `http`-Bild vom Lautsprecher, wenn Home Assistant über `https` läuft).
 
+## Klang & EQ
+
+- **Wozu:** Klang der Lautsprecher anpassen, ohne die Sonos-App zu öffnen.
+- **Aufruf:** Knopf „Klang & EQ“ in der Kopfzeile. Er erscheint nur, wenn mindestens ein Raum der Auswahl Klangeinstellungen hat. Schließen mit „Fertig“, Escape oder Klick neben das Fenster.
+- **Beispiele:**
+  - Bad allein: Fenster „Einstellungen für Bad“ mit Bass, Höhen und Loudness.
+  - Gruppe „Wohnzimmer + Küche“ mit Soundbar im Wohnzimmer: je Raum ein Abschnitt. Beim Wohnzimmer stehen zusätzlich Nachtmodus und Sprachverbesserung, bei der Küche nicht.
+  - Ein Raum ohne Klangeinstellungen in einer Gruppe: „Für diesen Raum meldet Home Assistant keine Klangeinstellungen.“
+- **Einstellungen:** keine. Gezeigt wird, was Home Assistant zum Gerät meldet.
+- **Aufbau:** `src/data/eq.ts` sucht im Entitätsregister nach Entitäten am selben Gerät wie der Player, von der Sonos-Integration und mit festem `translation_key`: `number` `bass` und `treble`, `switch` `loudness`, `night_mode` und `dialog_level`. Namen und Sprache der Entitäten spielen keine Rolle. Regler senden `number.set_value` gedrosselt wie die Lautstärke (höchstens alle 200 ms ein Aufruf je Regler, am Ende immer der letzte Wert). Schalter senden `switch.turn_on` oder `switch.turn_off`. `src/views/sound.ts` zeichnet.
+- **Rechte und Grenzen:**
+  - Änderungen wirken sofort, es gibt kein Speichern und kein Zurücksetzen.
+  - Ein Schalter zeigt den neuen Zustand sofort und ist gesperrt, bis Home Assistant ihn meldet.
+  - Grenzen der Regler kommen aus der Entität (`min`, `max`, `step`), meist −10 bis +10.
+  - In Home Assistant deaktivierte Entitäten sieht die Karte nicht. Balance, Subwoofer, Surround, Crossfade und die Stufe der Sprachverbesserung zeigt die Karte bewusst nicht.
+- **Fehlerbilder:**
+  - Knopf fehlt: Home Assistant meldet für keinen Raum der Auswahl Klang-Entitäten, oder sie sind deaktiviert.
+  - Regler oder Schalter gesperrt: Die Entität ist gerade nicht verfügbar.
+  - „Keine Rückmeldung vom Lautsprecher.“: Der Schalter springt nach fünf Sekunden auf den echten Zustand zurück.
+
 ## Meldungen
 
 - **Wozu:** Bestätigt Aktionen, deren Wirkung man leicht übersieht, und zeigt Fehler.
@@ -179,6 +200,9 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 | Kachel eines Favoriten | Favorit im gewählten Raum oder in der Gruppe abspielen |
 | „Alle anzeigen“ | Reiter „Sonos Favoriten“ öffnen |
 | „Erneut laden“ | Favoriten neu laden |
+| „Klang & EQ“ | Fenster mit Bass, Höhen und Schaltern öffnen |
+| Regler „Bass“, „Höhen“ | Klang einstellen |
+| Schalter „Loudness“, „Nachtmodus“, „Sprachverbesserung“ | ein- und ausschalten |
 | Escape, „Fertig“ oder Klick neben das Fenster | Fenster schließen |
 | „Alle Räume pausieren“ | pausiert jeden spielenden Raum der Karte |
 | `npm run dev` | Vorschau starten |

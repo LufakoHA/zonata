@@ -968,6 +968,96 @@ export const styles = css`
     border-radius: var(--_radius);
   }
 
+  .sound {
+    display: grid;
+    flex: 1;
+    gap: 20px;
+    min-height: 0;
+    padding: 16px 20px;
+    overflow-y: auto;
+  }
+
+  .sound-room {
+    display: grid;
+    gap: 14px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--_border);
+  }
+
+  .sound-room:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .sound-room h3 {
+    font-size: 15px;
+  }
+
+  .eq-number {
+    display: grid;
+    gap: 6px;
+  }
+
+  .eq-switch {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--_raised);
+    border-color: var(--_border);
+  }
+
+  .eq-switch:hover:enabled {
+    border-color: var(--_muted);
+  }
+
+  .eq-switch-text {
+    display: grid;
+    flex: 1;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .eq-switch-text .muted {
+    font-size: 12px;
+  }
+
+  .eq-switch-state {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .switch-track {
+    position: relative;
+    flex: none;
+    width: 40px;
+    height: 24px;
+    background: var(--_border);
+    border-radius: 12px;
+    transition: background 0.15s;
+  }
+
+  .switch-track.on {
+    background: var(--_accent);
+  }
+
+  .switch-knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    background: var(--_text);
+    border-radius: 50%;
+    transition: transform 0.15s;
+  }
+
+  .switch-track.on .switch-knob {
+    background: var(--_solid);
+    transform: translateX(16px);
+  }
+
   .toast-area {
     /* Oben, damit sie keine Knöpfe verdeckt. Höhe 0, damit nichts verrutscht. */
     position: sticky;
@@ -1063,7 +1153,9 @@ export const styles = css`
 
   @media (prefers-reduced-motion: reduce) {
     .bars.playing i,
-    .toggle .icon {
+    .toggle .icon,
+    .switch-track,
+    .switch-knob {
       transition: none;
       animation: none;
     }

@@ -4,7 +4,11 @@ import { live } from 'lit/directives/live.js';
 export interface SliderOptions {
   label: string;
   value: number;
+  /** Standard 0. */
+  min?: number;
   max: number;
+  /** Standard 1. */
+  step?: number;
   /** Wert in Worten für Bildschirmleser. */
   text: string;
   disabled?: boolean;
@@ -14,17 +18,28 @@ export interface SliderOptions {
 }
 
 export function sliderView(options: SliderOptions): TemplateResult {
-  const { label, value, max, text, disabled = false, onInput, onCommit } = options;
+  const {
+    label,
+    value,
+    min = 0,
+    max,
+    step = 1,
+    text,
+    disabled = false,
+    onInput,
+    onCommit,
+  } = options;
+  const span = max - min;
   // "change" entfällt, wenn der Regler wieder am Ausgangswert losgelassen wird.
   return html`<input
     type="range"
     class="slider"
-    min="0"
+    min=${min}
     max=${max}
-    step="1"
+    step=${step}
     aria-label=${label}
     aria-valuetext=${text}
-    style="--_fill:${max ? (value / max) * 100 : 0}%"
+    style="--_fill:${span > 0 ? ((value - min) / span) * 100 : 0}%"
     ?disabled=${disabled}
     .value=${live(String(Math.round(value)))}
     @input=${(event: Event) => onInput(Number((event.target as HTMLInputElement).value))}

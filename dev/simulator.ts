@@ -76,6 +76,9 @@ export class Simulator {
     'media_player.volume_mute': (id, data) => this.changeRoom(id, data),
     'media_player.play_media': (id, data) =>
       this.playFavorite(id, String(data['media_content_id'])),
+    'number.set_value': (id, data) => this.setState(id, String(data['value'])),
+    'switch.turn_on': (id) => this.setState(id, 'on'),
+    'switch.turn_off': (id) => this.setState(id, 'off'),
   };
 
   /** Radio ohne Länge, alles andere wie eine Playlist mit dem ersten Titel. */
@@ -167,6 +170,10 @@ export class Simulator {
     });
     for (const id of rest) hass = withState(hass, id, { attributes: { group_members: rest } });
     this.update(hass);
+  }
+
+  private setState(entityId: string, state: string): void {
+    this.update(withState(this.hass, entityId, { state }));
   }
 
   private changeRoom(entityId: string, attributes: Data): void {

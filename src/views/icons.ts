@@ -30,3 +30,6 @@ export const groupIcon = icon(
 );
 export const closeIcon = icon(svg`<path d="m6 6 12 12M18 6 6 18" />`);
 export const alertIcon = icon(svg`<circle cx="12" cy="12" r="9" /><path d="M12 7.5v5M12 16v.1" />`);
+export const soundIcon = icon(
+  svg`<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" /><circle cx="15" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="18" r="2" />`,
+);

@@ -20,7 +20,7 @@ const UNGROUP = '.dialog-actions button:last-child';
 
 async function openDialog(hass: HomeAssistant = createMockHass(), entities = ALL) {
   const mounted = await mountCard(hass, { entities });
-  await mounted.click('.head-actions button');
+  await mounted.click('.head-actions .group-button');
   return {
     ...mounted,
     box: (id: string) => mounted.find<HTMLInputElement>(BOX(id))!,
@@ -59,7 +59,7 @@ describe('Fenster „Gruppieren“', () => {
   it('nennt die andere Gruppe eines Raums', async () => {
     const { click, text } = await mountCard(createMockHass(), { entities: ALL });
     await click('.rooms li:nth-child(2) button');
-    await click('.head-actions button');
+    await click('.head-actions .group-button');
     expect(text('.dialog-head p')).toContain('„Bad“');
     expect(text(`${ROW(KITCHEN)} .line`)).toBe('One · gruppiert mit Wohnzimmer');
   });
@@ -74,12 +74,12 @@ describe('Fenster „Gruppieren“', () => {
 
   it('bietet den Knopf nur an, wenn es etwas zu gruppieren gibt', async () => {
     const single = await mountCard(createMockHass(), { entities: [BATH, TERRACE] });
-    expect(single.find('.head-actions button')).toBeNull();
+    expect(single.find('.head-actions .group-button')).toBeNull();
     const pair = await mountCard(createMockHass(), { entities: [BATH, OFFICE] });
-    expect(pair.find('.head-actions button')).not.toBeNull();
+    expect(pair.find('.head-actions .group-button')).not.toBeNull();
     const hass = withState(createMockHass(), OFFICE, { attributes: { supported_features: 0 } });
     const unsupported = await mountCard(hass, { entities: [BATH, OFFICE] });
-    expect(unsupported.find('.head-actions button')).toBeNull();
+    expect(unsupported.find('.head-actions .group-button')).toBeNull();
   });
 });
 
@@ -181,7 +181,7 @@ describe('Zusammenspiel mit der Vorschau', () => {
     const mounted = await mountCard(createMockHass(), { entities: ALL });
     const card: ZonataCard = mounted.card;
     new Simulator(createMockHass(), (hass) => (card.hass = hass));
-    await mounted.click('.head-actions button');
+    await mounted.click('.head-actions .group-button');
     await mounted.click(SELECT_ALL);
     await mounted.pass(3000);
     expect(mounted.all('.rooms li')).toHaveLength(2);

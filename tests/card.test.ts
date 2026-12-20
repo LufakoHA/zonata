@@ -79,6 +79,9 @@ describe('Karte', () => {
     };
     expect(needsUpdate(withState(before, 'media_player.fernseher', { state: 'off' }))).toBe(false);
     expect(needsUpdate(withState(before, BATH, { state: 'paused' }))).toBe(true);
+    // Klangeinstellungen der eigenen Räume zählen mit, sonst bliebe das Fenster „Klang & EQ“ stehen.
+    expect(needsUpdate(withState(before, 'switch.bad_loudness', { state: 'off' }))).toBe(true);
+    expect(needsUpdate(withState(before, 'number.buero_bass', { state: '5' }))).toBe(false);
   });
 
   it('behauptet bei einem nicht erreichbaren Lautsprecher nicht, dass nichts läuft', async () => {

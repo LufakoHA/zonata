@@ -67,6 +67,21 @@ export const en = {
   favorite_playing: 'Playing',
   favorite_starting: 'Starting …',
   favorite_started: '"{title}" is playing in {room}.',
+  sound: 'Sound & EQ',
+  sound_for: 'Settings for {room}',
+  sound_group: 'Each room in the group has its own settings. Changes apply immediately.',
+  sound_none: 'Home Assistant reports no sound settings for this room.',
+  eq_bass: 'Bass',
+  eq_treble: 'Treble',
+  eq_loudness: 'Loudness',
+  eq_loudness_hint: 'Balances the sound at low volume',
+  eq_night_mode: 'Night sound',
+  eq_night_mode_hint: 'Reduces loud passages and lifts quiet ones',
+  eq_dialog_level: 'Speech enhancement',
+  eq_dialog_level_hint: 'Makes voices clearer',
+  eq_of: '{setting} {room}',
+  on: 'On',
+  off: 'Off',
 };
 
 export type TextKey = keyof typeof en;

@@ -23,6 +23,7 @@ import {
   type RoomGroup,
   type RoomOptions,
 } from './data/rooms';
+import { eqEntityIds, hasEq, readRoomEq, type EqSwitch } from './data/eq';
 import { canGroup, groupCandidates, type GroupCandidate } from './data/grouping';
 import { readLevel, readVolumes, type RoomVolume } from './data/volume';
 import { translator, type Translate } from './localize';
@@ -39,9 +40,10 @@ import {
   type Tab,
 } from './views/favorites';
 import { groupingView, type Regrouping } from './views/grouping';
-import { chevronIcon, groupIcon, pauseIcon } from './views/icons';
+import { chevronIcon, groupIcon, pauseIcon, soundIcon } from './views/icons';
 import { playerView } from './views/player';
 import { roomListView } from './views/room-list';
+import { soundView } from './views/sound';
 import { toastView } from './views/toast';
 import { volumeView, type VolumeActions } from './views/volume';
 
@@ -60,6 +62,7 @@ export class ZonataCard extends LitElement {
     _regrouping: { state: true },
     _tab: { state: true },
     _starting: { state: true },
+    _eqPending: { state: true },
   };
 
   declare hass?: HomeAssistant;
@@ -68,11 +71,13 @@ export class ZonataCard extends LitElement {
   declare private _listOpen: boolean;
   declare private _failedPictures: ReadonlySet<string>;
   /** Offenes Fenster. */
-  declare private _dialog?: 'group' | undefined;
+  declare private _dialog?: 'group' | 'sound' | undefined;
   declare private _regrouping: Regrouping;
   declare private _tab: Tab;
   /** Favorit, der gerade gestartet wird. */
   declare private _starting?: string | undefined;
+  /** Schalter, deren neuer Zustand noch nicht gemeldet ist. */
+  declare private _eqPending: ReadonlyMap<string, boolean>;
 
   private readonly _toast = new ToastController(this);
   private readonly _confirm = new ConfirmController(this, () => this.hass);
@@ -83,9 +88,19 @@ export class ZonataCard extends LitElement {
     send: (entityId, level) => this._call('volume_set', entityId, { volume_level: level / 100 }),
     reported: (entityId) => this.hass && readLevel(this.hass, entityId),
   });
+  /** Bass und Höhen: gedrosselt wie die Lautstärke, der gewählte Wert bleibt stehen. */
+  private readonly _eqLevels = new VolumeController(this, {
+    send: (entityId, value) => this._call('set_value', entityId, { value }, 'number'),
+    reported: (entityId) => {
+      const state = this.hass?.states[entityId]?.state;
+      const value = Number(state);
+      return state !== undefined && state !== '' && Number.isFinite(value) ? value : undefined;
+    },
+  });
   private readonly _favorites = new FavoritesController(this, (entityId) =>
     loadFavorites(this.hass!, entityId),
   );
+  private _eqCache?: { entities: HomeAssistant['entities']; key: string; ids: string[] };
   private _forced = false;
   private _tick?: ReturnType<typeof setTimeout> | undefined;
 
@@ -95,6 +110,7 @@ export class ZonataCard extends LitElement {
     this._failedPictures = new Set();
     this._regrouping = new Map();
     this._tab = 'player';
+    this._eqPending = new Map();
   }
 
   /** Vorbelegung beim Hinzufügen der Karte: alle gefundenen Sonos-Player. */
@@ -132,9 +148,20 @@ export class ZonataCard extends LitElement {
     ) {
       return true;
     }
-    return this._playerIds(now)
-      .flatMap((id) => [id, ...groupMemberIds(now, id)])
-      .some((id) => before.states[id] !== now.states[id]);
+    const players = this._playerIds(now).flatMap((id) => [id, ...groupMemberIds(now, id)]);
+    return [...players, ...this._eqIds(now, players)].some(
+      (id) => before.states[id] !== now.states[id],
+    );
+  }
+
+  /** Das Register ändert sich selten, die Suche darin läuft nur dann neu. */
+  private _eqIds(hass: HomeAssistant, players: string[]): string[] {
+    const key = players.join();
+    const cache = this._eqCache;
+    if (cache && cache.entities === hass.entities && cache.key === key) return cache.ids;
+    const ids = eqEntityIds(hass, players);
+    this._eqCache = { entities: hass.entities, key, ids };
+    return ids;
   }
 
   protected override willUpdate(): void {
@@ -240,7 +267,7 @@ export class ZonataCard extends LitElement {
           group: selected,
           t,
           cover,
-          actions: this._headActions(candidates, t),
+          actions: this._headActions(candidates, selected, t),
           controls: this._controls(playback, elapsed, t),
           volume: volumeView({
             rooms: this._volume.shown(volumes),
@@ -269,7 +296,13 @@ export class ZonataCard extends LitElement {
         @click=${onBackdropClick}
         @close=${() => (this._dialog = undefined)}
       >
-        ${this._dialog ? this._groupDialog(candidates, t) : nothing}
+        ${
+          this._dialog === 'group'
+            ? this._groupDialog(candidates, t)
+            : this._dialog === 'sound'
+              ? this._soundDialog(hass, selected, t)
+              : nothing
+        }
       </dialog>
     </ha-card>`;
   }
@@ -348,13 +381,31 @@ export class ZonataCard extends LitElement {
     }
   }
 
-  private _headActions(candidates: GroupCandidate[], t: Translate): TemplateResult {
+  private _headActions(
+    candidates: GroupCandidate[],
+    group: RoomGroup,
+    t: Translate,
+  ): TemplateResult {
+    const hass = this.hass!;
+    const sound = group.members.some((room) => hasEq(readRoomEq(hass, room)));
     return html`<div class="head-actions">
+      ${
+        sound
+          ? html`<button
+              type="button"
+              class="secondary sound-button"
+              aria-haspopup="dialog"
+              @click=${() => (this._dialog = 'sound')}
+            >
+              ${soundIcon}${t('sound')}
+            </button>`
+          : nothing
+      }
       ${
         canGroup(candidates)
           ? html`<button
               type="button"
-              class="secondary"
+              class="secondary group-button"
               aria-haspopup="dialog"
               @click=${() => (this._dialog = 'group')}
             >
@@ -363,6 +414,49 @@ export class ZonataCard extends LitElement {
           : nothing
       }
     </div>`;
+  }
+
+  private _soundDialog(hass: HomeAssistant, group: RoomGroup, t: Translate): TemplateResult {
+    const rooms = group.members.map((room) => {
+      const eq = readRoomEq(hass, room);
+      const shown = this._eqLevels.shown(
+        eq.numbers.map((entry) => ({ ...entry, level: entry.value, muted: false })),
+      );
+      return { ...eq, numbers: shown.map((entry) => ({ ...entry, value: entry.level })) };
+    });
+    return dialogView({
+      title: t('sound'),
+      subtitle:
+        rooms.length > 1 ? t('sound_group') : t('sound_for', { room: group.coordinator.name }),
+      t,
+      toast: toastView(this._toast.toast),
+      content: soundView({
+        rooms,
+        pending: this._eqPending,
+        t,
+        actions: {
+          drag: (entityId, value) => this._eqLevels.dragRoom(entityId, value),
+          commit: () => this._eqLevels.commit(),
+          toggle: (entry, on) => void this._toggleEq(entry, on),
+        },
+      }),
+    });
+  }
+
+  /** Schaltet sofort sichtbar um und wartet, bis Home Assistant den neuen Zustand meldet. */
+  private async _toggleEq(entry: EqSwitch, on: boolean): Promise<void> {
+    this._eqPending = new Map([...this._eqPending, [entry.entityId, on]]);
+    try {
+      await this._callAndConfirm(on ? 'turn_on' : 'turn_off', entry.entityId, {
+        key: `eq:${entry.entityId}`,
+        domain: 'switch',
+        check: (hass) => hass.states[entry.entityId]?.state === (on ? 'on' : 'off'),
+      });
+    } finally {
+      const pending = new Map(this._eqPending);
+      pending.delete(entry.entityId);
+      this._eqPending = pending;
+    }
   }
 
   private _groupDialog(candidates: GroupCandidate[], t: Translate): TemplateResult {
@@ -486,9 +580,10 @@ export class ZonataCard extends LitElement {
     service: string,
     entity_id: string | string[],
     data: Record<string, unknown> = {},
+    domain = 'media_player',
   ): Promise<boolean> {
     try {
-      await this.hass!.callService('media_player', service, data, { entity_id }, false);
+      await this.hass!.callService(domain, service, data, { entity_id }, false);
       return true;
     } catch (error) {
       const detail = (error as { message?: unknown } | null)?.message;
@@ -504,12 +599,13 @@ export class ZonataCard extends LitElement {
     options: {
       key: string;
       data?: Record<string, unknown>;
+      domain?: string;
       check: (hass: HomeAssistant) => boolean;
       done?: string;
     },
   ): Promise<void> {
     const confirmation = this._confirm.wait(options.key, options.check);
-    if (!(await this._call(service, entityId, options.data))) {
+    if (!(await this._call(service, entityId, options.data, options.domain))) {
       this._confirm.cancel(options.key);
       return;
     }

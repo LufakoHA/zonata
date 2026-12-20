@@ -96,6 +96,31 @@ const SCENES = [
     query: 'width=1280&theme=dark&favorite_images=off',
     steps: [tab('Sonos Favoriten'), visible('.favorites .favorite')],
   },
+  {
+    name: 'f-einzeln',
+    query: 'width=1280&theme=none',
+    steps: [room('Bad'), button('Klang & EQ')],
+    page: true,
+  },
+  {
+    name: 'f-soundbar-gruppe',
+    query: 'width=1280&theme=dark',
+    steps: [button('Klang & EQ')],
+    page: true,
+  },
+  {
+    name: 'f-ohne-eq-handy-hell',
+    query: 'width=390&theme=light',
+    steps: [
+      button('Gruppieren'),
+      check('Roam'),
+      visible('.player-head .pill:has-text("3 Räume gruppiert")'),
+      button('Fertig'),
+      button('Klang & EQ'),
+      (card) => card.locator('.sound').evaluate((list) => (list.scrollTop = list.scrollHeight)),
+    ],
+    page: true,
+  },
 ];
 
 function tab(name) {
@@ -151,7 +176,7 @@ async function capture(origin, scene) {
   const overflow = await card.evaluate((element) => {
     const areas = [
       ...element.shadowRoot.querySelectorAll(
-        '.layout, .track, .transport, .dialog-box, .candidates',
+        '.layout, .track, .transport, .dialog-box, .candidates, .sound, .favorites',
       ),
     ];
     return Math.max(...areas.map((area) => area.scrollWidth - area.clientWidth));
