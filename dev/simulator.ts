@@ -8,6 +8,12 @@ const DELAY_MS: Record<ServiceMode, number> = { normal: 150, slow: 2500, silent:
 
 type Data = Record<string, unknown>;
 
+const NO_MEDIA = Object.fromEntries(
+  ['title', 'artist', 'album_name', 'playlist', 'channel', 'duration', 'position']
+    .map((key) => [`media_${key}`, undefined] as [string, unknown])
+    .concat([['entity_picture', undefined]]),
+);
+
 /** Stellt die Dienste der Sonos-Integration so weit nach, dass die Vorschau bedienbar ist. */
 export class Simulator {
   mode: ServiceMode = 'normal';
@@ -35,6 +41,10 @@ export class Simulator {
     await new Promise((resolve) => setTimeout(resolve, DELAY_MS[mode]));
     if (mode === 'error') throw { message: 'UPnP Error 800 (simuliert)' };
     if (mode === 'silent') return;
+    if (service === 'media_player.join') {
+      for (const id of data['group_members'] as string[]) await this.join(entityIds[0]!, id);
+      return;
+    }
     const handler = this.handlers[service];
     if (!handler) throw { message: `Action ${service} not found` };
     for (const entityId of entityIds) handler(entityId, data);
@@ -49,6 +59,7 @@ export class Simulator {
       this.changeGroup(id, { attributes: positionNow(Number(data['seek_position'])) }),
     'media_player.shuffle_set': (id, data) => this.changeGroup(id, { attributes: data }),
     'media_player.repeat_set': (id, data) => this.changeGroup(id, { attributes: data }),
+    'media_player.unjoin': (id) => this.leave(id),
     'media_player.volume_set': (id, data) => this.changeRoom(id, data),
     'media_player.volume_mute': (id, data) => this.changeRoom(id, data),
   };
@@ -93,6 +104,36 @@ export class Simulator {
   private changeGroup(entityId: string, change: { state?: string; attributes?: Data }): void {
     let hass = this.hass;
     for (const id of this.members(entityId)) hass = withState(hass, id, change);
+    this.update(hass);
+  }
+
+  /** Wie die Integration: ein Raum nach dem anderen, Medien und Zustand kommen vom Koordinator. */
+  private async join(coordinatorId: string, entityId: string): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    this.leave(entityId);
+    const members = [...this.members(coordinatorId), entityId];
+    const { state, attributes } = this.hass.states[coordinatorId]!;
+    const shared = Object.fromEntries(
+      Object.entries(attributes).filter(([key]) =>
+        /^(media_|entity_picture|shuffle|repeat)/.test(key),
+      ),
+    );
+    let hass = withState(this.hass, entityId, { state, attributes: { ...NO_MEDIA, ...shared } });
+    for (const id of members)
+      hass = withState(hass, id, { attributes: { group_members: members } });
+    this.update(hass);
+  }
+
+  /** Der Raum steht danach allein und ohne Inhalt da, die übrigen spielen weiter. */
+  private leave(entityId: string): void {
+    const members = this.members(entityId);
+    if (members.length < 2) return;
+    const rest = members.filter((id) => id !== entityId);
+    let hass = withState(this.hass, entityId, {
+      state: 'idle',
+      attributes: { ...NO_MEDIA, group_members: [entityId] },
+    });
+    for (const id of rest) hass = withState(hass, id, { attributes: { group_members: rest } });
     this.update(hass);
   }
 

@@ -1,4 +1,4 @@
-import { html, LitElement, type PropertyValues, type TemplateResult } from 'lit';
+import { html, LitElement, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { parseConfig } from './config';
 import { ConfirmController } from './controllers/confirm';
 import { SeekController } from './controllers/seek';
@@ -13,13 +13,16 @@ import {
   groupName,
   selectGroup,
 } from './data/rooms';
+import { canGroup, groupCandidates, type GroupCandidate } from './data/grouping';
 import { readLevel, readVolumes, type RoomVolume } from './data/volume';
 import { translator, type Translate } from './localize';
 import { styles } from './styles';
 import type { CardConfig, HomeAssistant } from './types';
 import { controlsView } from './views/controls';
 import { coverView } from './views/cover';
-import { chevronIcon, pauseIcon } from './views/icons';
+import { dialogView, onBackdropClick, onBackdropDown } from './views/dialog';
+import { groupingView, type Regrouping } from './views/grouping';
+import { chevronIcon, groupIcon, pauseIcon } from './views/icons';
 import { playerView } from './views/player';
 import { roomListView } from './views/room-list';
 import { toastView } from './views/toast';
@@ -36,6 +39,8 @@ export class KlangzoneCard extends LitElement {
     _selected: { state: true },
     _listOpen: { state: true },
     _failedPictures: { state: true },
+    _dialog: { state: true },
+    _regrouping: { state: true },
   };
 
   declare hass?: HomeAssistant;
@@ -43,6 +48,9 @@ export class KlangzoneCard extends LitElement {
   declare private _selected?: string;
   declare private _listOpen: boolean;
   declare private _failedPictures: ReadonlySet<string>;
+  /** Offenes Fenster. */
+  declare private _dialog?: 'group' | undefined;
+  declare private _regrouping: Regrouping;
 
   private readonly _toast = new ToastController(this);
   private readonly _confirm = new ConfirmController(this, () => this.hass);
@@ -60,6 +68,7 @@ export class KlangzoneCard extends LitElement {
     super();
     this._listOpen = false;
     this._failedPictures = new Set();
+    this._regrouping = new Map();
   }
 
   /** Vorbelegung beim Hinzufügen der Karte: alle gefundenen Sonos-Player. */
@@ -123,6 +132,12 @@ export class KlangzoneCard extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     clearTimeout(this._tick);
+    this._dialog = undefined;
+  }
+
+  protected override updated(): void {
+    const dialog = this.renderRoot.querySelector('dialog');
+    if (this._dialog && dialog && !dialog.open && this.isConnected) dialog.showModal();
   }
 
   protected override render(): TemplateResult {
@@ -141,6 +156,7 @@ export class KlangzoneCard extends LitElement {
     const elapsed = this._seek.elapsed(playback, Date.now());
     this._scheduleTick(playback, elapsed);
     const volumes = readVolumes(hass, selected);
+    const candidates = groupCandidates(hass, this._playerIds(hass), selected);
     const pausable = groups
       .map((group) => readPlayback(hass, group.coordinator.entityId))
       .filter((entry) => entry.playing && entry.can.playPause)
@@ -151,7 +167,7 @@ export class KlangzoneCard extends LitElement {
       });
 
     return html`<ha-card>
-      ${toastView(this._toast.toast)}
+      ${toastView(this._dialog ? undefined : this._toast.toast)}
       <div class="layout">
         <aside class="sidebar" aria-label=${t('rooms')}>
           <button
@@ -196,6 +212,7 @@ export class KlangzoneCard extends LitElement {
           group: selected,
           t,
           cover,
+          actions: this._headActions(candidates, t),
           controls: this._controls(playback, elapsed, t),
           volume: volumeView({
             rooms: this._volume.shown(volumes),
@@ -208,7 +225,81 @@ export class KlangzoneCard extends LitElement {
           }),
         })}
       </div>
+      <dialog
+        aria-labelledby="dialog-title"
+        @pointerdown=${onBackdropDown}
+        @click=${onBackdropClick}
+        @close=${() => (this._dialog = undefined)}
+      >
+        ${this._dialog ? this._groupDialog(candidates, t) : nothing}
+      </dialog>
     </ha-card>`;
+  }
+
+  private _headActions(candidates: GroupCandidate[], t: Translate): TemplateResult {
+    return html`<div class="head-actions">
+      ${
+        canGroup(candidates)
+          ? html`<button
+              type="button"
+              class="secondary"
+              aria-haspopup="dialog"
+              @click=${() => (this._dialog = 'group')}
+            >
+              ${groupIcon}${t('group')}
+            </button>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  private _groupDialog(candidates: GroupCandidate[], t: Translate): TemplateResult {
+    const main = candidates.find((entry) => entry.main)!.room;
+    return dialogView({
+      title: t('group_title'),
+      subtitle: t('group_hint', { room: main.name }),
+      t,
+      toast: toastView(this._toast.toast),
+      content: groupingView({
+        candidates: candidates.map((entry) => ({
+          ...entry,
+          volume: entry.volume && this._volume.shown([entry.volume])[0],
+        })),
+        regrouping: this._regrouping,
+        t,
+        onJoin: (ids) => void this._regroup('join', main.entityId, ids, candidates, t),
+        onLeave: (ids) => void this._regroup('leave', main.entityId, ids, candidates, t),
+        volume: this._volumeActions,
+      }),
+    });
+  }
+
+  /** Ziel ist immer der Koordinator. Ein anderes Mitglied würde beim Beitritt seine Gruppe verlassen. */
+  private async _regroup(
+    kind: 'join' | 'leave',
+    mainId: string,
+    ids: string[],
+    candidates: GroupCandidate[],
+    t: Translate,
+  ): Promise<void> {
+    const join = kind === 'join';
+    const members = candidates.filter((entry) => entry.member).length;
+    const [first] = ids;
+    const room = candidates.find((entry) => entry.room.entityId === first)?.room.name ?? '';
+    let done = t(join ? 'joined' : 'left', { room });
+    if (join && ids.length > 1) done = t('grouped', { count: members + ids.length });
+    if (!join && members - ids.length === 1) done = t('ungrouped');
+    this._regrouping = new Map(ids.map((id) => [id, kind]));
+    await this._callAndConfirm(join ? 'join' : 'unjoin', join ? mainId : ids, {
+      key: 'group',
+      data: join ? { group_members: ids } : {},
+      check: (hass) => {
+        const current = groupMemberIds(hass, mainId);
+        return ids.every((id) => current.includes(id) === join);
+      },
+      done,
+    });
+    this._regrouping = new Map();
   }
 
   private _controls(playback: Playback, elapsed: number, t: Translate): TemplateResult {
@@ -305,12 +396,13 @@ export class KlangzoneCard extends LitElement {
       done?: string;
     },
   ): Promise<void> {
-    const confirmed = this._confirm.wait(options.key, options.check);
+    const confirmation = this._confirm.wait(options.key, options.check);
     if (!(await this._call(service, entityId, options.data))) {
       this._confirm.cancel(options.key);
       return;
     }
-    const result = await confirmed;
+    confirmation.startTimeout();
+    const result = await confirmation.result;
     if (result === false) this._toast.show(translator(this.hass)('no_response'), true);
     else if (result && options.done) this._toast.show(options.done);
   }

@@ -1,6 +1,6 @@
 # Funktionen
 
-Stand: Paket C.
+Stand: Paket D.
 
 ## Überblick
 
@@ -8,10 +8,11 @@ Stand: Paket C.
 - **Wiedergabeansicht:** großes Cover mit Schein, Titel, Interpret und Album des gewählten Raums.
 - **Wiedergabe steuern:** Play/Pause, Zurück, Weiter, Zufall, Wiederholen, Springen im Titel, alle Räume pausieren.
 - **Lautstärke:** Regler und Stumm je Raum, bei Gruppen zusätzlich für alle zusammen.
+- **Gruppieren:** Räume zu einer Gruppe verbinden und wieder trennen.
 - **Meldungen:** kurze Bestätigungen und Fehler in der Karte.
 - **Vorschau:** die Karte ohne Home Assistant ansehen (für die Entwicklung).
 
-Geplant, noch nicht vorhanden: Gruppieren, Favoriten, Klang, Einschlaftimer, grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md).
+Geplant, noch nicht vorhanden: Favoriten, Klang, Einschlaftimer, grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md).
 
 ## Raumliste
 
@@ -68,10 +69,25 @@ Geplant, noch nicht vorhanden: Gruppieren, Favoriten, Klang, Einschlaftimer, gra
 - **Rechte und Grenzen:** schreibend, ohne Rückfrage. Der Stumm-Knopf der Gruppe schaltet alle stumm. Sind schon alle stumm, schaltet er alle ein. Nicht erreichbare Räume haben keinen Regler.
 - **Fehlerbilder:** Der Regler springt nach etwa fünf Sekunden zurück: Der Lautsprecher hat den Wert nicht übernommen. Nach einem Fehler springt er sofort zurück.
 
+## Gruppieren
+
+- **Wozu:** Dieselbe Musik in mehreren Räumen hören.
+- **Aufruf:** Knopf „Gruppieren“ oben rechts. Er erscheint nur, wenn mindestens zwei Räume erreichbar sind.
+- **Beispiele:**
+  - „Wohnzimmer + Küche“ ist gewählt, Haken bei „Bad“: Das Bad spielt mit. Was dort lief, endet.
+  - „Alle auswählen“: Alle erreichbaren Räume kommen dazu.
+  - „Gruppierung aufheben“: Alle Räume außer dem Hauptraum verlassen die Gruppe. Andere Gruppen im Haus bleiben bestehen.
+- **Einstellungen:** Zur Wahl stehen die Räume aus `entities`, siehe [Konfiguration](#konfiguration).
+- **Aufbau:** `src/data/grouping.ts`, `src/views/grouping.ts`, gemeinsames Fenster in `src/views/dialog.ts`. Dienste: `media_player.join` an den Hauptraum (Koordinator), `media_player.unjoin` an die Räume, die gehen.
+- **Rechte und Grenzen:** schreibend, ohne Rückfrage. Der Hauptraum lässt sich nicht abwählen. Gehört ein Raum zu einer anderen Gruppe, steht das dabei; ein Haken holt nur ihn herüber. Während eine Änderung läuft, nimmt das Fenster keine zweite an. Die Regler im Fenster ändern nur den jeweiligen Raum.
+- **Fehlerbilder:**
+  - „wird hinzugefügt …“ bleibt einige Sekunden stehen: Sonos gruppiert einen Raum nach dem anderen.
+  - Der Haken springt zurück: Die Änderung ist gescheitert, die Meldung nennt den Grund.
+
 ## Meldungen
 
 - **Wozu:** Bestätigt Aktionen, deren Wirkung man leicht übersieht, und zeigt Fehler.
-- **Aufruf:** erscheint von selbst oben in der Karte, Bestätigungen 3,5 Sekunden, Fehler 7 Sekunden.
+- **Aufruf:** erscheint von selbst oben in der Karte, bei offenem Fenster unten im Fenster, Bestätigungen 3,5 Sekunden, Fehler 7 Sekunden.
 - **Beispiele:** „Zufallswiedergabe an“, „Alle Räume pausiert“.
 - **Einstellungen:** keine.
 - **Aufbau:** `src/controllers/toast.ts`, `src/controllers/confirm.ts`. Eine Bestätigung erscheint erst, wenn Home Assistant den neuen Zustand meldet.
@@ -130,6 +146,8 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 | Balken ziehen | im Titel springen |
 | Regler „Lautstärke“ oder „Gruppenlautstärke“ | Lautstärke stellen |
 | Lautsprecher-Symbol | stumm schalten, wieder einschalten |
+| „Gruppieren“ | Fenster zum Verbinden und Trennen öffnen |
+| Escape, „Fertig“ oder Klick neben das Fenster | Fenster schließen |
 | „Alle Räume pausieren“ | pausiert jeden spielenden Raum der Karte |
 | `npm run dev` | Vorschau starten |
 | `npm run check` | alle Prüfungen außer Gitleaks |

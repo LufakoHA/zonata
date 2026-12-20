@@ -12,7 +12,7 @@ const room = (name) => (card) => card.locator('.room', { hasText: name }).click(
 const button = (name) => (card) => card.getByRole('button', { name, exact: true }).click();
 const visible = (selector) => (card) => card.locator(selector).first().waitFor();
 
-/** `steps` bedienen die Karte vor dem Bild. */
+/** `steps` bedienen die Karte vor dem Bild, `page` nimmt die ganze Seite auf. */
 const SCENES = [
   { name: 'b-breit', query: 'width=1280&theme=none' },
   { name: 'b-breit-nachtglas', query: 'width=1280&theme=nachtglas' },
@@ -37,7 +37,30 @@ const SCENES = [
     query: 'width=390&theme=light',
     steps: [button('Küche: Stummschalten'), visible('.mute.on')],
   },
+  { name: 'd-fenster', query: 'width=1280&theme=none', steps: [button('Gruppieren')], page: true },
+  {
+    name: 'd-alle-handy',
+    query: 'width=390&theme=nachtglas',
+    steps: [button('Gruppieren'), button('Alle auswählen'), visible('.toast')],
+    page: true,
+  },
+  {
+    name: 'd-aufgehoben-hell',
+    query: 'width=800&theme=light',
+    steps: [button('Gruppieren'), button('Gruppierung aufheben'), visible('.toast')],
+    page: true,
+  },
+  {
+    name: 'd-wartet',
+    query: 'width=1280&theme=dark&services=slow',
+    steps: [button('Gruppieren'), check('Bad')],
+    page: true,
+  },
 ];
+
+function check(name) {
+  return (card) => card.getByRole('checkbox', { name }).click();
+}
 
 function setSlider(name, value) {
   return (card) => card.getByRole('slider', { name, exact: true }).fill(String(value));
@@ -58,7 +81,8 @@ let browser;
 
 async function capture(origin, scene) {
   const page = await browser.newPage({
-    viewport: { width: 1360, height: 1000 },
+    // Fenster richten sich nach dem Bildschirm, die Karte nach ihrer Breite.
+    viewport: { width: scene.page && scene.query.includes('390') ? 422 : 1360, height: 1000 },
     reducedMotion: 'reduce',
   });
   page.setDefaultTimeout(10_000);
@@ -77,11 +101,16 @@ async function capture(origin, scene) {
   await card.locator('.player').waitFor();
   for (const step of scene.steps ?? []) await step(card);
   const overflow = await card.evaluate((element) => {
-    const areas = [...element.shadowRoot.querySelectorAll('.layout, .track, .transport')];
+    const areas = [
+      ...element.shadowRoot.querySelectorAll(
+        '.layout, .track, .transport, .dialog-box, .candidates',
+      ),
+    ];
     return Math.max(...areas.map((area) => area.scrollWidth - area.clientWidth));
   });
   if (overflow > 0) problems.push(`${scene.name}: ${overflow} px zu breit`);
-  await card.screenshot({ path: `${target}${scene.name}.png` });
+  // Fenster liegen über der Karte, dafür braucht es ein Bild der ganzen Seite.
+  await (scene.page ? page : card).screenshot({ path: `${target}${scene.name}.png` });
   await page.close();
 }
 

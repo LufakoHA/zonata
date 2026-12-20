@@ -9,6 +9,8 @@ export interface PlayerOptions {
   group: RoomGroup;
   t: Translate;
   cover: (picture: string | undefined) => TemplateResult;
+  /** Knöpfe in der Kopfzeile. */
+  actions: TemplateResult;
   controls: TemplateResult;
   volume: TemplateResult | typeof nothing;
 }
@@ -18,6 +20,7 @@ export function playerView({
   group,
   t,
   cover,
+  actions,
   controls,
   volume,
 }: PlayerOptions): TemplateResult {
@@ -26,9 +29,12 @@ export function playerView({
   const status = [t(`state_${group.state}`), count === 1 ? group.coordinator.model : undefined];
   return html`<section class="player" aria-label=${t('now_playing')}>
     <header class="player-head">
-      <h2>${groupName(group)}</h2>
-      ${count > 1 ? html`<span class="pill">${t('grouped', { count })}</span>` : nothing}
-      <p class="muted">${status.filter(Boolean).join(' · ')}</p>
+      <div class="head-text">
+        <h2>${groupName(group)}</h2>
+        ${count > 1 ? html`<span class="pill">${t('grouped', { count })}</span>` : nothing}
+        <p class="muted">${status.filter(Boolean).join(' · ')}</p>
+      </div>
+      ${actions}
     </header>
     <div class="now">
       <div class="art">

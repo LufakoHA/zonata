@@ -25,4 +25,8 @@ export const volumeIcon = icon(
   svg`${speaker}<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" />`,
 );
 export const mutedIcon = icon(svg`${speaker}<path d="m16 9.5 5 5M21 9.5l-5 5" />`);
+export const groupIcon = icon(
+  svg`<rect x="3" y="4" width="8" height="16" rx="2" /><circle cx="7" cy="14.5" r="2" /><path d="M7 8v.1M15 8.5v7M18 6v12M21 9.5v5" />`,
+);
+export const closeIcon = icon(svg`<path d="m6 6 12 12M18 6 6 18" />`);
 export const alertIcon = icon(svg`<circle cx="12" cy="12" r="9" /><path d="M12 7.5v5M12 16v.1" />`);

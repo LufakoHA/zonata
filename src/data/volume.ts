@@ -22,7 +22,7 @@ export function readLevel(hass: HomeAssistant, entityId: string): number | undef
 }
 
 /** Alle Räume der Gruppe, deren Lautstärke sich stellen lässt. */
-export function readVolumes(hass: HomeAssistant, group: RoomGroup): RoomVolume[] {
+export function readVolumes(hass: HomeAssistant, group: Pick<RoomGroup, 'members'>): RoomVolume[] {
   return group.members.flatMap(({ entityId, name, state }) => {
     const level = readLevel(hass, entityId);
     if (state === 'unavailable' || level === undefined || !hasFeature(hass, entityId, VOLUME_SET)) {
