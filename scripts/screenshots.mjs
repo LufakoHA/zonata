@@ -30,7 +30,18 @@ const SCENES = [
     query: 'width=390&theme=light&services=error',
     steps: [button('Weiter'), visible('.toast.error')],
   },
+  { name: 'c-einzeln', query: 'width=1280&theme=none', steps: [room('Bad')] },
+  { name: 'c-gruppe', query: 'width=1280&theme=none', steps: [setSlider('Gruppenlautstärke', 60)] },
+  {
+    name: 'c-stumm-handy-hell',
+    query: 'width=390&theme=light',
+    steps: [button('Küche: Stummschalten'), visible('.mute.on')],
+  },
 ];
+
+function setSlider(name, value) {
+  return (card) => card.getByRole('slider', { name, exact: true }).fill(String(value));
+}
 
 async function openList(card) {
   await card.locator('.toggle').click();

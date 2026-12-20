@@ -89,8 +89,7 @@ export const styles = css`
     height: 20px;
   }
 
-  button:focus-visible,
-  .slider:focus-visible {
+  button:focus-visible {
     outline: 2px solid var(--_accent);
     outline-offset: 2px;
   }
@@ -496,6 +495,21 @@ export const styles = css`
     border-radius: 50%;
   }
 
+  /* Der Rahmen um das ganze Feld ginge durch die Beschriftung. */
+  .slider:focus-visible {
+    outline: none;
+  }
+
+  .slider:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--_accent);
+    outline-offset: 3px;
+  }
+
+  .slider:focus-visible::-moz-range-thumb {
+    outline: 2px solid var(--_accent);
+    outline-offset: 3px;
+  }
+
   .transport {
     display: flex;
     gap: clamp(4px, 3cqi, 20px);
@@ -559,6 +573,62 @@ export const styles = css`
   .round.play .icon {
     width: 34px;
     height: 34px;
+  }
+
+  /* Lautstärke */
+
+  .volume {
+    width: 100%;
+    max-width: 560px;
+    padding: 12px 16px 8px 8px;
+    margin-top: 16px;
+    text-align: start;
+    background: color-mix(in srgb, var(--_raised) 85%, transparent);
+    border: 1px solid var(--_border);
+    border-radius: calc(var(--_radius) * 1.5);
+  }
+
+  .volume-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .volume-main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .volume-head {
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    margin-bottom: -8px;
+    font-size: 13px;
+  }
+
+  .volume-name {
+    overflow: hidden;
+    color: color-mix(in srgb, var(--_muted), var(--_text) 50%);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .volume-value {
+    flex: none;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .round.mute.on {
+    color: var(--_error);
+  }
+
+  .room-volumes {
+    padding-top: 12px;
+    margin-top: 4px;
+    list-style: none;
+    border-top: 1px solid var(--_border);
   }
 
   /* Meldung */

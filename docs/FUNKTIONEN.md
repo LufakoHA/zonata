@@ -1,16 +1,17 @@
 # Funktionen
 
-Stand: Paket B.
+Stand: Paket C.
 
 ## Überblick
 
 - **Raumliste:** alle Sonos-Räume und Gruppen mit Cover, Titel und Zustand.
 - **Wiedergabeansicht:** großes Cover mit Schein, Titel, Interpret und Album des gewählten Raums.
 - **Wiedergabe steuern:** Play/Pause, Zurück, Weiter, Zufall, Wiederholen, Springen im Titel, alle Räume pausieren.
+- **Lautstärke:** Regler und Stumm je Raum, bei Gruppen zusätzlich für alle zusammen.
 - **Meldungen:** kurze Bestätigungen und Fehler in der Karte.
 - **Vorschau:** die Karte ohne Home Assistant ansehen (für die Entwicklung).
 
-Geplant, noch nicht vorhanden: Lautstärke, Gruppieren, Favoriten, Klang, Einschlaftimer, grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md).
+Geplant, noch nicht vorhanden: Gruppieren, Favoriten, Klang, Einschlaftimer, grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md).
 
 ## Raumliste
 
@@ -48,6 +49,24 @@ Geplant, noch nicht vorhanden: Lautstärke, Gruppieren, Favoriten, Klang, Einsch
 - **Fehlerbilder:**
   - Ein Knopf ist blass: Er hätte gerade keine Wirkung, siehe oben.
   - Die Zeit weicht um einige Sekunden ab: Die Uhr des Geräts und die von Home Assistant gehen verschieden.
+
+## Lautstärke
+
+- **Wozu:** Räume lauter, leiser oder stumm stellen, einzeln oder als Gruppe.
+- **Aufruf:** Regler unter den Wiedergabeknöpfen. Das Lautsprecher-Symbol schaltet stumm und wieder laut. Bei Gruppen steht oben „Gruppenlautstärke“, darunter jeder Raum.
+- **Beispiele:**
+  - Wohnzimmer 60 %, Küche 20 %, die Gruppe steht also auf 40 %. Gruppe auf 30 %: Wohnzimmer 45 %, Küche 15 %.
+  - Gruppe auf 80 %: Das Wohnzimmer bleibt bei 100 % stehen, die Küche geht auf 60 %. So stimmt der Durchschnitt.
+- **So rechnet die Gruppe:**
+  - **Anzeige:** Durchschnitt der hörbaren Räume.
+  - **Raum auf 0:** zählt nicht mit und bleibt auf 0. Laut wird er über seinen eigenen Regler.
+  - **Alle auf 0:** War es die Karte, stellt sie das alte Verhältnis wieder her (bis zum Neuladen). Sonst bekommen alle denselben Wert.
+  - **Stummer Raum:** zählt nicht mit, zieht aber im selben Verhältnis mit und bleibt stumm. Nach dem Einschalten passt er wieder zu den anderen. Ausnahme: Stehen alle hörbaren Räume auf 0, bleibt sein Wert unverändert, bis einer wieder hörbar ist.
+  - **Runden:** Ein leiser Raum fällt erst auf 0, wenn die ganze Gruppe auf 0 steht.
+- **Einstellungen:** keine.
+- **Aufbau:** `src/data/volume.ts` rechnet, `src/controllers/volume.ts` sendet, `src/views/volume.ts` zeichnet. Dienste: `media_player.volume_set` je Raum, `media_player.volume_mute` für alle betroffenen Räume zusammen. Beim Ziehen geht je Raum höchstens alle 0,2 Sekunden ein Aufruf hinaus, der letzte Wert immer.
+- **Rechte und Grenzen:** schreibend, ohne Rückfrage. Der Stumm-Knopf der Gruppe schaltet alle stumm. Sind schon alle stumm, schaltet er alle ein. Nicht erreichbare Räume haben keinen Regler.
+- **Fehlerbilder:** Der Regler springt nach etwa fünf Sekunden zurück: Der Lautsprecher hat den Wert nicht übernommen. Nach einem Fehler springt er sofort zurück.
 
 ## Meldungen
 
@@ -109,6 +128,8 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 | Tipp auf „Räume & Gruppen“ (schmale Karte) | Liste auf- und zuklappen |
 | Play/Pause, Zurück, Weiter, Zufall, Wiederholen | steuert Raum oder Gruppe |
 | Balken ziehen | im Titel springen |
+| Regler „Lautstärke“ oder „Gruppenlautstärke“ | Lautstärke stellen |
+| Lautsprecher-Symbol | stumm schalten, wieder einschalten |
 | „Alle Räume pausieren“ | pausiert jeden spielenden Raum der Karte |
 | `npm run dev` | Vorschau starten |
 | `npm run check` | alle Prüfungen außer Gitleaks |

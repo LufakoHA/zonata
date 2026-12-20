@@ -49,6 +49,8 @@ export class Simulator {
       this.changeGroup(id, { attributes: positionNow(Number(data['seek_position'])) }),
     'media_player.shuffle_set': (id, data) => this.changeGroup(id, { attributes: data }),
     'media_player.repeat_set': (id, data) => this.changeGroup(id, { attributes: data }),
+    'media_player.volume_set': (id, data) => this.changeRoom(id, data),
+    'media_player.volume_mute': (id, data) => this.changeRoom(id, data),
   };
 
   private setPlaying(entityId: string, state: string): void {
@@ -92,6 +94,10 @@ export class Simulator {
     let hass = this.hass;
     for (const id of this.members(entityId)) hass = withState(hass, id, change);
     this.update(hass);
+  }
+
+  private changeRoom(entityId: string, attributes: Data): void {
+    this.update(withState(this.hass, entityId, { attributes }));
   }
 
   private update(hass: HomeAssistant): void {

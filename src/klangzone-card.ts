@@ -3,6 +3,7 @@ import { parseConfig } from './config';
 import { ConfirmController } from './controllers/confirm';
 import { SeekController } from './controllers/seek';
 import { ToastController } from './controllers/toast';
+import { VolumeController } from './controllers/volume';
 import { nextRepeat, readPlayback, type Playback } from './data/playback';
 import {
   buildGroups,
@@ -12,6 +13,7 @@ import {
   groupName,
   selectGroup,
 } from './data/rooms';
+import { readLevel, readVolumes, type RoomVolume } from './data/volume';
 import { translator, type Translate } from './localize';
 import { styles } from './styles';
 import type { CardConfig, HomeAssistant } from './types';
@@ -21,6 +23,7 @@ import { chevronIcon, pauseIcon } from './views/icons';
 import { playerView } from './views/player';
 import { roomListView } from './views/room-list';
 import { toastView } from './views/toast';
+import { volumeView, type VolumeActions } from './views/volume';
 
 const CARD_TYPE = 'klangzone-card';
 
@@ -46,6 +49,10 @@ export class KlangzoneCard extends LitElement {
   private readonly _seek = new SeekController(this, (entityId, seek_position) =>
     this._call('media_seek', entityId, { seek_position }),
   );
+  private readonly _volume = new VolumeController(this, {
+    send: (entityId, level) => this._call('volume_set', entityId, { volume_level: level / 100 }),
+    reported: (entityId) => this.hass && readLevel(this.hass, entityId),
+  });
   private _forced = false;
   private _tick?: ReturnType<typeof setTimeout> | undefined;
 
@@ -133,6 +140,7 @@ export class KlangzoneCard extends LitElement {
     const playback = readPlayback(hass, selected.coordinator.entityId);
     const elapsed = this._seek.elapsed(playback, Date.now());
     this._scheduleTick(playback, elapsed);
+    const volumes = readVolumes(hass, selected);
     const pausable = groups
       .map((group) => readPlayback(hass, group.coordinator.entityId))
       .filter((entry) => entry.playing && entry.can.playPause)
@@ -189,6 +197,15 @@ export class KlangzoneCard extends LitElement {
           t,
           cover,
           controls: this._controls(playback, elapsed, t),
+          volume: volumeView({
+            rooms: this._volume.shown(volumes),
+            level: this._volume.shownGroup(volumes),
+            t,
+            actions: {
+              ...this._volumeActions,
+              dragGroup: (level) => this._volume.dragGroup(volumes, level),
+            },
+          }),
         })}
       </div>
     </ha-card>`;
@@ -228,6 +245,22 @@ export class KlangzoneCard extends LitElement {
         seekInput: (position) => this._seek.drag(playback, position),
         seekCommit: () => this._seek.commit(playback),
       },
+    });
+  }
+
+  private readonly _volumeActions: Omit<VolumeActions, 'dragGroup'> = {
+    dragRoom: (entityId, level) => this._volume.dragRoom(entityId, level),
+    commit: () => this._volume.commit(),
+    mute: (rooms, muted) => void this._mute(rooms, muted),
+  };
+
+  private _mute(rooms: RoomVolume[], muted: boolean): Promise<void> {
+    const ids = rooms.filter((room) => room.canMute).map((room) => room.entityId);
+    return this._callAndConfirm('volume_mute', ids, {
+      key: `mute:${ids.join()}`,
+      data: { is_volume_muted: muted },
+      check: (hass) =>
+        ids.every((id) => (hass.states[id]?.attributes['is_volume_muted'] === true) === muted),
     });
   }
 
