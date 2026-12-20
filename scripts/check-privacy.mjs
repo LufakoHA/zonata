@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { findPrivate, patterns as basePatterns } from './privacy-patterns.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const wordFile = new URL('../.private-words', import.meta.url);
@@ -23,12 +24,7 @@ const words = existsSync(wordFile)
 const user = userInfo().username;
 if (!CI_USERS.has(user)) words.push(user);
 
-const patterns = {
-  'private IP': /\b(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b/i,
-  Hostname: /\b[a-z0-9-]+\.(?:local|lan|fritz\.box|home\.arpa|internal|duckdns\.org|nabu\.casa)\b/i,
-  Laufwerkspfad: /(?<![a-z0-9])[a-z]:[\\/](?![\\/])\w|\/(?:home|Users)\/\w/i,
-  'E-Mail-Adresse': /\b[\w.+-]+@(?!users\.noreply\.github\.com|anthropic\.com)[\w-]+\.[a-z]{2,}\b/i,
-};
+const patterns = { ...basePatterns };
 const escaped = words.filter(Boolean).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 if (escaped.length) patterns['privater Name'] = new RegExp(escaped.join('|'), 'i');
 
@@ -36,9 +32,7 @@ if (escaped.length) patterns['privater Name'] = new RegExp(escaped.join('|'), 'i
 const hits = [];
 const checkText = (where, text) =>
   text.split('\n').forEach((line, index) => {
-    for (const [name, pattern] of Object.entries(patterns)) {
-      if (pattern.test(line)) hits.push(`${where}:${index + 1}: ${name}`);
-    }
+    for (const name of findPrivate(line, patterns)) hits.push(`${where}:${index + 1}: ${name}`);
   });
 
 function checkPng(where, data) {
