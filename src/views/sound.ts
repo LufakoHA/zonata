@@ -69,7 +69,7 @@ function switchRow(entry: EqSwitch, room: string, options: SoundOptions): Templa
 /** Klangeinstellungen je Raum. Was ein Raum nicht hat, erscheint nicht. */
 export function soundView(options: SoundOptions): TemplateResult {
   const grouped = options.rooms.length > 1;
-  return html`<div class="sound">
+  return html`<div class="sound scroller">
     ${options.rooms.map(({ room, numbers, switches }) => {
       const empty = !numbers.length && !switches.length;
       return html`<section class="sound-room" aria-label=${room.name}>

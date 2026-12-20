@@ -84,7 +84,7 @@ const SCENES = [
   {
     name: 'e-leer',
     query: 'width=800&theme=dark&favorites=empty',
-    steps: [tab('Sonos Favoriten'), visible('.favorites-notice')],
+    steps: [tab('Sonos Favoriten'), visible('.favorites-notice:has-text("Keine Sonos-Favoriten")')],
   },
   {
     name: 'e-fehler',
@@ -132,7 +132,57 @@ const SCENES = [
     query: 'width=390&theme=light',
     steps: [button('Einschlaftimer'), button('Timer auf 30 Minuten setzen'), visible('.toast')],
   },
+  // Fehler Kartenhöhe: Wiedergabe und 30 Favoriten gleich hoch, PC und Handy.
+  { name: 'h1-wiedergabe', query: 'width=1280&theme=dark&favorites=many', steps: [loaded] },
+  {
+    name: 'h1-favoriten-30',
+    query: 'width=1280&theme=dark&favorites=many',
+    steps: [loaded, tab('Sonos Favoriten'), visible('.layer .favorite')],
+  },
+  {
+    name: 'h1-favoriten-30-gescrollt',
+    query: 'width=1280&theme=dark&favorites=many',
+    steps: [loaded, tab('Sonos Favoriten'), visible('.layer .favorite'), scrollHalf('.layer')],
+  },
+  { name: 'h1-handy-wiedergabe', query: 'width=390&theme=light&favorites=many', steps: [loaded] },
+  {
+    name: 'h1-handy-favoriten-30',
+    query: 'width=390&theme=light&favorites=many',
+    steps: [loaded, tab('Sonos Favoriten'), visible('.layer .favorite')],
+  },
+  {
+    name: 'h1-handy-raumliste',
+    query: 'width=390&theme=dark&favorites=many',
+    steps: [loaded, openList],
+  },
+  {
+    name: 'h1-fest-480',
+    query: 'width=1280&theme=none&height=fixed',
+    steps: [loaded, scrollHalf('.view')],
+  },
+  {
+    name: 'h1-handy-fest-480',
+    query: 'width=390&theme=dark&height=fixed&favorites=many',
+    steps: [loaded, tab('Sonos Favoriten'), visible('.layer .favorite')],
+  },
 ];
+
+/** Wartet, bis die Favoriten geladen sind; der Schnellzugriff gehört zur Höhe der Wiedergabe. */
+async function loaded(card) {
+  await card
+    .page()
+    .waitForFunction(() =>
+      ['ready', 'error'].includes(document.querySelector('zonata-card')?._favorites.state.status),
+    );
+}
+
+function scrollHalf(selector) {
+  return (card) =>
+    card.locator(selector).evaluate((element) => {
+      element.scrollTop = (element.scrollHeight - element.clientHeight) / 2;
+      element.dispatchEvent(new globalThis.Event('scroll'));
+    });
+}
 
 function tab(name) {
   return (card) => card.getByRole('tab', { name }).click();
@@ -187,7 +237,7 @@ async function capture(origin, scene) {
   const overflow = await card.evaluate((element) => {
     const areas = [
       ...element.shadowRoot.querySelectorAll(
-        '.layout, .track, .transport, .dialog-box, .candidates, .sound, .favorites',
+        '.layout, .track, .transport, .dialog-box, .candidates, .sound, .favorites, .quick-favorites, .layer',
       ),
     ];
     return Math.max(...areas.map((area) => area.scrollWidth - area.clientWidth));

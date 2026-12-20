@@ -50,4 +50,8 @@ export interface CardConfig {
   show_favorite_images?: boolean;
   /** Wählbare Zeiten des Einschlaftimers in Minuten. Standard: 15, 30, 45, 60, 90. */
   sleep_timer_minutes?: number[];
+  /** `auto` (Standard): so hoch wie die Wiedergabe. Eine Zahl: feste Höhe in Pixeln. */
+  height?: 'auto' | number;
+  /** Höchstens so viele Pixel hoch; nur zusammen mit `height: auto`. */
+  max_height?: number;
 }

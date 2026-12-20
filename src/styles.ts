@@ -20,6 +20,9 @@ export const styles = css`
     --_error: var(--error-color, #ff7a6b);
     --_glow: var(--zonata-glow-opacity, 0.42);
     --_radius: var(--zonata-radius, 16px);
+    /* Höhe des Raumlisten-Knopfs auf schmalen Karten, Breite der Randausblendung beim Scrollen. */
+    --_toggle-height: 56px;
+    --_fade: var(--zonata-scroll-fade, 48px);
     display: block;
     height: 100%;
   }
@@ -29,7 +32,8 @@ export const styles = css`
   }
 
   ha-card {
-    display: block;
+    display: flex;
+    flex-direction: column;
     height: 100%;
     /* "hidden" würde verhindern, dass die Meldung beim Scrollen sichtbar bleibt. */
     overflow: clip;
@@ -128,14 +132,45 @@ export const styles = css`
   }
 
   .layout {
+    position: relative;
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
-    min-height: 100%;
+    min-height: 0;
+  }
+
+  /* Scrollen ohne Balken; der Rand blendet aus, wenn es weitergeht (scroll-fade.ts). */
+
+  .scroller::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scroller {
+    --_top: 0px;
+    --_bottom: 0px;
+    overflow: hidden auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 var(--_top),
+      #000 calc(100% - var(--_bottom)),
+      transparent
+    );
+  }
+
+  .scroller[data-fade-top] {
+    --_top: var(--_fade);
+  }
+
+  .scroller[data-fade-bottom] {
+    --_bottom: var(--_fade);
   }
 
   /* Raumliste */
 
   .sidebar {
+    flex: none;
     border-bottom: 1px solid var(--_border);
   }
 
@@ -158,7 +193,8 @@ export const styles = css`
     align-items: center;
     gap: 12px;
     width: 100%;
-    padding: 12px 16px;
+    height: var(--_toggle-height);
+    padding: 0 16px;
     font-weight: 600;
     border-radius: 0;
   }
@@ -169,6 +205,10 @@ export const styles = css`
 
   .toggle .label {
     flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .toggle .icon {
@@ -183,13 +223,24 @@ export const styles = css`
     display: none;
   }
 
+  /* Schmal liegt die offene Liste über der Wiedergabe, damit die Karte ihre Höhe behält. */
   .list.open {
-    display: block;
+    position: absolute;
+    inset: calc(var(--_toggle-height) + 1px) 0 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    padding-top: 12px;
+    background: linear-gradient(var(--_surface), var(--_surface)), var(--_solid);
   }
 
+  /* Der Knopf darunter folgt direkt; nur eine zu lange Liste schrumpft und scrollt. */
   .rooms {
     display: grid;
+    flex: 0 1 auto;
+    align-content: start;
     gap: 8px;
+    min-height: 0;
     padding: 0 12px 16px;
     list-style: none;
   }
@@ -300,6 +351,7 @@ export const styles = css`
   }
 
   .list-foot {
+    flex: none;
     padding: 0 12px 16px;
   }
 
@@ -310,10 +362,52 @@ export const styles = css`
   /* Wiedergabe */
 
   .player {
-    flex: 1;
+    --_pad-x: 20px;
+    --_pad-y: 20px;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
     min-width: 0;
-    padding: 20px;
+    min-height: 0;
+    padding: var(--_pad-y) var(--_pad-x);
     overflow: hidden;
+  }
+
+  .player-head,
+  .tabs {
+    flex: none;
+  }
+
+  .tabs {
+    align-self: flex-start;
+  }
+
+  /* Die Wiedergabe bestimmt die Höhe; die Favoriten liegen als Ebene darüber und scrollen. */
+  .panel {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0 calc(-1 * var(--_pad-x)) calc(-1 * var(--_pad-y));
+  }
+
+  /* Oben immer weich: Der Schein hinter dem Cover endet sonst mit einer Kante unter den Reitern. */
+  .view {
+    --_top: 28px;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0 var(--_pad-x) var(--_pad-y);
+  }
+
+  .view.hidden {
+    visibility: hidden;
+  }
+
+  .layer {
+    position: absolute;
+    inset: 0;
+    padding: 0 var(--_pad-x) var(--_pad-y);
   }
 
   .player-head {
@@ -1092,7 +1186,7 @@ export const styles = css`
     /* Oben, damit sie keine Knöpfe verdeckt. Höhe 0, damit nichts verrutscht. */
     position: sticky;
     top: calc(var(--header-height, 0px) + 12px);
-    z-index: 2;
+    z-index: 3;
     display: grid;
     justify-items: center;
     height: 0;
@@ -1131,9 +1225,12 @@ export const styles = css`
       flex-direction: row;
     }
 
+    /* Ohne eigene Höhe: Die Wiedergabe bestimmt sie, eine lange Liste scrollt. */
     .sidebar {
-      flex: none;
+      display: flex;
+      flex-direction: column;
       width: 300px;
+      contain: size;
       border-inline-end: 1px solid var(--_border);
       border-bottom: 0;
     }
@@ -1146,12 +1243,20 @@ export const styles = css`
       display: flex;
     }
 
-    .list {
-      display: block;
+    .list,
+    .list.open {
+      position: static;
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      min-height: 0;
+      padding-top: 0;
+      background: none;
     }
 
     .player {
-      padding: 24px 32px;
+      --_pad-x: 32px;
+      --_pad-y: 24px;
     }
   }
 

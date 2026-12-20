@@ -112,7 +112,9 @@ describe('Reiter und Schnellzugriff', () => {
     expect(view.find('#tab-favorites')!.getAttribute('aria-selected')).toBe('true');
     expect(view.find('[role="tabpanel"]')!.id).toBe('panel-favorites');
     expect(view.all('.favorites .favorite')).toHaveLength(8);
-    expect(view.find('.now')).toBeNull();
+    // Die Wiedergabe bleibt unsichtbar und unbedienbar stehen, damit die Karte ihre Höhe behält.
+    expect(view.find('.view .now')).not.toBeNull();
+    expect(view.find('.view')!.hasAttribute('inert')).toBe(true);
     expect(view.text('.favorites > .muted')).toContain('Wohnzimmer + Küche');
   });
 

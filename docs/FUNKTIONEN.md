@@ -1,6 +1,6 @@
 # Funktionen
 
-Stand: Paket D.
+Stand: Auftrag 4, Fehler Kartenhöhe.
 
 ## Überblick
 
@@ -13,6 +13,7 @@ Stand: Paket D.
 - **Klang & EQ:** Bass, Höhen und Loudness je Raum, bei Soundbars Nachtmodus und Sprachverbesserung.
 - **Einschlaftimer:** Timer mit fester Zeit setzen oder löschen.
 - **Meldungen:** kurze Bestätigungen und Fehler in der Karte.
+- **Kartenhöhe und Scrollen:** Die Karte springt nicht. Längere Inhalte scrollen in der Karte.
 - **Vorschau:** die Karte ohne Home Assistant ansehen (für die Entwicklung).
 
 Geplant, noch nicht vorhanden: grafischer Editor, kompakte Variante. Siehe [KONZEPT.md](KONZEPT.md).
@@ -20,7 +21,7 @@ Geplant, noch nicht vorhanden: grafischer Editor, kompakte Variante. Siehe [KONZ
 ## Raumliste
 
 - **Wozu:** Auf einen Blick sehen, wo was läuft, und einen Raum auswählen.
-- **Aufruf:** Ab 720 px Kartenbreite steht die Liste links. Darunter öffnet sie ein Tipp auf „Räume & Gruppen“. Ein Tipp auf einen Raum wählt ihn aus.
+- **Aufruf:** Ab 720 px Kartenbreite steht die Liste links. Darunter öffnet sie ein Tipp auf „Räume & Gruppen“; sie liegt dann über der Wiedergabe, ohne die Karte zu verlängern. Ein Tipp auf einen Raum, ein erneuter Tipp auf „Räume & Gruppen“ oder Escape schließt sie. Ein Tipp auf einen Raum wählt ihn aus.
 - **Beispiele:** Spielen Wohnzimmer und Küche als Gruppe und das Bad allein, steht oben „2 aktiv“ und die Gruppe erscheint als „Wohnzimmer + Küche“.
 - **Modell:** Neben dem Zustand steht das Lautsprechermodell, etwa „Pausiert · Era 100“. Heißt der Raum so wie das Modell (Raum „Roam“ mit einer Roam), entfällt es, ohne Rücksicht auf Groß- und Kleinschreibung. `show_model: false` blendet es überall aus.
 - **Einstellungen:** `entities`, `title`, `show_model`, siehe [Konfiguration](#konfiguration).
@@ -159,6 +160,25 @@ Geplant, noch nicht vorhanden: grafischer Editor, kompakte Variante. Siehe [KONZ
   - „Das hat nicht geklappt.“ mit Zusatz: Home Assistant hat den Aufruf abgelehnt.
   - „Keine Rückmeldung vom Lautsprecher.“: Fünf Sekunden lang kam kein neuer Zustand. Der Lautsprecher hat den Befehl abgelehnt oder meldet sich verspätet.
 
+## Kartenhöhe und Scrollen
+
+- **Wozu:** Die Karte behält ihre Höhe, damit das Dashboard beim Wechsel der Reiter oder beim Öffnen der Raumliste nicht springt.
+- **Aufruf:** automatisch. Inhalte, die mehr Platz brauchen, scrollen in der Karte: mit Mausrad, Wischen oder der Tastatur (Tab springt zur nächsten Kachel, Bild ab/auf blättert). Ein Scrollbalken ist nicht zu sehen; geht es oben oder unten weiter, blendet der Rand sanft aus.
+- **Beispiele:**
+  - Mit 30 Favoriten bleibt die Karte auf dem Reiter „Sonos Favoriten“ so hoch wie auf „Wiedergabe“. Die Liste scrollt, Kopfzeile und Reiter bleiben stehen.
+  - Breite Karte, viele Räume: Die Raumliste scrollt, „Alle Räume pausieren“ bleibt darunter sichtbar.
+  - Schmale Karte: Die aufgeklappte Raumliste deckt die Wiedergabe ab, statt die Karte zu verlängern.
+- **Einstellungen:**
+  - `height`: `auto` (Standard) richtet die Höhe nach der Wiedergabe-Ansicht. Eine Zahl, etwa `height: 520`, setzt eine feste Höhe in Pixeln (240 bis 2000); dann scrollt auch die Wiedergabe.
+  - `max_height`: nur mit `height: auto`. Die Karte ist so hoch wie die Wiedergabe, aber höchstens so viele Pixel. Gedacht für Handys, auf denen die Wiedergabe sehr hoch ist; empfohlen ab etwa 640.
+  - Im Sections-Layout bestimmt die Zeilenzahl die Höhe. Mit fester `height` schlägt die Karte passende Zeilen vor (56 px je Zeile plus 8 px Abstand). Zieht man die Karte im Editor größer oder kleiner, gilt die Zeilenhöhe.
+  - Theme-Variable `zonata-scroll-fade`: Breite der Randausblendung, Standard `48px`.
+- **Aufbau:** Die Wiedergabe bleibt auch auf dem Reiter „Sonos Favoriten“ unsichtbar stehen und gibt so die Höhe vor; die Favoriten liegen als scrollende Ebene darüber (`src/views/player.ts`). Die Ausblendung steuert `src/views/scroll-fade.ts`, die Maße stehen in `src/styles.ts`. Siehe [ADR 0003](adr/0003-kartenhoehe.md).
+- **Rechte und Grenzen:** nur Darstellung. Fenster wie „Gruppieren“ oder „Klang & EQ“ liegen über der Seite, sind höchstens 88 % des Bildschirms hoch und scrollen innen. Auf dem Handy ist die Wiedergabe mit Schnellzugriff sehr hoch; dort hilft `max_height`.
+- **Fehlerbilder:**
+  - Eine feste Höhe ist zu klein für die Kopfzeile: Auf dem Handy bleibt dann wenig Platz zum Scrollen. Höhe vergrößern oder `max_height` nutzen.
+  - Die Karte scrollt im Sections-Layout, obwohl genug Platz wäre: Im Editor ist eine kleine Zeilenzahl eingestellt. Zeilen vergrößern oder auf automatisch stellen.
+
 ## Konfiguration
 
 ```yaml
@@ -176,6 +196,8 @@ entities:
 | `show_model` | `true` | `false` blendet das Lautsprechermodell in Liste, Kopfzeile und Gruppenfenster aus |
 | `show_favorite_images` | `true` | `false` lädt keine Favoritenbilder (siehe [Favoriten](#favoriten)) |
 | `sleep_timer_minutes` | `[15, 30, 45, 60, 90]` | wählbare Zeiten des [Einschlaftimers](#einschlaftimer) in Minuten |
+| `height` | `auto` | `auto` oder feste Höhe in Pixeln, 240 bis 2000 (siehe [Kartenhöhe](#kartenhöhe-und-scrollen)) |
+| `max_height` | keine | höchste Höhe in Pixeln bei `height: auto` |
 
 Die Farben kommen aus dem HA-Theme. Eigene Werte setzt man im Theme über diese Variablen:
 
@@ -189,6 +211,7 @@ Die Farben kommen aus dem HA-Theme. Eigene Werte setzt man im Theme über diese 
 | `zonata-accent` | `primary-color`, `#e2c07d` | Laufanzeige, Auswahl, Fokus |
 | `zonata-glow-opacity` | `0.42` | Stärke des Scheins, `0` schaltet ihn aus |
 | `zonata-radius` | `16px` | Eckenradius, das Cover nutzt den doppelten Wert |
+| `zonata-scroll-fade` | `48px` | Breite der Randausblendung beim Scrollen |
 
 Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 
@@ -197,7 +220,7 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 - **Wozu:** Die Karte ohne Home Assistant und ohne Lautsprecher ansehen.
 - **Aufruf:** im Projektordner `npm run dev`, dann `http://127.0.0.1:5190/` im Browser öffnen. Beenden mit Strg+C.
 - **Beispiele:** `http://127.0.0.1:5190/?width=390&theme=light&lang=en` zeigt die helle Handy-Ansicht auf Englisch.
-- **Einstellungen:** Auswahlfelder für Breite, Farben, Sprache, Dienste, Modell (`show_model`), Favoriten (normal, keine, Ladefehler; lädt die Seite neu) und Favoritenbilder (`show_favorite_images`). Die Auswahl steht in der Adresse und übersteht ein Neuladen. „Dienste“ stellt langsame Antworten, einen Lautsprecher ohne Reaktion und Fehler nach. Neu laden setzt alles zurück.
+- **Einstellungen:** Auswahlfelder für Breite, Farben, Sprache, Dienste, Modell (`show_model`), Favoriten (normal, viele mit 30 Einträgen, keine, Ladefehler; lädt die Seite neu), Favoritenbilder (`show_favorite_images`) und Höhe (automatisch, fest 480 px, höchstens 560 px). Die Auswahl steht in der Adresse und übersteht ein Neuladen. „Dienste“ stellt langsame Antworten, einen Lautsprecher ohne Reaktion und Fehler nach. Neu laden setzt alles zurück.
 - **Aufbau:** `dev/`, mit nachgestellten Daten aus `dev/mock-hass.ts` und nachgestellten Diensten aus `dev/simulator.ts`.
 - **Rechte und Grenzen:** nur am eigenen Rechner erreichbar, keine Verbindung zu Home Assistant, kein Teil des Bundles.
 - **Fehlerbilder:** „Port 5190 is already in use“: Es läuft schon eine Vorschau.
@@ -208,6 +231,8 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 |---|---|
 | Tipp auf einen Raum | Raum auswählen |
 | Tipp auf „Räume & Gruppen“ (schmale Karte) | Liste auf- und zuklappen |
+| Escape in der aufgeklappten Raumliste | Liste schließen |
+| Mausrad, Wischen, Bild ab/auf in Liste oder Favoriten | in der Karte scrollen |
 | Play/Pause, Zurück, Weiter, Zufall, Wiederholen | steuert Raum oder Gruppe |
 | Balken ziehen | im Titel springen |
 | Regler „Lautstärke“ oder „Gruppenlautstärke“ | Lautstärke stellen |
@@ -228,3 +253,4 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 | `npm run check` | alle Prüfungen außer Gitleaks |
 | `npm run check:secrets` | Gitleaks über alle Commits |
 | `npm run screenshots` | Bilder nach `screenshots/`, mit `-- b-` nur die eines Pakets |
+| `npm run check:layout` | prüft in Chrome, dass die Kartenhöhe gleich bleibt |

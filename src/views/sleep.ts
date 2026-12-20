@@ -12,7 +12,7 @@ export interface SleepOptions {
 
 /** Feste Zeiten und „Timer löschen“. Keine Restzeit, die kennt Home Assistant nicht. */
 export function sleepView({ minutes, busy, t, onSet, onClear }: SleepOptions): TemplateResult {
-  return html`<div class="sleep">
+  return html`<div class="sleep scroller">
     <p class="muted">${t('sleep_hint')}</p>
     <ul class="sleep-options">
       ${minutes.map(

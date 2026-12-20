@@ -15,7 +15,7 @@ export interface RoomListOptions {
 }
 
 export function roomListView(options: RoomListOptions): TemplateResult {
-  return html`<ul class="rooms">
+  return html`<ul class="rooms scroller">
     ${repeat(
       options.groups,
       (group) => group.coordinator.entityId,

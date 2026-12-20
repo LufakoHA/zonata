@@ -45,6 +45,7 @@ import { playerView } from './views/player';
 import { roomListView } from './views/room-list';
 import { sleepView } from './views/sleep';
 import { soundView } from './views/sound';
+import { scrollListener, updateFades } from './views/scroll-fade';
 import { toastView } from './views/toast';
 import { volumeView, type VolumeActions } from './views/volume';
 
@@ -65,6 +66,7 @@ export class ZonataCard extends LitElement {
     _starting: { state: true },
     _eqPending: { state: true },
     _sleepBusy: { state: true },
+    _narrow: { state: true },
   };
 
   declare hass?: HomeAssistant;
@@ -81,6 +83,8 @@ export class ZonataCard extends LitElement {
   /** Schalter, deren neuer Zustand noch nicht gemeldet ist. */
   declare private _eqPending: ReadonlyMap<string, boolean>;
   declare private _sleepBusy: boolean;
+  /** Karte schmaler als 720 px: Die Raumliste klappt über die Wiedergabe. */
+  declare private _narrow: boolean;
 
   private readonly _toast = new ToastController(this);
   private readonly _confirm = new ConfirmController(this, () => this.hass);
@@ -106,6 +110,7 @@ export class ZonataCard extends LitElement {
   private _eqCache?: { entities: HomeAssistant['entities']; key: string; ids: string[] };
   private _forced = false;
   private _tick?: ReturnType<typeof setTimeout> | undefined;
+  private _resize?: ResizeObserver;
 
   constructor() {
     super();
@@ -115,6 +120,7 @@ export class ZonataCard extends LitElement {
     this._tab = 'player';
     this._eqPending = new Map();
     this._sleepBusy = false;
+    this._narrow = true;
   }
 
   /** Vorbelegung beim Hinzufügen der Karte: alle gefundenen Sonos-Player. */
@@ -127,13 +133,19 @@ export class ZonataCard extends LitElement {
     this._config = parseConfig(config);
   }
 
+  /** Eine Einheit sind etwa 50 px. */
   getCardSize(): number {
-    return 10;
+    const height = this._config?.height;
+    const limit = typeof height === 'number' ? height : this._config?.max_height;
+    return limit ? Math.ceil(limit / 50) : 10;
   }
 
-  /** Ohne "rows" bestimmt der Inhalt die Höhe. */
+  /** Ohne "rows" bestimmt der Inhalt die Höhe. Eine Zeile im Sections-Layout: 56 px plus 8 px Abstand. */
   getGridOptions() {
-    return { columns: 'full', min_columns: 6 };
+    const height = this._config?.height;
+    return typeof height === 'number'
+      ? { columns: 'full', min_columns: 6, rows: Math.ceil((height + 8) / 64) }
+      : { columns: 'full', min_columns: 6 };
   }
 
   /** HA meldet jede Änderung im Haus. Neu gezeichnet wird nur, wenn eigene Player betroffen sind. */
@@ -184,10 +196,17 @@ export class ZonataCard extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.requestUpdate();
+    if (typeof ResizeObserver === 'undefined') return;
+    this._resize ??= new ResizeObserver(([entry]) => {
+      if (entry) this._narrow = entry.contentRect.width < 720;
+      updateFades(this.renderRoot);
+    });
+    this._resize.observe(this);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._resize?.disconnect();
     clearTimeout(this._tick);
     this._dialog = undefined;
   }
@@ -197,6 +216,7 @@ export class ZonataCard extends LitElement {
     const dialog = this.renderRoot.querySelector('dialog');
     if (this._dialog && dialog && !dialog.open && this.isConnected) dialog.showModal();
     if (!this._dialog && dialog?.open) dialog.close();
+    updateFades(this.renderRoot);
   }
 
   protected override render(): TemplateResult {
@@ -226,10 +246,10 @@ export class ZonataCard extends LitElement {
       });
     const favorites = this._favoritesOptions(hass, selected, t, cover);
 
-    return html`<ha-card>
+    return html`<ha-card style=${this._heightStyle()} @scroll=${scrollListener}>
       ${toastView(this._dialog ? undefined : this._toast.toast)}
       <div class="layout">
-        <aside class="sidebar" aria-label=${t('rooms')}>
+        <aside class="sidebar" aria-label=${t('rooms')} @keydown=${this._onListKey}>
           <button
             type="button"
             class="toggle"
@@ -286,6 +306,7 @@ export class ZonataCard extends LitElement {
           tab: this._tab,
           tabs: tabsView(this._tab, t, (tab) => this._showTab(tab)),
           quick: quickFavoritesView(favorites, () => this._showTab('favorites')),
+          covered: this._listOpen && this._narrow,
           favorites: () => {
             const browseId = this._browsePlayer(hass);
             return favoritesView(
@@ -313,6 +334,23 @@ export class ZonataCard extends LitElement {
       </dialog>
     </ha-card>`;
   }
+
+  /** Feste oder höchste Höhe aus der Konfiguration. Im Sections-Raster gilt die Höhe der Zelle. */
+  private _heightStyle(): string {
+    const { height, max_height: max } = this._config ?? {};
+    if (typeof height === 'number') {
+      return `height: ${height}px; min-height: 100%; max-height: 100%`;
+    }
+    return max ? `max-height: ${max}px` : '';
+  }
+
+  /** Escape schließt die aufgeklappte Raumliste und kehrt zum Knopf zurück. */
+  private readonly _onListKey = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || !this._listOpen || !this._narrow) return;
+    event.stopPropagation();
+    this._listOpen = false;
+    this.renderRoot.querySelector<HTMLButtonElement>('.toggle')?.focus();
+  };
 
   private _favoritesOptions(
     hass: HomeAssistant,

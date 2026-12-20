@@ -141,16 +141,28 @@ export const FAVORITE_FOLDERS = [
   ]),
 ];
 
+/** Zusätzlicher Ordner für die Vorschau „Viele Favoriten“: zusammen 30 Einträge. */
+const HUES = ['#0f766e', '#7c3aed', '#b45309', '#be123c', '#1d4ed8', '#15803d'];
+export const MANY_FOLDER = folder(
+  'Sammlung',
+  'object.container.playlistContainer.collection',
+  Array.from({ length: 22 }, (_, index): [string, string] => [
+    `Beispielliste ${index + 1}`,
+    cover(HUES[index % HUES.length]!, HUES[(index + 2) % HUES.length]!),
+  ]),
+);
+
 /** Antwort auf `media_player/browse_media` für die Favoriten. */
-export function browseFavorites(message: Record<string, unknown>): unknown {
+export function browseFavorites(message: Record<string, unknown>, many = false): unknown {
   const type = message['media_content_type'];
   const id = message['media_content_id'];
+  const folders = many ? [...FAVORITE_FOLDERS, MANY_FOLDER] : FAVORITE_FOLDERS;
   if (type === 'favorites') {
     return {
       title: 'Favorites',
       media_content_type: 'favorites',
       media_content_id: '',
-      children: FAVORITE_FOLDERS.map((entry) => ({
+      children: folders.map((entry) => ({
         title: entry.title,
         media_content_type: 'favorites_folder',
         media_content_id: entry.id,
@@ -159,7 +171,7 @@ export function browseFavorites(message: Record<string, unknown>): unknown {
       })),
     };
   }
-  const match = FAVORITE_FOLDERS.find((entry) => entry.id === id);
+  const match = folders.find((entry) => entry.id === id);
   if (type === 'favorites_folder' && match) {
     return {
       title: match.title,

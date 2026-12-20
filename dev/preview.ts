@@ -19,6 +19,13 @@ customElements.define('ha-card', PreviewHaCard);
 const form = document.querySelector<HTMLFormElement>('#controls')!;
 const stage = document.querySelector<HTMLElement>('#stage')!;
 const card = document.createElement('zonata-card') as ZonataCard;
+/** Auswahl „Höhe“: automatisch, fest oder begrenzt. */
+const HEIGHTS: Record<string, { height?: number; max_height?: number }> = {
+  auto: {},
+  fixed: { height: 480 },
+  max: { max_height: 560 },
+};
+
 const config = {
   type: 'custom:zonata-card',
   entities: ['wohnzimmer', 'kueche', 'bad', 'buero', 'roam', 'terrasse'].map(
@@ -52,6 +59,7 @@ function apply(): void {
     ...config,
     show_model: data.get('model') !== 'hide',
     show_favorite_images: data.get('favorite_images') !== 'off',
+    ...HEIGHTS[String(data.get('height'))],
   });
 }
 

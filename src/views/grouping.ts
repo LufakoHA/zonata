@@ -42,7 +42,7 @@ export function groupingView(options: GroupingOptions): TemplateResult {
         ${t('ungroup')}
       </button>
     </div>
-    <ul class="candidates" aria-busy=${busy ? 'true' : 'false'}>
+    <ul class="candidates scroller" aria-busy=${busy ? 'true' : 'false'}>
       ${repeat(
         candidates,
         (entry) => entry.room.entityId,
