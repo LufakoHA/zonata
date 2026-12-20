@@ -1,0 +1,39 @@
+import { html, nothing, type TemplateResult } from 'lit';
+import { readMedia } from '../data/media';
+import { groupName, type RoomGroup } from '../data/rooms';
+import type { Translate } from '../localize';
+import type { HomeAssistant } from '../types';
+
+export interface PlayerOptions {
+  hass: HomeAssistant;
+  group: RoomGroup;
+  t: Translate;
+  cover: (picture: string | undefined) => TemplateResult;
+}
+
+export function playerView({ hass, group, t, cover }: PlayerOptions): TemplateResult {
+  const media = readMedia(hass, group.coordinator.entityId);
+  const count = group.members.length;
+  const status = [t(`state_${group.state}`), count === 1 ? group.coordinator.model : undefined];
+  return html`<section class="player" aria-label=${t('now_playing')}>
+    <header class="player-head">
+      <h2>${groupName(group)}</h2>
+      ${count > 1 ? html`<span class="pill">${t('grouped', { count })}</span>` : nothing}
+      <p class="muted">${status.filter(Boolean).join(' · ')}</p>
+    </header>
+    <div class="now">
+      <div class="art">
+        <div class="glow" aria-hidden="true">${cover(media.picture)}</div>
+        <div class="cover">${cover(media.picture)}</div>
+      </div>
+      <div class="track">
+        <h3>
+          ${media.title ?? t(group.state === 'unavailable' ? 'state_unavailable' : 'nothing_playing')}
+        </h3>
+        ${media.artist ? html`<p class="artist">${media.artist}</p>` : nothing}
+        ${media.album ? html`<p class="muted">${media.album}</p>` : nothing}
+        ${media.source ? html`<p><span class="pill">${media.source}</span></p>` : nothing}
+      </div>
+    </div>
+  </section>`;
+}

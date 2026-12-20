@@ -1,0 +1,55 @@
+import { html, nothing, type TemplateResult } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
+import { readMedia } from '../data/media';
+import { groupName, type RoomGroup } from '../data/rooms';
+import type { Translate } from '../localize';
+import type { HomeAssistant } from '../types';
+
+export interface RoomListOptions {
+  hass: HomeAssistant;
+  groups: RoomGroup[];
+  selected: RoomGroup;
+  t: Translate;
+  cover: (picture: string | undefined) => TemplateResult;
+  onSelect: (group: RoomGroup) => void;
+}
+
+export function roomListView(options: RoomListOptions): TemplateResult {
+  return html`<ul class="rooms">
+    ${repeat(
+      options.groups,
+      (group) => group.coordinator.entityId,
+      (group) => html`<li>${roomView(group, options)}</li>`,
+    )}
+  </ul>`;
+}
+
+function roomView(
+  group: RoomGroup,
+  { hass, selected, t, cover, onSelect }: RoomListOptions,
+): TemplateResult {
+  const media = readMedia(hass, group.coordinator.entityId);
+  const details =
+    group.members.length > 1
+      ? t('speakers', { count: group.members.length })
+      : group.coordinator.model;
+  // Ist der Lautsprecher nicht erreichbar, ist unbekannt, ob etwas läuft.
+  const fallback = group.state === 'unavailable' ? nothing : t('nothing_playing');
+  const nowPlaying = [media.title, media.artist].filter(Boolean).join(' · ') || fallback;
+  return html`<button
+    type="button"
+    class="room"
+    aria-current=${group === selected ? 'true' : 'false'}
+    @click=${() => onSelect(group)}
+  >
+    <span class="thumb">${cover(media.picture)}</span>
+    <span class="room-text">
+      <span class="room-name">${groupName(group)}</span>
+      <span class="line">${nowPlaying}</span>
+      <span class="line">
+        ${[t(`state_${group.state}`), details].filter(Boolean).join(' · ')}
+      </span>
+    </span>
+    <span class="bars ${group.state}" aria-hidden="true"><i></i><i></i><i></i></span>
+  </button>`;
+}

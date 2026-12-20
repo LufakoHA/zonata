@@ -1,0 +1,54 @@
+body {
+  margin: 0;
+  font-family: Roboto, system-ui, sans-serif;
+  background: var(--primary-background-color, #0d0d0f);
+}
+
+#controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  padding: 12px 16px;
+  font-size: 14px;
+  color: #fff;
+  background: #333;
+}
+
+#stage {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 16px;
+}
+
+/* Werte der HA-Standardthemen und von Nachtglas, nur für die Vorschau */
+[data-theme='dark'] {
+  --primary-background-color: #111111;
+  --secondary-background-color: #282828;
+  --card-background-color: #1c1c1c;
+  --divider-color: rgb(225 225 225 / 12%);
+  --primary-text-color: #e1e1e1;
+  --secondary-text-color: #9b9b9b;
+  --primary-color: #03a9f4;
+}
+
+[data-theme='light'] {
+  --primary-background-color: #fafafa;
+  --secondary-background-color: #e5e5e5;
+  --card-background-color: #ffffff;
+  --divider-color: rgb(0 0 0 / 12%);
+  --primary-text-color: #212121;
+  --secondary-text-color: #727272;
+  --primary-color: #03a9f4;
+}
+
+[data-theme='nachtglas'] {
+  --primary-background-color: #05080c;
+  --secondary-background-color: #102230;
+  --card-background-color: #0a1620;
+  --divider-color: #16303d;
+  --primary-text-color: #d8f3ff;
+  --secondary-text-color: #9ec2d3;
+  --primary-color: #3fd0ff;
+  --ha-card-border-radius: 10px;
+}

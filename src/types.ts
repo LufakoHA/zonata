@@ -1,0 +1,38 @@
+/** Nur die Teile der HA-Typen, die diese Karte benutzt. */
+
+export interface HassEntity {
+  entity_id: string;
+  state: string;
+  attributes: Record<string, unknown>;
+}
+
+export interface EntityRegistryEntry {
+  entity_id: string;
+  device_id?: string | null;
+  platform?: string;
+  translation_key?: string;
+  hidden?: boolean;
+}
+
+export interface DeviceRegistryEntry {
+  id: string;
+  name?: string | null;
+  model?: string | null;
+}
+
+export interface HomeAssistant {
+  states: Record<string, HassEntity | undefined>;
+  entities?: Record<string, EntityRegistryEntry | undefined>;
+  devices?: Record<string, DeviceRegistryEntry | undefined>;
+  language?: string;
+  locale?: { language: string };
+  hassUrl?: (path?: string) => string;
+}
+
+export interface CardConfig {
+  type: string;
+  /** Überschrift der Raumliste. */
+  title?: string;
+  /** Sonos-Player in der gewünschten Reihenfolge. Ohne Angabe alle gefundenen. */
+  entities?: string[];
+}

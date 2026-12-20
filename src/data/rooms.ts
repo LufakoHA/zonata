@@ -1,0 +1,101 @@
+import type { HomeAssistant } from '../types';
+
+export type PlayState = 'playing' | 'paused' | 'idle' | 'unavailable';
+
+export interface Room {
+  entityId: string;
+  name: string;
+  model?: string;
+  state: PlayState;
+}
+
+/** Eine Gruppe oder ein einzelner Raum. Der erste Eintrag in `members` ist der Koordinator. */
+export interface RoomGroup {
+  coordinator: Room;
+  members: Room[];
+  state: PlayState;
+}
+
+/** Alle sichtbaren Player der Sonos-Integration, nach Namen sortiert. */
+export function findSonosPlayers(hass: HomeAssistant): string[] {
+  return Object.values(hass.entities ?? {})
+    .filter((entry) => entry !== undefined)
+    .filter(
+      (entry) =>
+        entry.platform === 'sonos' && entry.entity_id.startsWith('media_player.') && !entry.hidden,
+    )
+    .map((entry) => entry.entity_id)
+    .sort((a, b) => roomName(hass, a).localeCompare(roomName(hass, b)));
+}
+
+export function groupMemberIds(hass: HomeAssistant, entityId: string): string[] {
+  const members = hass.states[entityId]?.attributes['group_members'];
+  if (!Array.isArray(members)) return [entityId];
+  // Direkt nach einer Änderung kann die Liste unvollständig sein. Dann gilt der Raum als einzeln.
+  return members.includes(entityId) ? members.filter((id) => typeof id === 'string') : [entityId];
+}
+
+/** Fasst Räume zu Gruppen zusammen. Jeder Raum kommt genau einmal vor. */
+export function buildGroups(hass: HomeAssistant, entityIds: string[]): RoomGroup[] {
+  const seen = new Set<string>();
+  const groups: RoomGroup[] = [];
+  for (const entityId of entityIds) {
+    if (seen.has(entityId)) continue;
+    const members = groupMemberIds(hass, entityId)
+      .filter((id) => !seen.has(id) && (id === entityId || hass.states[id]))
+      .map((id) => toRoom(hass, id));
+    members.forEach((room) => seen.add(room.entityId));
+    const coordinator = members[0];
+    if (coordinator) groups.push({ coordinator, members, state: coordinator.state });
+  }
+  return groups;
+}
+
+export function groupName(group: RoomGroup): string {
+  return group.members.map((room) => room.name).join(' + ');
+}
+
+export function countPlaying(groups: RoomGroup[]): number {
+  return groups.filter((group) => group.state === 'playing').length;
+}
+
+/** Die Gruppe des gewählten Raums, sonst die erste spielende, sonst die erste. */
+export function selectGroup(groups: RoomGroup[], entityId?: string): RoomGroup | undefined {
+  return (
+    groups.find((group) => group.members.some((room) => room.entityId === entityId)) ??
+    groups.find((group) => group.state === 'playing') ??
+    groups[0]
+  );
+}
+
+function toRoom(hass: HomeAssistant, entityId: string): Room {
+  const deviceId = hass.entities?.[entityId]?.device_id;
+  const model = deviceId ? hass.devices?.[deviceId]?.model : undefined;
+  return {
+    entityId,
+    name: roomName(hass, entityId),
+    ...(model ? { model } : {}),
+    state: playState(hass.states[entityId]?.state),
+  };
+}
+
+function roomName(hass: HomeAssistant, entityId: string): string {
+  const name = hass.states[entityId]?.attributes['friendly_name'];
+  return typeof name === 'string' && name ? name : entityId.replace('media_player.', '');
+}
+
+function playState(state: string | undefined): PlayState {
+  switch (state) {
+    case undefined:
+    case 'unavailable':
+    case 'unknown':
+      return 'unavailable';
+    case 'playing':
+    case 'buffering':
+      return 'playing';
+    case 'paused':
+      return 'paused';
+    default:
+      return 'idle';
+  }
+}

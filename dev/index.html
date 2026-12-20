@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vorschau</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./preview.css" />
+  </head>
+  <body>
+    <form id="controls">
+      <label>
+        Breite
+        <select name="width">
+          <option value="1280">Breit (1280 px)</option>
+          <option value="800">Mittel (800 px)</option>
+          <option value="390">Handy (390 px)</option>
+        </select>
+      </label>
+      <label>
+        Farben
+        <select name="theme">
+          <option value="none">Vorlage (ohne Theme)</option>
+          <option value="dark">HA dunkel</option>
+          <option value="light">HA hell</option>
+          <option value="nachtglas">Nachtglas</option>
+        </select>
+      </label>
+      <label>
+        Sprache
+        <select name="lang">
+          <option value="de">Deutsch</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+      <span>Nachgestellte Daten, keine Verbindung zu Home Assistant</span>
+    </form>
+    <main id="stage"></main>
+    <script type="module" src="./preview.ts"></script>
+  </body>
+</html>
