@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockHass, withState } from '../dev/mock-hass';
 import { Simulator } from '../dev/simulator';
-import type { KlangzoneCard } from '../src/klangzone-card';
+import type { ZonataCard } from '../src/zonata-card';
 import type { HomeAssistant } from '../src/types';
 import { mountCard } from './helpers';
 
@@ -179,7 +179,7 @@ describe('Gruppieren', () => {
 describe('Zusammenspiel mit der Vorschau', () => {
   it('gruppiert und trennt Räume über die nachgestellten Dienste', async () => {
     const mounted = await mountCard(createMockHass(), { entities: ALL });
-    const card: KlangzoneCard = mounted.card;
+    const card: ZonataCard = mounted.card;
     new Simulator(createMockHass(), (hass) => (card.hass = hass));
     await mounted.click('.head-actions button');
     await mounted.click(SELECT_ALL);

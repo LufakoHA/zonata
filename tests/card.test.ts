@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createMockHass, withState } from '../dev/mock-hass';
-import { KlangzoneCard } from '../src/klangzone-card';
+import { ZonataCard } from '../src/zonata-card';
 import type { CardConfig, HomeAssistant } from '../src/types';
 
 const BATH = 'media_player.bad';
@@ -8,8 +8,8 @@ const OFFICE = 'media_player.buero';
 const WORKSHOP = 'media_player.werkstatt';
 
 async function mount(hass: HomeAssistant, config: Partial<CardConfig> = {}) {
-  const card = document.createElement('klangzone-card') as KlangzoneCard;
-  card.setConfig({ type: 'custom:klangzone-card', ...config });
+  const card = document.createElement('zonata-card') as ZonataCard;
+  card.setConfig({ type: 'custom:zonata-card', ...config });
   card.hass = hass;
   document.body.append(card);
   await card.updateComplete;
@@ -26,13 +26,13 @@ afterEach(() => document.body.replaceChildren());
 
 describe('Karte', () => {
   it('meldet sich bei Home Assistant an', () => {
-    expect(customElements.get('klangzone-card')).toBe(KlangzoneCard);
-    expect(window.customCards?.map((card) => card.type)).toEqual(['klangzone-card']);
+    expect(customElements.get('zonata-card')).toBe(ZonataCard);
+    expect(window.customCards?.map((card) => card.type)).toEqual(['zonata-card']);
   });
 
   it('schlägt die gefundenen Player vor', () => {
-    expect(KlangzoneCard.getStubConfig(createMockHass()).entities).toHaveLength(6);
-    expect(KlangzoneCard.getStubConfig({ ...createMockHass(), entities: {} })).toEqual({});
+    expect(ZonataCard.getStubConfig(createMockHass()).entities).toHaveLength(6);
+    expect(ZonataCard.getStubConfig({ ...createMockHass(), entities: {} })).toEqual({});
   });
 
   it('zeigt Raumliste, Zähler und den ersten spielenden Raum', async () => {

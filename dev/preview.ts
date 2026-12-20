@@ -1,5 +1,5 @@
-import '../src/klangzone-card';
-import type { KlangzoneCard } from '../src/klangzone-card';
+import '../src/zonata-card';
+import type { ZonataCard } from '../src/zonata-card';
 import { createMockHass } from './mock-hass';
 import { Simulator, type ServiceMode } from './simulator';
 
@@ -18,9 +18,9 @@ customElements.define('ha-card', PreviewHaCard);
 
 const form = document.querySelector<HTMLFormElement>('#controls')!;
 const stage = document.querySelector<HTMLElement>('#stage')!;
-const card = document.createElement('klangzone-card') as KlangzoneCard;
+const card = document.createElement('zonata-card') as ZonataCard;
 card.setConfig({
-  type: 'custom:klangzone-card',
+  type: 'custom:zonata-card',
   entities: ['wohnzimmer', 'kueche', 'bad', 'buero', 'werkstatt', 'terrasse'].map(
     (key) => `media_player.${key}`,
   ),

@@ -1,25 +1,25 @@
 import { css } from 'lit';
 
 /**
- * Farben und Maße stehen nur hier. Reihenfolge: eigene Variable (--klangzone-…), HA-Theme, Vorlagefarbe.
+ * Farben und Maße stehen nur hier. Reihenfolge: eigene Variable (--zonata-…), HA-Theme, Vorlagefarbe.
  * Die Schwellen der Container Queries beziehen sich auf die Kartenbreite.
  */
 export const styles = css`
   :host {
     --_surface: var(
-      --klangzone-surface,
+      --zonata-surface,
       var(--ha-card-background, var(--card-background-color, #16161a))
     );
-    --_raised: var(--klangzone-raised, var(--secondary-background-color, #1f1f24));
-    --_border: var(--klangzone-border, var(--divider-color, #2e2e36));
-    --_text: var(--klangzone-text, var(--primary-text-color, #ffffff));
-    --_muted: var(--klangzone-text-muted, var(--secondary-text-color, #9494a0));
-    --_accent: var(--klangzone-accent, var(--primary-color, #e2c07d));
+    --_raised: var(--zonata-raised, var(--secondary-background-color, #1f1f24));
+    --_border: var(--zonata-border, var(--divider-color, #2e2e36));
+    --_text: var(--zonata-text, var(--primary-text-color, #ffffff));
+    --_muted: var(--zonata-text-muted, var(--secondary-text-color, #9494a0));
+    --_accent: var(--zonata-accent, var(--primary-color, #e2c07d));
     /* Deckend, auch wenn das Theme durchscheinende Flächen nutzt. */
     --_solid: var(--primary-background-color, #0d0d0f);
     --_error: var(--error-color, #ff7a6b);
-    --_glow: var(--klangzone-glow-opacity, 0.42);
-    --_radius: var(--klangzone-radius, 16px);
+    --_glow: var(--zonata-glow-opacity, 0.42);
+    --_radius: var(--zonata-radius, 16px);
     display: block;
     height: 100%;
   }
@@ -35,7 +35,7 @@ export const styles = css`
     overflow: clip;
     color: var(--_text);
     background: var(--_surface);
-    container: klangzone / inline-size;
+    container: zonata / inline-size;
   }
 
   h2,
@@ -841,7 +841,7 @@ export const styles = css`
     color: var(--_error);
   }
 
-  @container klangzone (min-width: 720px) {
+  @container zonata (min-width: 720px) {
     .layout {
       flex-direction: row;
     }
@@ -870,7 +870,7 @@ export const styles = css`
     }
   }
 
-  @container klangzone (min-width: 1080px) {
+  @container zonata (min-width: 1080px) {
     .sidebar {
       width: 340px;
     }

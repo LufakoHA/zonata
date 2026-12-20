@@ -1,6 +1,8 @@
-# Klangzone for Sonos
+# Zonata for Sonos
 
 Home Assistant dashboard card for Sonos speakers. **Work in progress, not released yet.**
+
+The name combines *zone*, the room a speaker plays in, and *sonata*.
 
 It uses the official [Sonos integration](https://www.home-assistant.io/integrations/sonos/) and loads nothing from external servers by itself.
 
@@ -26,4 +28,4 @@ The preview uses simulated data. It never connects to a Home Assistant instance.
 
 ---
 
-This project is not affiliated with or endorsed by Sonos, Inc. Sonos is a trademark of Sonos, Inc.
+Sonos is a trademark of Sonos, Inc. This project is not affiliated with, endorsed by or connected to Sonos, Inc.

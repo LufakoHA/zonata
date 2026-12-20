@@ -97,7 +97,7 @@ async function capture(origin, scene) {
     }
   });
   await page.goto(`${origin}/?${scene.query}`);
-  const card = page.locator('klangzone-card');
+  const card = page.locator('zonata-card');
   await card.locator('.player').waitFor();
   for (const step of scene.steps ?? []) await step(card);
   const overflow = await card.evaluate((element) => {

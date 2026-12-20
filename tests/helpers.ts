@@ -1,14 +1,14 @@
 import { vi } from 'vitest';
 import { withState } from '../dev/mock-hass';
-import '../src/klangzone-card';
-import type { KlangzoneCard } from '../src/klangzone-card';
+import '../src/zonata-card';
+import type { ZonataCard } from '../src/zonata-card';
 import type { CardConfig, HomeAssistant } from '../src/types';
 
 /** Karte mit mitgeschriebenen Dienstaufrufen. Zustände ändern sich nur über `change`. */
 export async function mountCard(initial: HomeAssistant, config: Partial<CardConfig> = {}) {
   const callService = vi.fn<HomeAssistant['callService']>(() => Promise.resolve());
-  const card = document.createElement('klangzone-card') as KlangzoneCard;
-  card.setConfig({ type: 'custom:klangzone-card', ...config });
+  const card = document.createElement('zonata-card') as ZonataCard;
+  card.setConfig({ type: 'custom:zonata-card', ...config });
   card.hass = { ...initial, callService };
   document.body.append(card);
   await card.updateComplete;

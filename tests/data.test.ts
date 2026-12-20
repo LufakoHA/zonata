@@ -101,7 +101,7 @@ describe('Medien', () => {
 });
 
 describe('Konfiguration', () => {
-  const type = 'custom:klangzone-card';
+  const type = 'custom:zonata-card';
 
   it('lehnt falsche Angaben ab', () => {
     expect(() => parseConfig({ type, entities: ['light.x'] })).toThrow('light.x');

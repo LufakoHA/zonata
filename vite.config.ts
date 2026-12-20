@@ -18,9 +18,9 @@ export default defineConfig(({ command, mode }) => ({
     outDir: `${project}dist`,
     emptyOutDir: true,
     lib: {
-      entry: `${project}src/klangzone-card.ts`,
+      entry: `${project}src/zonata-card.ts`,
       formats: ['es'],
-      fileName: () => 'klangzone-card.js',
+      fileName: () => 'zonata-card.js',
     },
   },
   test: {

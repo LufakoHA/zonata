@@ -28,9 +28,9 @@ import { roomListView } from './views/room-list';
 import { toastView } from './views/toast';
 import { volumeView, type VolumeActions } from './views/volume';
 
-const CARD_TYPE = 'klangzone-card';
+const CARD_TYPE = 'zonata-card';
 
-export class KlangzoneCard extends LitElement {
+export class ZonataCard extends LitElement {
   static override styles = styles;
 
   static override properties = {
@@ -429,11 +429,11 @@ declare global {
 }
 
 if (!customElements.get(CARD_TYPE)) {
-  customElements.define(CARD_TYPE, KlangzoneCard);
+  customElements.define(CARD_TYPE, ZonataCard);
   window.customCards = window.customCards ?? [];
   window.customCards.push({
     type: CARD_TYPE,
-    name: 'Klangzone for Sonos',
+    name: 'Zonata for Sonos',
     description: 'Sonos rooms and groups with a large now-playing view',
     preview: true,
   });
