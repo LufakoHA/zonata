@@ -1,0 +1,35 @@
+{
+  "name": "room-audio-card",
+  "version": "0.1.0",
+  "description": "Home Assistant dashboard card to control Sonos speakers (working title)",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/check-bundle.mjs",
+    "test": "vitest run",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "check:privacy": "node scripts/check-privacy.mjs",
+    "check:secrets": "gitleaks git --no-banner --redact",
+    "screenshots": "node scripts/screenshots.mjs",
+    "check": "npm run lint && npm test && npm run build && npm run check:privacy"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "eslint-plugin-lit": "^2.4.0",
+    "happy-dom": "^21.0.4",
+    "lit": "^3.3.3",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

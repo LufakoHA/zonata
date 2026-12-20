@@ -1,0 +1,5 @@
+#!/bin/sh
+# Sucht vor jedem Commit nach Geheimnissen und privaten Angaben.
+# Einmalig aktivieren: git config core.hooksPath .githooks
+gitleaks git --staged --no-banner --redact || exit 1
+exec node scripts/check-privacy.mjs

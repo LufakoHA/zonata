@@ -1,0 +1,8 @@
+node_modules/
+dist/
+coverage/
+.env
+# Nur lokal: Design-Vorlage, Bildschirmfotos und die Liste privater Wörter
+referenz/
+screenshots/
+.private-words
