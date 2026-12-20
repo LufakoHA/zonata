@@ -1,22 +1,22 @@
 import { css } from 'lit';
 
 /**
- * Farben und Maße stehen nur hier. Reihenfolge: eigene Variable (--rac-…), HA-Theme, Vorlagefarbe.
+ * Farben und Maße stehen nur hier. Reihenfolge: eigene Variable (--klangzone-…), HA-Theme, Vorlagefarbe.
  * Die Schwellen der Container Queries beziehen sich auf die Kartenbreite.
  */
 export const styles = css`
   :host {
     --_surface: var(
-      --rac-surface,
+      --klangzone-surface,
       var(--ha-card-background, var(--card-background-color, #16161a))
     );
-    --_raised: var(--rac-raised, var(--secondary-background-color, #1f1f24));
-    --_border: var(--rac-border, var(--divider-color, #2e2e36));
-    --_text: var(--rac-text, var(--primary-text-color, #ffffff));
-    --_muted: var(--rac-text-muted, var(--secondary-text-color, #9494a0));
-    --_accent: var(--rac-accent, var(--primary-color, #e2c07d));
-    --_glow: var(--rac-glow-opacity, 0.42);
-    --_radius: var(--rac-radius, 16px);
+    --_raised: var(--klangzone-raised, var(--secondary-background-color, #1f1f24));
+    --_border: var(--klangzone-border, var(--divider-color, #2e2e36));
+    --_text: var(--klangzone-text, var(--primary-text-color, #ffffff));
+    --_muted: var(--klangzone-text-muted, var(--secondary-text-color, #9494a0));
+    --_accent: var(--klangzone-accent, var(--primary-color, #e2c07d));
+    --_glow: var(--klangzone-glow-opacity, 0.42);
+    --_radius: var(--klangzone-radius, 16px);
     display: block;
     height: 100%;
   }
@@ -31,7 +31,7 @@ export const styles = css`
     overflow: hidden;
     color: var(--_text);
     background: var(--_surface);
-    container: rac / inline-size;
+    container: klangzone / inline-size;
   }
 
   h2,
@@ -368,7 +368,7 @@ export const styles = css`
     font-size: 17px;
   }
 
-  @container rac (min-width: 720px) {
+  @container klangzone (min-width: 720px) {
     .layout {
       flex-direction: row;
     }
@@ -397,7 +397,7 @@ export const styles = css`
     }
   }
 
-  @container rac (min-width: 1080px) {
+  @container klangzone (min-width: 1080px) {
     .sidebar {
       width: 340px;
     }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createMockHass, withState } from '../dev/mock-hass';
-import { RoomAudioCard } from '../src/room-audio-card';
+import { KlangzoneCard } from '../src/klangzone-card';
 import type { CardConfig, HomeAssistant } from '../src/types';
 
 const BATH = 'media_player.bad';
@@ -8,8 +8,8 @@ const OFFICE = 'media_player.buero';
 const WORKSHOP = 'media_player.werkstatt';
 
 async function mount(hass: HomeAssistant, config: Partial<CardConfig> = {}) {
-  const card = document.createElement('room-audio-card') as RoomAudioCard;
-  card.setConfig({ type: 'custom:room-audio-card', ...config });
+  const card = document.createElement('klangzone-card') as KlangzoneCard;
+  card.setConfig({ type: 'custom:klangzone-card', ...config });
   card.hass = hass;
   document.body.append(card);
   await card.updateComplete;
@@ -26,13 +26,13 @@ afterEach(() => document.body.replaceChildren());
 
 describe('Karte', () => {
   it('meldet sich bei Home Assistant an', () => {
-    expect(customElements.get('room-audio-card')).toBe(RoomAudioCard);
-    expect(window.customCards?.map((card) => card.type)).toEqual(['room-audio-card']);
+    expect(customElements.get('klangzone-card')).toBe(KlangzoneCard);
+    expect(window.customCards?.map((card) => card.type)).toEqual(['klangzone-card']);
   });
 
   it('schlägt die gefundenen Player vor', () => {
-    expect(RoomAudioCard.getStubConfig(createMockHass()).entities).toHaveLength(6);
-    expect(RoomAudioCard.getStubConfig({ states: {} })).toEqual({});
+    expect(KlangzoneCard.getStubConfig(createMockHass()).entities).toHaveLength(6);
+    expect(KlangzoneCard.getStubConfig({ states: {} })).toEqual({});
   });
 
   it('zeigt Raumliste, Zähler und den ersten spielenden Raum', async () => {

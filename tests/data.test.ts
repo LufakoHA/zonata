@@ -101,7 +101,7 @@ describe('Medien', () => {
 });
 
 describe('Konfiguration', () => {
-  const type = 'custom:room-audio-card';
+  const type = 'custom:klangzone-card';
 
   it('lehnt falsche Angaben ab', () => {
     expect(() => parseConfig({ type, entities: ['light.x'] })).toThrow('light.x');

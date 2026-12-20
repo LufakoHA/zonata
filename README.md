@@ -1,4 +1,4 @@
-# Room Audio Card for Sonos (working title)
+# Klangzone for Sonos
 
 Home Assistant dashboard card for Sonos speakers. **Work in progress, not released yet.**
 
@@ -22,7 +22,7 @@ The preview uses simulated data. It never connects to a Home Assistant instance.
 
 ## License
 
-Not decided yet.
+[MIT](LICENSE)
 
 ---
 

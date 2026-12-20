@@ -16,7 +16,7 @@ const FORBIDDEN = {
 const dist = new URL('../dist/', import.meta.url);
 const files = readdirSync(dist);
 const problems = files.length === 1 ? [] : [`Genau eine Datei erwartet: ${files.join(', ')}`];
-const code = readFileSync(new URL('room-audio-card.js', dist), 'utf8');
+const code = readFileSync(new URL('klangzone-card.js', dist), 'utf8');
 
 for (const [name, pattern] of Object.entries(FORBIDDEN)) {
   const hit = pattern.exec(code);

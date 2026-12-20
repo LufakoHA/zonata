@@ -40,7 +40,7 @@ try {
       }
     });
     await page.goto(`${origin}/?${scene.query}`);
-    const card = page.locator('room-audio-card');
+    const card = page.locator('klangzone-card');
     await card.locator('.player').waitFor();
     if (scene.open) await card.locator('.toggle').click();
     const overflow = await card.evaluate((element) => {

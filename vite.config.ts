@@ -18,9 +18,9 @@ export default defineConfig(({ command, mode }) => ({
     outDir: `${project}dist`,
     emptyOutDir: true,
     lib: {
-      entry: `${project}src/room-audio-card.ts`,
+      entry: `${project}src/klangzone-card.ts`,
       formats: ['es'],
-      fileName: () => 'room-audio-card.js',
+      fileName: () => 'klangzone-card.js',
     },
   },
   test: {

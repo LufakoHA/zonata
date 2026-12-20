@@ -16,9 +16,9 @@ import { chevronIcon } from './views/icons';
 import { playerView } from './views/player';
 import { roomListView } from './views/room-list';
 
-const CARD_TYPE = 'room-audio-card';
+const CARD_TYPE = 'klangzone-card';
 
-export class RoomAudioCard extends LitElement {
+export class KlangzoneCard extends LitElement {
   static override styles = styles;
 
   static override properties = {
@@ -159,11 +159,11 @@ declare global {
 }
 
 if (!customElements.get(CARD_TYPE)) {
-  customElements.define(CARD_TYPE, RoomAudioCard);
+  customElements.define(CARD_TYPE, KlangzoneCard);
   window.customCards = window.customCards ?? [];
   window.customCards.push({
     type: CARD_TYPE,
-    name: 'Room Audio Card for Sonos',
+    name: 'Klangzone for Sonos',
     description: 'Sonos rooms and groups with a large now-playing view',
     preview: true,
   });

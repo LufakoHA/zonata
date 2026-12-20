@@ -1,5 +1,5 @@
-import '../src/room-audio-card';
-import type { RoomAudioCard } from '../src/room-audio-card';
+import '../src/klangzone-card';
+import type { KlangzoneCard } from '../src/klangzone-card';
 import { createMockHass } from './mock-hass';
 
 /** Ersatz für die Kartenhülle, die sonst Home Assistant mitbringt. */
@@ -17,9 +17,9 @@ customElements.define('ha-card', PreviewHaCard);
 
 const form = document.querySelector<HTMLFormElement>('#controls')!;
 const stage = document.querySelector<HTMLElement>('#stage')!;
-const card = document.createElement('room-audio-card') as RoomAudioCard;
+const card = document.createElement('klangzone-card') as KlangzoneCard;
 card.setConfig({
-  type: 'custom:room-audio-card',
+  type: 'custom:klangzone-card',
   entities: ['wohnzimmer', 'kueche', 'bad', 'buero', 'werkstatt', 'terrasse'].map(
     (key) => `media_player.${key}`,
   ),

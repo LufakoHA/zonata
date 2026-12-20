@@ -35,7 +35,7 @@ Geplant, noch nicht vorhanden: Steuerung, Lautstärke, Gruppieren, Favoriten, Kl
 ## Konfiguration
 
 ```yaml
-type: custom:room-audio-card
+type: custom:klangzone-card
 title: Musik
 entities:
   - media_player.wohnzimmer
@@ -51,14 +51,14 @@ Die Farben kommen aus dem HA-Theme. Eigene Werte setzt man im Theme über diese 
 
 | Variable | Standard (Theme, dann Vorlage) | Wirkung |
 |---|---|---|
-| `rac-surface` | `ha-card-background`, `card-background-color`, `#16161a` | Hintergrund |
-| `rac-raised` | `secondary-background-color`, `#1f1f24` | gewählter Raum, Marken |
-| `rac-border` | `divider-color`, `#2e2e36` | Rahmen und Trennlinien |
-| `rac-text` | `primary-text-color`, `#ffffff` | Text |
-| `rac-text-muted` | `secondary-text-color`, `#9494a0` | Nebentext |
-| `rac-accent` | `primary-color`, `#e2c07d` | Laufanzeige, Auswahl, Fokus |
-| `rac-glow-opacity` | `0.42` | Stärke des Scheins, `0` schaltet ihn aus |
-| `rac-radius` | `16px` | Eckenradius, das Cover nutzt den doppelten Wert |
+| `klangzone-surface` | `ha-card-background`, `card-background-color`, `#16161a` | Hintergrund |
+| `klangzone-raised` | `secondary-background-color`, `#1f1f24` | gewählter Raum, Marken |
+| `klangzone-border` | `divider-color`, `#2e2e36` | Rahmen und Trennlinien |
+| `klangzone-text` | `primary-text-color`, `#ffffff` | Text |
+| `klangzone-text-muted` | `secondary-text-color`, `#9494a0` | Nebentext |
+| `klangzone-accent` | `primary-color`, `#e2c07d` | Laufanzeige, Auswahl, Fokus |
+| `klangzone-glow-opacity` | `0.42` | Stärke des Scheins, `0` schaltet ihn aus |
+| `klangzone-radius` | `16px` | Eckenradius, das Cover nutzt den doppelten Wert |
 
 Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 

@@ -1,7 +1,9 @@
 {
-  "name": "room-audio-card",
+  "name": "klangzone",
   "version": "0.1.0",
-  "description": "Home Assistant dashboard card to control Sonos speakers (working title)",
+  "description": "Home Assistant dashboard card to control Sonos speakers",
+  "license": "MIT",
+  "author": "LufakoHA",
   "private": true,
   "type": "module",
   "engines": {
