@@ -84,7 +84,7 @@ function roomName(hass: HomeAssistant, entityId: string): string {
   return typeof name === 'string' && name ? name : entityId.replace('media_player.', '');
 }
 
-function playState(state: string | undefined): PlayState {
+export function playState(state: string | undefined): PlayState {
   switch (state) {
     case undefined:
     case 'unavailable':

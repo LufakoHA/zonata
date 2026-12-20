@@ -1,20 +1,23 @@
-import { html, type TemplateResult } from 'lit';
+import { html, svg, type SVGTemplateResult, type TemplateResult } from 'lit';
 
-/** Eigene Strichsymbole, damit die Karte ohne nachgeladene Icons auskommt. */
-export const musicIcon: TemplateResult = html`<svg
-  class="icon"
-  viewBox="0 0 24 24"
-  aria-hidden="true"
->
-  <path d="M9 18V6l10-2v12" />
-  <circle cx="6.5" cy="18" r="2.5" />
-  <circle cx="16.5" cy="16" r="2.5" />
-</svg>`;
+/** Eigene Symbole, damit die Karte ohne nachgeladene Icons auskommt. */
+const icon = (content: SVGTemplateResult, filled = false): TemplateResult =>
+  html`<svg class=${filled ? 'icon filled' : 'icon'} viewBox="0 0 24 24" aria-hidden="true">
+    ${content}
+  </svg>`;
 
-export const chevronIcon: TemplateResult = html`<svg
-  class="icon"
-  viewBox="0 0 24 24"
-  aria-hidden="true"
->
-  <path d="m6 9 6 6 6-6" />
-</svg>`;
+export const musicIcon = icon(
+  svg`<path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" />`,
+);
+export const chevronIcon = icon(svg`<path d="m6 9 6 6 6-6" />`);
+export const playIcon = icon(svg`<path d="M8 5.5v13l10.5-6.5z" />`, true);
+export const pauseIcon = icon(svg`<path d="M7 5.5h3v13H7zM14 5.5h3v13h-3z" />`, true);
+export const previousIcon = icon(svg`<path d="M18 6.5v11L9.5 12zM6 6.5h1v11H6z" />`, true);
+export const nextIcon = icon(svg`<path d="M6 6.5v11l8.5-5.5zM17 6.5h1v11h-1z" />`, true);
+export const shuffleIcon = icon(
+  svg`<path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c1.8 0 3-1.3 4-3M13 9.7C14 8.2 15.4 7 17.5 7H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5" />`,
+);
+const repeatArrows = svg`<path d="m17 3 3 3-3 3M4 11V9.5A3.5 3.5 0 0 1 7.5 6H20M7 21l-3-3 3-3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H4" />`;
+export const repeatIcon = icon(repeatArrows);
+export const repeatOneIcon = icon(svg`${repeatArrows}<path d="m11 11 1.3-1v4.5" />`);
+export const alertIcon = icon(svg`<circle cx="12" cy="12" r="9" /><path d="M12 7.5v5M12 16v.1" />`);

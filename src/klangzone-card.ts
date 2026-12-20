@@ -1,5 +1,9 @@
 import { html, LitElement, type PropertyValues, type TemplateResult } from 'lit';
 import { parseConfig } from './config';
+import { ConfirmController } from './controllers/confirm';
+import { SeekController } from './controllers/seek';
+import { ToastController } from './controllers/toast';
+import { nextRepeat, readPlayback, type Playback } from './data/playback';
 import {
   buildGroups,
   countPlaying,
@@ -8,13 +12,15 @@ import {
   groupName,
   selectGroup,
 } from './data/rooms';
-import { translator } from './localize';
+import { translator, type Translate } from './localize';
 import { styles } from './styles';
 import type { CardConfig, HomeAssistant } from './types';
+import { controlsView } from './views/controls';
 import { coverView } from './views/cover';
-import { chevronIcon } from './views/icons';
+import { chevronIcon, pauseIcon } from './views/icons';
 import { playerView } from './views/player';
 import { roomListView } from './views/room-list';
+import { toastView } from './views/toast';
 
 const CARD_TYPE = 'klangzone-card';
 
@@ -34,6 +40,14 @@ export class KlangzoneCard extends LitElement {
   declare private _selected?: string;
   declare private _listOpen: boolean;
   declare private _failedPictures: ReadonlySet<string>;
+
+  private readonly _toast = new ToastController(this);
+  private readonly _confirm = new ConfirmController(this, () => this.hass);
+  private readonly _seek = new SeekController(this, (entityId, seek_position) =>
+    this._call('media_seek', entityId, { seek_position }),
+  );
+  private _forced = false;
+  private _tick?: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     super();
@@ -62,7 +76,9 @@ export class KlangzoneCard extends LitElement {
 
   /** HA meldet jede Änderung im Haus. Neu gezeichnet wird nur, wenn eigene Player betroffen sind. */
   protected override shouldUpdate(changed: PropertyValues): boolean {
-    if (changed.size !== 1 || !changed.has('hass')) return true;
+    const forced = this._forced;
+    this._forced = false;
+    if (forced || changed.size !== 1 || !changed.has('hass')) return true;
     const before = changed.get('hass') as HomeAssistant | undefined;
     const now = this.hass;
     if (!before || !now) return true;
@@ -86,8 +102,25 @@ export class KlangzoneCard extends LitElement {
     this._selected = selectGroup(groups)?.coordinator.entityId;
   }
 
+  /** Ein Aufruf ohne Namen verlangt das Neuzeichnen, auch wenn gleichzeitig ein neues `hass` kommt. */
+  override requestUpdate(...args: Parameters<LitElement['requestUpdate']>): void {
+    if (args[0] === undefined) this._forced = true;
+    super.requestUpdate(...args);
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.requestUpdate();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    clearTimeout(this._tick);
+  }
+
   protected override render(): TemplateResult {
     const hass = this.hass;
+    clearTimeout(this._tick);
     if (!hass || !this._config) return html``;
     const t = translator(hass);
     const groups = buildGroups(hass, this._playerIds(hass));
@@ -97,12 +130,20 @@ export class KlangzoneCard extends LitElement {
     const title = this._config.title ?? t('title');
     const active = t('active', { count: countPlaying(groups) });
     const toggleText = t(this._listOpen ? 'hide_rooms' : 'show_rooms');
+    const playback = readPlayback(hass, selected.coordinator.entityId);
+    const elapsed = this._seek.elapsed(playback, Date.now());
+    this._scheduleTick(playback, elapsed);
+    const pausable = groups
+      .map((group) => readPlayback(hass, group.coordinator.entityId))
+      .filter((entry) => entry.playing && entry.can.playPause)
+      .map((entry) => entry.entityId);
     const cover = (picture: string | undefined) =>
       coverView(picture, this._failedPictures, (url) => {
         this._failedPictures = new Set([...this._failedPictures, url]);
       });
 
     return html`<ha-card>
+      ${toastView(this._toast.toast)}
       <div class="layout">
         <aside class="sidebar" aria-label=${t('rooms')}>
           <button
@@ -130,11 +171,115 @@ export class KlangzoneCard extends LitElement {
               cover,
               onSelect: (group) => void this._select(group.coordinator.entityId),
             })}
+            <div class="list-foot">
+              <button
+                type="button"
+                class="secondary"
+                ?disabled=${!pausable.length}
+                @click=${() => void this._pauseAll(pausable, t)}
+              >
+                ${pauseIcon}${t('pause_all')}
+              </button>
+            </div>
           </div>
         </aside>
-        ${playerView({ hass, group: selected, t, cover })}
+        ${playerView({
+          hass,
+          group: selected,
+          t,
+          cover,
+          controls: this._controls(playback, elapsed, t),
+        })}
       </div>
     </ha-card>`;
+  }
+
+  private _controls(playback: Playback, elapsed: number, t: Translate): TemplateResult {
+    const { entityId, playing, shuffle, repeat } = playback;
+    const read = (hass: HomeAssistant) => readPlayback(hass, entityId);
+    return controlsView({
+      playback,
+      elapsed,
+      t,
+      actions: {
+        playPause: () =>
+          void this._callAndConfirm(playing ? 'media_pause' : 'media_play', entityId, {
+            key: `play:${entityId}`,
+            check: (hass) => read(hass).playing !== playing,
+          }),
+        previous: () => void this._call('media_previous_track', entityId),
+        next: () => void this._call('media_next_track', entityId),
+        shuffle: () =>
+          void this._callAndConfirm('shuffle_set', entityId, {
+            key: `shuffle:${entityId}`,
+            data: { shuffle: !shuffle },
+            check: (hass) => read(hass).shuffle !== shuffle,
+            done: t(shuffle ? 'shuffle_off' : 'shuffle_on'),
+          }),
+        repeat: () => {
+          const mode = nextRepeat(repeat);
+          void this._callAndConfirm('repeat_set', entityId, {
+            key: `repeat:${entityId}`,
+            data: { repeat: mode },
+            check: (hass) => read(hass).repeat === mode,
+            done: t(`repeat_${mode}`),
+          });
+        },
+        seekInput: (position) => this._seek.drag(playback, position),
+        seekCommit: () => this._seek.commit(playback),
+      },
+    });
+  }
+
+  private _pauseAll(entityIds: string[], t: Translate): Promise<void> {
+    return this._callAndConfirm('media_pause', entityIds, {
+      key: 'pause_all',
+      check: (hass) => entityIds.every((id) => !readPlayback(hass, id).playing),
+      done: t('paused_all'),
+    });
+  }
+
+  /** Zeichnet zum nächsten vollen Sekundenwechsel neu, solange ein Titel mit Dauer läuft. */
+  private _scheduleTick({ playing, duration }: Playback, elapsed: number): void {
+    if (!playing || !duration || elapsed >= duration || !this.isConnected) return;
+    this._tick = setTimeout(() => this.requestUpdate(), 1000 - ((elapsed * 1000) % 1000) + 5);
+  }
+
+  /** Ruft einen Dienst auf. Fehler erscheinen in der Karte, nicht zusätzlich in Home Assistant. */
+  private async _call(
+    service: string,
+    entity_id: string | string[],
+    data: Record<string, unknown> = {},
+  ): Promise<boolean> {
+    try {
+      await this.hass!.callService('media_player', service, data, { entity_id }, false);
+      return true;
+    } catch (error) {
+      const detail = (error as { message?: unknown } | null)?.message;
+      const text = translator(this.hass)('action_failed');
+      this._toast.show(typeof detail === 'string' && detail ? `${text} ${detail}` : text, true);
+      return false;
+    }
+  }
+
+  private async _callAndConfirm(
+    service: string,
+    entityId: string | string[],
+    options: {
+      key: string;
+      data?: Record<string, unknown>;
+      check: (hass: HomeAssistant) => boolean;
+      done?: string;
+    },
+  ): Promise<void> {
+    const confirmed = this._confirm.wait(options.key, options.check);
+    if (!(await this._call(service, entityId, options.data))) {
+      this._confirm.cancel(options.key);
+      return;
+    }
+    const result = await confirmed;
+    if (result === false) this._toast.show(translator(this.hass)('no_response'), true);
+    else if (result && options.done) this._toast.show(options.done);
   }
 
   private _playerIds(hass: HomeAssistant): string[] {

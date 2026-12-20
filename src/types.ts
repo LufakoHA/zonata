@@ -22,11 +22,18 @@ export interface DeviceRegistryEntry {
 
 export interface HomeAssistant {
   states: Record<string, HassEntity | undefined>;
-  entities?: Record<string, EntityRegistryEntry | undefined>;
+  entities?: Record<string, EntityRegistryEntry | undefined> | undefined;
   devices?: Record<string, DeviceRegistryEntry | undefined>;
   language?: string;
   locale?: { language: string };
   hassUrl?: (path?: string) => string;
+  callService: (
+    domain: string,
+    service: string,
+    data?: Record<string, unknown>,
+    target?: { entity_id: string | string[] },
+    notifyOnError?: boolean,
+  ) => Promise<unknown>;
 }
 
 export interface CardConfig {

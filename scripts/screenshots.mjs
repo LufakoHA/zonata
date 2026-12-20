@@ -1,59 +1,87 @@
 // Fotografiert die Karte in der Vorschau und prüft dabei: keine Konsolenfehler, keine Anfragen an
 // fremde Adressen, kein waagerechter Überlauf. Nutzt das installierte Chrome.
-// Aufruf: npm run screenshots (Bilder landen in screenshots/)
+// Aufruf: npm run screenshots [-- Namensanfang] (Bilder landen in screenshots/)
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 
 const target = fileURLToPath(new URL('../screenshots/', import.meta.url));
+
+const room = (name) => (card) => card.locator('.room', { hasText: name }).click();
+const button = (name) => (card) => card.getByRole('button', { name, exact: true }).click();
+const visible = (selector) => (card) => card.locator(selector).first().waitFor();
+
+/** `steps` bedienen die Karte vor dem Bild. */
 const SCENES = [
-  { name: 'a-breit', query: 'width=1280&theme=none' },
-  { name: 'a-breit-nachtglas', query: 'width=1280&theme=nachtglas' },
-  { name: 'a-mittel-hell', query: 'width=800&theme=light&lang=en' },
-  { name: 'a-handy', query: 'width=390&theme=dark' },
-  { name: 'a-handy-raumliste', query: 'width=390&theme=dark', open: true },
+  { name: 'b-breit', query: 'width=1280&theme=none' },
+  { name: 'b-breit-nachtglas', query: 'width=1280&theme=nachtglas' },
+  { name: 'b-mittel-hell', query: 'width=800&theme=light&lang=en' },
+  { name: 'b-handy', query: 'width=390&theme=dark' },
+  { name: 'b-handy-raumliste', query: 'width=390&theme=dark', steps: [openList] },
+  { name: 'b-radio', query: 'width=1280&theme=none', steps: [room('Bad')] },
+  {
+    name: 'b-meldung',
+    query: 'width=1280&theme=none',
+    steps: [button('Zufallswiedergabe'), visible('.toast')],
+  },
+  {
+    name: 'b-fehler-hell',
+    query: 'width=390&theme=light&services=error',
+    steps: [button('Weiter'), visible('.toast.error')],
+  },
 ];
+
+async function openList(card) {
+  await card.locator('.toggle').click();
+}
+
+const only = process.argv[2] ?? '';
+const scenes = SCENES.filter((scene) => scene.name.startsWith(only));
 
 mkdirSync(target, { recursive: true });
 // Eigener freier Port, damit eine offene Vorschau nicht stört.
 const server = await createServer({ server: { port: 0, strictPort: false }, logLevel: 'error' });
 const problems = [];
 let browser;
+
+async function capture(origin, scene) {
+  const page = await browser.newPage({
+    viewport: { width: 1360, height: 1000 },
+    reducedMotion: 'reduce',
+  });
+  page.setDefaultTimeout(10_000);
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(`${scene.name}: ${message.text()}`);
+  });
+  page.on('pageerror', (error) => problems.push(`${scene.name}: ${error.message}`));
+  page.on('request', (request) => {
+    const url = request.url();
+    if (!url.startsWith(origin) && !url.startsWith('data:')) {
+      problems.push(`${scene.name}: fremde Adresse ${url}`);
+    }
+  });
+  await page.goto(`${origin}/?${scene.query}`);
+  const card = page.locator('klangzone-card');
+  await card.locator('.player').waitFor();
+  for (const step of scene.steps ?? []) await step(card);
+  const overflow = await card.evaluate((element) => {
+    const areas = [...element.shadowRoot.querySelectorAll('.layout, .track, .transport')];
+    return Math.max(...areas.map((area) => area.scrollWidth - area.clientWidth));
+  });
+  if (overflow > 0) problems.push(`${scene.name}: ${overflow} px zu breit`);
+  await card.screenshot({ path: `${target}${scene.name}.png` });
+  await page.close();
+}
+
 try {
   await server.listen();
   const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
   browser = await chromium.launch({ channel: 'chrome' });
-  for (const scene of SCENES) {
-    const page = await browser.newPage({
-      viewport: { width: 1360, height: 1000 },
-      reducedMotion: 'reduce',
-    });
-    page.on('console', (message) => {
-      if (message.type() === 'error') problems.push(`${scene.name}: ${message.text()}`);
-    });
-    page.on('pageerror', (error) => problems.push(`${scene.name}: ${error.message}`));
-    page.on('request', (request) => {
-      const url = request.url();
-      if (!url.startsWith(origin) && !url.startsWith('data:')) {
-        problems.push(`${scene.name}: fremde Adresse ${url}`);
-      }
-    });
-    await page.goto(`${origin}/?${scene.query}`);
-    const card = page.locator('klangzone-card');
-    await card.locator('.player').waitFor();
-    if (scene.open) await card.locator('.toggle').click();
-    const overflow = await card.evaluate((element) => {
-      const layout = element.shadowRoot.querySelector('.layout');
-      return layout.scrollWidth - layout.clientWidth;
-    });
-    if (overflow > 0) problems.push(`${scene.name}: ${overflow} px zu breit`);
-    await card.screenshot({ path: `${target}${scene.name}.png` });
-    await page.close();
-  }
+  for (const scene of scenes) await capture(origin, scene);
 } finally {
   await browser?.close();
   await server.close();
 }
-console.log(problems.join('\n') || `${SCENES.length} Bilder, keine Auffälligkeiten.`);
+console.log(problems.join('\n') || `${scenes.length} Bilder, keine Auffälligkeiten.`);
 process.exit(problems.length ? 1 : 0);

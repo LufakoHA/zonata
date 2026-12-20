@@ -15,6 +15,9 @@ export const styles = css`
     --_text: var(--klangzone-text, var(--primary-text-color, #ffffff));
     --_muted: var(--klangzone-text-muted, var(--secondary-text-color, #9494a0));
     --_accent: var(--klangzone-accent, var(--primary-color, #e2c07d));
+    /* Deckend, auch wenn das Theme durchscheinende Flächen nutzt. */
+    --_solid: var(--primary-background-color, #0d0d0f);
+    --_error: var(--error-color, #ff7a6b);
     --_glow: var(--klangzone-glow-opacity, 0.42);
     --_radius: var(--klangzone-radius, 16px);
     display: block;
@@ -28,7 +31,8 @@ export const styles = css`
   ha-card {
     display: block;
     height: 100%;
-    overflow: hidden;
+    /* "hidden" würde verhindern, dass die Meldung beim Scrollen sichtbar bleibt. */
+    overflow: clip;
     color: var(--_text);
     background: var(--_surface);
     container: klangzone / inline-size;
@@ -59,7 +63,34 @@ export const styles = css`
     cursor: pointer;
   }
 
-  button:focus-visible {
+  button:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+
+  .secondary {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    background: var(--_raised);
+    border-color: var(--_border);
+  }
+
+  .secondary:hover:enabled {
+    border-color: var(--_muted);
+  }
+
+  .secondary .icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  button:focus-visible,
+  .slider:focus-visible {
     outline: 2px solid var(--_accent);
     outline-offset: 2px;
   }
@@ -73,6 +104,11 @@ export const styles = css`
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+
+  .icon.filled {
+    fill: currentColor;
+    stroke-width: 1;
   }
 
   .muted {
@@ -264,6 +300,14 @@ export const styles = css`
     }
   }
 
+  .list-foot {
+    padding: 0 12px 16px;
+  }
+
+  .list-foot .secondary {
+    width: 100%;
+  }
+
   /* Wiedergabe */
 
   .player {
@@ -355,6 +399,7 @@ export const styles = css`
     display: grid;
     gap: 6px;
     justify-items: center;
+    width: 100%;
     min-width: 0;
     text-align: center;
   }
@@ -366,6 +411,194 @@ export const styles = css`
 
   .track .artist {
     font-size: 17px;
+  }
+
+  .progress,
+  .transport {
+    width: 100%;
+    max-width: 560px;
+  }
+
+  .progress {
+    margin-top: 12px;
+  }
+
+  .times {
+    display: flex;
+    justify-content: space-between;
+    margin-top: -8px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--_muted);
+  }
+
+  .live {
+    margin-top: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .slider {
+    display: block;
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    appearance: none;
+    background: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .slider:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+
+  .slider::-webkit-slider-runnable-track {
+    height: 6px;
+    background: linear-gradient(
+      to right,
+      var(--_accent) var(--_fill),
+      color-mix(in srgb, var(--_muted) 45%, transparent) var(--_fill)
+    );
+    border-radius: 3px;
+  }
+
+  .slider::-moz-range-track {
+    height: 6px;
+    background: color-mix(in srgb, var(--_muted) 45%, transparent);
+    border-radius: 3px;
+  }
+
+  .slider::-moz-range-progress {
+    height: 6px;
+    background: var(--_accent);
+    border-radius: 3px;
+  }
+
+  .slider::-webkit-slider-thumb {
+    width: 18px;
+    height: 18px;
+    margin-top: -6px;
+    appearance: none;
+    background: var(--_text);
+    border: 0;
+    border-radius: 50%;
+  }
+
+  .slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    background: var(--_text);
+    border: 0;
+    border-radius: 50%;
+  }
+
+  .transport {
+    display: flex;
+    gap: clamp(4px, 3cqi, 20px);
+    align-items: center;
+    justify-content: center;
+    margin-top: 8px;
+  }
+
+  .round {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .round:hover:enabled {
+    background: color-mix(in srgb, var(--_text) 10%, transparent);
+  }
+
+  .round.step .icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .round.mode {
+    color: var(--_muted);
+  }
+
+  .round.mode[aria-pressed='true'],
+  .round.mode.on {
+    color: var(--_accent);
+  }
+
+  /* Der Punkt zeigt „an“ auch ohne Farbe. */
+  .round.mode[aria-pressed='true']::after,
+  .round.mode.on::after {
+    position: absolute;
+    bottom: 4px;
+    width: 5px;
+    height: 5px;
+    content: '';
+    background: currentColor;
+    border-radius: 50%;
+  }
+
+  .round.play {
+    width: 68px;
+    height: 68px;
+    color: var(--_solid);
+    background: var(--_text);
+  }
+
+  .round.play:hover:enabled {
+    background: color-mix(in srgb, var(--_text) 88%, var(--_solid));
+  }
+
+  .round.play .icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  /* Meldung */
+
+  .toast-area {
+    /* Oben, damit sie keine Knöpfe verdeckt. Höhe 0, damit nichts verrutscht. */
+    position: sticky;
+    top: calc(var(--header-height, 0px) + 12px);
+    z-index: 2;
+    display: grid;
+    justify-items: center;
+    height: 0;
+    margin: 0 16px;
+    pointer-events: none;
+  }
+
+  .toast {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    align-self: start;
+    max-width: 100%;
+    margin-top: 12px;
+    padding: 12px 18px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    background: linear-gradient(var(--_raised), var(--_raised)), var(--_solid);
+    border: 1px solid var(--_border);
+    border-radius: 999px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+  }
+
+  .toast.error {
+    border-color: var(--_error);
+    border-radius: var(--_radius);
+  }
+
+  .toast .icon {
+    flex: none;
+    color: var(--_error);
   }
 
   @container klangzone (min-width: 720px) {
@@ -412,6 +645,10 @@ export const styles = css`
       justify-self: start;
       justify-items: start;
       text-align: start;
+    }
+
+    .transport {
+      justify-content: flex-start;
     }
 
     .track h3 {

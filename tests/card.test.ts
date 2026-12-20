@@ -32,7 +32,7 @@ describe('Karte', () => {
 
   it('schlägt die gefundenen Player vor', () => {
     expect(KlangzoneCard.getStubConfig(createMockHass()).entities).toHaveLength(6);
-    expect(KlangzoneCard.getStubConfig({ states: {} })).toEqual({});
+    expect(KlangzoneCard.getStubConfig({ ...createMockHass(), entities: {} })).toEqual({});
   });
 
   it('zeigt Raumliste, Zähler und den ersten spielenden Raum', async () => {
@@ -97,7 +97,7 @@ describe('Karte', () => {
   });
 
   it('zeigt ohne Sonos-Player einen Hinweis statt eines Fehlers', async () => {
-    const { text } = await mount({ states: {}, language: 'en' });
+    const { text } = await mount({ ...createMockHass('en'), entities: {} });
     expect(text('.message')).toContain('No Sonos speakers found');
   });
 });

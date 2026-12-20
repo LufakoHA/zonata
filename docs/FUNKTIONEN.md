@@ -1,14 +1,16 @@
 # Funktionen
 
-Stand: Paket A. Die Karte zeigt an, sie steuert noch nichts.
+Stand: Paket B.
 
 ## Überblick
 
 - **Raumliste:** alle Sonos-Räume und Gruppen mit Cover, Titel und Zustand.
 - **Wiedergabeansicht:** großes Cover mit Schein, Titel, Interpret und Album des gewählten Raums.
+- **Wiedergabe steuern:** Play/Pause, Zurück, Weiter, Zufall, Wiederholen, Springen im Titel, alle Räume pausieren.
+- **Meldungen:** kurze Bestätigungen und Fehler in der Karte.
 - **Vorschau:** die Karte ohne Home Assistant ansehen (für die Entwicklung).
 
-Geplant, noch nicht vorhanden: Steuerung, Lautstärke, Gruppieren, Favoriten, Klang, Einschlaftimer, grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md).
+Geplant, noch nicht vorhanden: Lautstärke, Gruppieren, Favoriten, Klang, Einschlaftimer, grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md).
 
 ## Raumliste
 
@@ -31,6 +33,33 @@ Geplant, noch nicht vorhanden: Steuerung, Lautstärke, Gruppieren, Favoriten, Kl
 - **Aufbau:** `src/data/media.ts` liest die Attribute des Koordinators, `src/views/player.ts` zeichnet. Der Schein ist das weichgezeichnete Cover.
 - **Rechte und Grenzen:** nur lesend. Musikdienste wie Spotify nennt Home Assistant meist nicht, daher fehlt diese Angabe.
 - **Fehlerbilder:** Statt des Covers ein Notensymbol: Es gibt kein Cover, oder es lässt sich nicht laden.
+
+## Wiedergabe steuern
+
+- **Wozu:** Musik im gewählten Raum oder in der gewählten Gruppe steuern.
+- **Aufruf:** Knöpfe und Balken unter dem Titel. „Alle Räume pausieren“ steht unter der Raumliste.
+- **Beispiele:**
+  - Tipp auf „Weiter“ bei „Wohnzimmer + Küche“: Beide Räume springen zum nächsten Titel.
+  - Balken auf 2:30 ziehen und loslassen: Der Titel läuft ab 2:30 weiter.
+  - Mehrmals auf „Wiederholen“: aus → alle Titel → ein Titel → aus. Ein Punkt unter dem Symbol heißt „an“, die 1 steht für „ein Titel“.
+- **Einstellungen:** keine.
+- **Aufbau:** `src/data/playback.ts` entscheidet, welche Knöpfe aktiv sind, `src/views/controls.ts` zeichnet. Dienste: `media_player.media_play`, `media_pause`, `media_previous_track`, `media_next_track`, `shuffle_set`, `repeat_set`, `media_seek`, immer an den Koordinator. Zwischen den Meldungen von Home Assistant zählt die Karte die Position selbst weiter.
+- **Rechte und Grenzen:** schreibend, ohne Rückfrage. Gesperrt sind Knöpfe, die ohne Wirkung blieben: alle, wenn nichts geladen ist oder der Fernsehton läuft; bei Programm ohne Dauer (Radio, Line-in) alle außer Play/Pause. Radio zeigt „Live“ statt des Balkens. „Alle Räume pausieren“ betrifft nur die Räume dieser Karte.
+- **Fehlerbilder:**
+  - Ein Knopf ist blass: Er hätte gerade keine Wirkung, siehe oben.
+  - Die Zeit weicht um einige Sekunden ab: Die Uhr des Geräts und die von Home Assistant gehen verschieden.
+
+## Meldungen
+
+- **Wozu:** Bestätigt Aktionen, deren Wirkung man leicht übersieht, und zeigt Fehler.
+- **Aufruf:** erscheint von selbst oben in der Karte, Bestätigungen 3,5 Sekunden, Fehler 7 Sekunden.
+- **Beispiele:** „Zufallswiedergabe an“, „Alle Räume pausiert“.
+- **Einstellungen:** keine.
+- **Aufbau:** `src/controllers/toast.ts`, `src/controllers/confirm.ts`. Eine Bestätigung erscheint erst, wenn Home Assistant den neuen Zustand meldet.
+- **Rechte und Grenzen:** Den Fehlertext liefert Home Assistant, oft auf Englisch. Bei „Zurück“ und „Weiter“ prüft die Karte die Wirkung nicht.
+- **Fehlerbilder:**
+  - „Das hat nicht geklappt.“ mit Zusatz: Home Assistant hat den Aufruf abgelehnt.
+  - „Keine Rückmeldung vom Lautsprecher.“: Fünf Sekunden lang kam kein neuer Zustand. Der Lautsprecher hat den Befehl abgelehnt oder meldet sich verspätet.
 
 ## Konfiguration
 
@@ -67,8 +96,8 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 - **Wozu:** Die Karte ohne Home Assistant und ohne Lautsprecher ansehen.
 - **Aufruf:** im Projektordner `npm run dev`, dann `http://127.0.0.1:5190/` im Browser öffnen. Beenden mit Strg+C.
 - **Beispiele:** `http://127.0.0.1:5190/?width=390&theme=light&lang=en` zeigt die helle Handy-Ansicht auf Englisch.
-- **Einstellungen:** Auswahlfelder für Breite, Farben und Sprache.
-- **Aufbau:** `dev/`, mit nachgestellten Daten aus `dev/mock-hass.ts`.
+- **Einstellungen:** Auswahlfelder für Breite, Farben, Sprache und Dienste. „Dienste“ stellt langsame Antworten, einen Lautsprecher ohne Reaktion und Fehler nach. Neu laden setzt alles zurück.
+- **Aufbau:** `dev/`, mit nachgestellten Daten aus `dev/mock-hass.ts` und nachgestellten Diensten aus `dev/simulator.ts`.
 - **Rechte und Grenzen:** nur am eigenen Rechner erreichbar, keine Verbindung zu Home Assistant, kein Teil des Bundles.
 - **Fehlerbilder:** „Port 5190 is already in use“: Es läuft schon eine Vorschau.
 
@@ -78,7 +107,10 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 |---|---|
 | Tipp auf einen Raum | Raum auswählen |
 | Tipp auf „Räume & Gruppen“ (schmale Karte) | Liste auf- und zuklappen |
+| Play/Pause, Zurück, Weiter, Zufall, Wiederholen | steuert Raum oder Gruppe |
+| Balken ziehen | im Titel springen |
+| „Alle Räume pausieren“ | pausiert jeden spielenden Raum der Karte |
 | `npm run dev` | Vorschau starten |
 | `npm run check` | alle Prüfungen außer Gitleaks |
 | `npm run check:secrets` | Gitleaks über alle Commits |
-| `npm run screenshots` | Bilder nach `screenshots/` |
+| `npm run screenshots` | Bilder nach `screenshots/`, mit `-- b-` nur die eines Pakets |

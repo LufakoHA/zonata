@@ -9,9 +9,10 @@ export interface PlayerOptions {
   group: RoomGroup;
   t: Translate;
   cover: (picture: string | undefined) => TemplateResult;
+  controls: TemplateResult;
 }
 
-export function playerView({ hass, group, t, cover }: PlayerOptions): TemplateResult {
+export function playerView({ hass, group, t, cover, controls }: PlayerOptions): TemplateResult {
   const media = readMedia(hass, group.coordinator.entityId);
   const count = group.members.length;
   const status = [t(`state_${group.state}`), count === 1 ? group.coordinator.model : undefined];
@@ -33,6 +34,7 @@ export function playerView({ hass, group, t, cover }: PlayerOptions): TemplateRe
         ${media.artist ? html`<p class="artist">${media.artist}</p>` : nothing}
         ${media.album ? html`<p class="muted">${media.album}</p>` : nothing}
         ${media.source ? html`<p><span class="pill">${media.source}</span></p>` : nothing}
+        ${controls}
       </div>
     </div>
   </section>`;

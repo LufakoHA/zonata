@@ -4,7 +4,7 @@ Home Assistant dashboard card for Sonos speakers. **Work in progress, not releas
 
 It uses the official [Sonos integration](https://www.home-assistant.io/integrations/sonos/) and loads nothing from external servers by itself.
 
-Current state: room list and now-playing view, display only. See [docs/KONZEPT.md](docs/KONZEPT.md) (German) for the plan.
+Current state: room list, now-playing view and playback controls. See [docs/KONZEPT.md](docs/KONZEPT.md) (German) for the plan.
 
 ## Development
 

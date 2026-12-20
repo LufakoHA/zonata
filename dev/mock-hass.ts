@@ -10,16 +10,35 @@ const cover = (from: string, to: string) =>
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><path fill="url(#g)" d="M0 0h300v300H0z"/><circle cx="150" cy="150" r="80" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><circle cx="150" cy="150" r="14" fill="#fff" fill-opacity=".8"/></svg>`,
   )}`;
 
-const SONG = {
-  media_title: 'Lichter der Stadt',
-  media_artist: 'Die Beispielband',
-  media_album_name: 'Nachtfahrt',
-  media_playlist: 'Ruhiger Abend',
-  media_duration: 214,
-  media_position: 84,
-  media_position_updated_at: '2026-01-01T20:00:00+00:00',
-  entity_picture: cover('#4338ca', '#ec4899'),
-};
+/** Titel, zwischen denen „Zurück“ und „Weiter“ in der Vorschau wechseln. */
+export const PLAYLIST = [
+  {
+    media_title: 'Lichter der Stadt',
+    media_artist: 'Die Beispielband',
+    media_album_name: 'Nachtfahrt',
+    media_duration: 214,
+    entity_picture: cover('#4338ca', '#ec4899'),
+  },
+  {
+    media_title: 'Regen auf dem Dach',
+    media_artist: 'Trio Muster',
+    media_album_name: 'Sonntagmorgen',
+    media_duration: 187,
+    entity_picture: cover('#0f766e', '#a3e635'),
+  },
+  {
+    media_title: 'Kurzes Zwischenspiel',
+    media_artist: 'Die Beispielband',
+    media_album_name: 'Nachtfahrt',
+    media_duration: 20,
+    entity_picture: cover('#9a3412', '#fde047'),
+  },
+];
+
+const SONG = { ...PLAYLIST[0], media_playlist: 'Ruhiger Abend', media_position: 84 };
+
+/** Alles, was die Sonos-Integration meldet: jedes Bit außer Ein, Aus, Schritt, Quelle, Klangmodus. */
+const FEATURES = 8319551;
 
 interface MockRoom {
   key: string;
@@ -109,6 +128,8 @@ export function createMockHass(language = 'de'): HomeAssistant {
           is_volume_muted: false,
           shuffle: false,
           repeat: 'off',
+          supported_features: FEATURES,
+          media_position_updated_at: new Date().toISOString(),
           group_members: (room.group ?? [room.key]).map(playerId),
           ...room.media,
         }),
@@ -148,6 +169,7 @@ export function createMockHass(language = 'de'): HomeAssistant {
     devices,
     language,
     locale: { language },
+    callService: () => Promise.resolve(),
     hassUrl: (path = '') => new URL(path, 'http://ha.example:8123').toString(),
   };
 }

@@ -28,7 +28,7 @@ describe('Räume', () => {
   });
 
   it('kommt ohne Register aus', () => {
-    expect(findSonosPlayers({ states: {} })).toEqual([]);
+    expect(findSonosPlayers({ ...createMockHass(), entities: undefined })).toEqual([]);
   });
 });
 
