@@ -17,6 +17,7 @@ Der Name verbindet _Zone_, den Raum, in dem ein Lautsprecher spielt, mit _Sonata
 - [Begleitkarten](#begleitkarten)
 - [Grenzen](#grenzen)
 - [Datenschutz](#datenschutz)
+- [Sicherheit](#sicherheit)
 - [Entwicklung](#entwicklung)
 - [Lizenz](#lizenz)
 
@@ -54,18 +55,30 @@ Im Abschnitte-Layout meldet die Karte passende Größen, sie lässt sich frei an
 
 ## Voraussetzungen
 
-- Home Assistant 2024.11 oder neuer (geprüft mit 2026.12).
+- Home Assistant **2024.11** oder neuer, geprüft mit Home Assistant 2026.12.
 - Die offizielle [Sonos-Integration](https://www.home-assistant.io/integrations/sonos/), eingerichtet mit den Lautsprechern. Die Karte zeigt nur, was diese Integration meldet.
+- Ein aktueller Browser (Chrome, Edge, Firefox, Safari ab 17) oder die Home-Assistant-App.
 - Andere Mediaplayer lassen sich über `entities` aufnehmen. Favoriten, Klang und Einschlaftimer gibt es nur für Sonos-Lautsprecher.
 
 ## Installation
 
-### HACS (benutzerdefiniertes Repository)
+### Über den Marketplace (ab Home Assistant 2026.11)
+
+Der Marketplace ist fest eingebaut, HACS brauchst du nicht mehr.
+
+1. **Einstellungen > Marketplace** öffnen und **Über Link hinzufügen** wählen.
+2. `https://github.com/LufakoHA/zonata` eingeben. Der Typ muss **Dashboard** sein. Beim ersten Mal bittet Home Assistant, GitHub zu verbinden.
+3. **Zonata** öffnen und **Installieren** wählen. Die Dashboard-Ressource wird dabei eingetragen.
+4. Browser neu laden (Strg+F5). In der Home-Assistant-App: **Einstellungen > Companion App > Debugging > Frontend-Cache zurücksetzen**.
+
+Abkürzung: [Zonata zu meinem Home Assistant hinzufügen](https://my.home-assistant.io/redirect/hacs_repository/?owner=LufakoHA&repository=zonata&category=plugin).
+
+### HACS (Home Assistant 2024.11 bis 2026.10)
 
 1. HACS öffnen, Menü ⋮ oben rechts, **Custom repositories** (Benutzerdefinierte Repositories).
 2. Repository `https://github.com/LufakoHA/zonata`, Typ **Dashboard**, **Add**.
 3. Nach **Zonata** suchen, öffnen und **Download** wählen.
-4. Browser neu laden (Strg+F5). In der Home-Assistant-App: **Einstellungen → Companion App → Debugging → Frontend-Cache zurücksetzen**.
+4. Browser wie oben beschrieben neu laden.
 
 HACS trägt die Dashboard-Ressource selbst ein.
 
@@ -73,8 +86,10 @@ HACS trägt die Dashboard-Ressource selbst ein.
 
 1. `zonata-card.js` aus dem [neuesten Release](https://github.com/LufakoHA/zonata/releases/latest) herunterladen.
 2. Nach `config/www/` von Home Assistant kopieren.
-3. **Einstellungen → Dashboards**, Menü ⋮, **Ressourcen** (sichtbar mit erweitertem Modus im Benutzerprofil), **Ressource hinzufügen**: URL `/local/zonata-card.js?v=1`, Typ **JavaScript-Modul**.
+3. **Einstellungen > Dashboards**, Menü ⋮, **Ressourcen** (sichtbar mit erweitertem Modus im Benutzerprofil), **Ressource hinzufügen**: URL `/local/zonata-card.js?v=1`, Typ **JavaScript-Modul**.
 4. Browser neu laden. Nach jedem Update die Zahl hinter `?v=` erhöhen.
+
+Wechselst du später zum Marketplace oder zu HACS, lösche zuerst die Datei und die Ressource. Sonst wird die Karte doppelt geladen.
 
 ### Karte hinzufügen
 
@@ -234,6 +249,10 @@ Kleinste Größen im Abschnitte-Layout (Spalten × Zeilen): Raumleiste und Favor
 Die Karte spricht nur mit Home Assistant. Sie lädt keine Schriften, Skripte oder anderen Dateien aus dem Internet und liest oder speichert nie die Anmeldung.
 
 Eine abschaltbare Ausnahme: Home Assistant leitet die Bilder der Sonos-Favoriten nicht weiter. Um sie zu zeigen, lädt der Browser sie direkt vom Musikdienst oder vom Lautsprecher; dieser erfährt dabei die IP-Adresse. `show_favorite_images: false` schaltet das ab; die Kacheln zeigen dann den Namen des Favoriten.
+
+## Sicherheit
+
+Sicherheitsprobleme bitte privat melden, siehe [SECURITY.md](SECURITY.md).
 
 ## Entwicklung
 

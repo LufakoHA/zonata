@@ -17,6 +17,7 @@ The name combines _zone_, the room a speaker plays in, and _sonata_.
 - [Companion cards](#companion-cards)
 - [Limitations](#limitations)
 - [Privacy](#privacy)
+- [Security](#security)
 - [Development](#development)
 - [License](#license)
 
@@ -54,18 +55,30 @@ In the sections view the card reports sensible sizes, and you can resize it free
 
 ## Requirements
 
-- Home Assistant 2024.11 or newer (tested with 2026.12).
+- Home Assistant **2024.11** or newer, tested with Home Assistant 2026.12.
 - The official [Sonos integration](https://www.home-assistant.io/integrations/sonos/), set up with your speakers. The card shows only what this integration reports.
+- A current browser (Chrome, Edge, Firefox, Safari 17 or newer) or the Home Assistant app.
 - Other media players can be listed with `entities`. Favorites, sound settings and sleep timer are offered only for Sonos speakers.
 
 ## Installation
 
-### HACS (custom repository)
+### Marketplace (Home Assistant 2026.11 and newer)
+
+The Marketplace is built in, you no longer need HACS.
+
+1. Open **Settings > Marketplace** and choose **Add from link**.
+2. Enter `https://github.com/LufakoHA/zonata`. The type must be **Dashboard**. The first time, Home Assistant asks you to connect GitHub.
+3. Open **Zonata** and choose **Install**. The dashboard resource is added for you.
+4. Reload the browser (Ctrl+F5). In the Home Assistant app, use **Settings > Companion app > Debugging > Reset frontend cache**.
+
+Shortcut: [Add Zonata to my Home Assistant](https://my.home-assistant.io/redirect/hacs_repository/?owner=LufakoHA&repository=zonata&category=plugin).
+
+### HACS (Home Assistant 2024.11 to 2026.10)
 
 1. Open HACS, menu ⋮ at the top right, **Custom repositories**.
 2. Repository `https://github.com/LufakoHA/zonata`, type **Dashboard**, **Add**.
 3. Search for **Zonata**, open it and select **Download**.
-4. Reload the browser (Ctrl+F5). In the Home Assistant app, use **Settings → Companion app → Debugging → Reset frontend cache**.
+4. Reload the browser as described above.
 
 HACS registers the dashboard resource for you.
 
@@ -73,8 +86,10 @@ HACS registers the dashboard resource for you.
 
 1. Download `zonata-card.js` from the [latest release](https://github.com/LufakoHA/zonata/releases/latest).
 2. Copy it to `config/www/` of your Home Assistant.
-3. **Settings → Dashboards**, menu ⋮, **Resources** (shown when advanced mode is on in your user profile), **Add resource**: URL `/local/zonata-card.js?v=1`, type **JavaScript module**.
+3. **Settings > Dashboards**, menu ⋮, **Resources** (shown when advanced mode is on in your user profile), **Add resource**: URL `/local/zonata-card.js?v=1`, type **JavaScript module**.
 4. Reload the browser. After each update raise the number after `?v=`.
+
+If you switch to the Marketplace or HACS later, delete the file and the resource first. Otherwise the card is loaded twice.
 
 ### Add the card
 
@@ -234,6 +249,10 @@ Smallest sizes in the sections view (columns × rows): room bar and favorites 3 
 The card talks to Home Assistant only. It loads no fonts, scripts or other files from the internet, and it never reads or stores your login.
 
 One exception you can turn off: Home Assistant does not proxy the artwork of Sonos favorites. To show it, your browser loads these images directly from the music service or the speaker, which reveals your IP address to that service. Set `show_favorite_images: false` to turn this off; the tiles then show the favorite's name.
+
+## Security
+
+Please report security problems privately, see [SECURITY.md](SECURITY.md).
 
 ## Development
 
