@@ -1,6 +1,6 @@
 # Funktionen
 
-Stand: Auftrag 7 (Paket I, Feinschliff), 21.12.2026. Vollständig gegen den Code geprüft.
+Stand: Auftrag 8, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft, seither je Änderung nachgetragen.
 
 ## Überblick
 
@@ -104,7 +104,7 @@ Stand: Auftrag 7 (Paket I, Feinschliff), 21.12.2026. Vollständig gegen den Code
   - Tipp auf eine Kachel spielt den Favoriten.
 - **Beispiele:**
   - Gewählt ist „Wohnzimmer + Küche“, Tipp auf „Beispielradio“: Die ganze Gruppe spielt den Sender, oben steht „„Beispielradio“ läuft in Wohnzimmer + Küche.“
-  - Läuft gerade ein Sender oder eine Playlist mit dem Namen eines Favoriten, hat dessen Kachel einen Rahmen in Akzentfarbe und den Zusatz „Läuft“.
+  - Läuft gerade ein Sender oder eine Playlist mit dem Namen eines Favoriten, hat dessen Kachel einen Rahmen in Akzentfarbe und den Zusatz „Läuft“. Kleine Kacheln tragen stattdessen ein Play-Zeichen, beim Starten eine Sanduhr; das Wort steht im Tooltip und für Bildschirmleser.
 - **Einstellungen:** `show_favorite_images` (Standard `true`). `false` lädt keine Favoritenbilder, alle Kacheln zeigen dann den Platzhalter. `show_favorites: false` blendet den Reiter aus. Den Schnellzugriff steuern `show_quick_access`, `quick_access_style`, `quick_access_count` und `quick_access_favorites`, siehe [Konfiguration](#konfiguration).
 - **Aufbau:** `src/data/favorites.ts` fragt den Medienbrowser von Home Assistant (`media_player/browse_media`): erst die Favoriten, dann jeden Ordner (Playlists, Radio …). Der Ordnername steht als Art unter dem Titel. Abgespielt wird mit `media_player.play_media`, Art `favorite_item_id`, immer am Koordinator der Gruppe. `src/controllers/favorites.ts` hält die Liste, `src/views/favorites.ts` zeichnet. Zu den Bildern siehe [ADR 0002](adr/0002-favoritenbilder.md).
 - **Rechte und Grenzen:**
@@ -178,19 +178,19 @@ Stand: Auftrag 7 (Paket I, Feinschliff), 21.12.2026. Vollständig gegen den Code
 - **Einstellungen:**
   - `height`: `auto` (Standard) richtet die Höhe nach der Wiedergabe-Ansicht. Eine Zahl, etwa `height: 520`, setzt eine feste Höhe in Pixeln (240 bis 2000). Das Cover passt sich an. Ab etwa 430 px ist die Bedienung ohne Scrollen sichtbar, darunter scrollt sie.
   - `max_height`: nur mit `height: auto`. Die Karte ist so hoch wie die Wiedergabe, aber höchstens so viele Pixel. Auch hier passt sich das Cover an.
-  - Im Sections-Layout bestimmt die Zeilenzahl die Höhe. Mit fester `height` schlägt die Karte passende Zeilen vor (56 px je Zeile plus 8 px Abstand). Zieht man die Karte im Editor größer oder kleiner, gilt die Zeilenhöhe.
+  - Im Sections-Layout bestimmt die Zeilenzahl die Höhe. Mit fester `height` schlägt die Karte passende Zeilen vor (56 px je Zeile plus 8 px Abstand). Zieht man die Karte im Editor größer oder kleiner, gilt die Zeilenhöhe. Kleinste Größen siehe [Ansichten](#ansichten-voll-mittel-mini).
   - Theme-Variable `zonata-scroll-fade`: Breite der Randausblendung, Standard `48px`.
 - **Aufbau:** Die Wiedergabe bleibt auch auf dem Reiter „Sonos Favoriten“ unsichtbar stehen und gibt so die Höhe vor; die Favoriten liegen als scrollende Ebene darüber (`src/views/player.ts`). Die Ausblendung steuert `src/views/scroll-fade.ts`, die Maße stehen in `src/styles.ts`. Siehe [ADR 0003](adr/0003-kartenhoehe.md).
 - **Rechte und Grenzen:** nur Darstellung. Fenster wie „Gruppieren“ oder „Klang & EQ“ liegen über der Seite, sind höchstens 88 % des Bildschirms hoch und scrollen innen. Auf dem Handy zeigt `layout: auto` die mittlere Ansicht, siehe [Ansichten](#ansichten-voll-mittel-mini).
 - **Fehlerbilder:**
-  - Die Wiedergabe scrollt trotzdem: Die Karte ist niedriger als etwa 430 px. Höhe vergrößern oder `layout: medium` oder `mini` nutzen.
-  - Die Karte scrollt im Sections-Layout, obwohl genug Platz wäre: Im Editor ist eine kleine Zeilenzahl eingestellt. Zeilen vergrößern oder auf automatisch stellen.
+  - Die Wiedergabe scrollt trotzdem: `layout: full` ist fest gewählt und die Karte niedriger als etwa 430 px. Höhe vergrößern oder `layout: auto` nutzen, das wählt dann eine kleinere Ansicht.
 
 ## Ansichten: voll, mittel, mini
 
 - **Wozu:** Auf dem Handy nimmt die Karte wenig Platz ein. Die volle Ansicht mit großem Cover, Reitern und allen Favoriten gibt es per Aufklappen.
 - **Aufruf:**
   - `layout: auto` (Standard): unter 600 px Kartenbreite die mittlere Ansicht, sonst die volle. Die Schwelle stellt `layout_breakpoint` ein. Zurück zur vollen Ansicht geht es erst 20 px über der Schwelle, damit die Karte an der Grenze nicht hin und her springt.
+  - Passt die Ansicht nicht in Breite oder Höhe, zeigt `auto` die nächstkleinere: voll → mittel → mini. Wird die Karte mehr als 20 px größer, kommt die größere zurück.
   - `layout: full`, `medium` oder `mini` legt die Ansicht unabhängig von der Breite fest.
   - Volle Ansicht öffnen: Pfeil-Symbol rechts in der Kopfzeile oder Tipp auf das Cover. Sie öffnet sich als Fenster über der Seite.
   - Fenster schließen: X rechts in der Kopfzeile, Escape, Tipp neben das Fenster oder nach unten wischen. Ist darin die Raumliste aufgeklappt, schließt Escape zuerst die Liste.
@@ -200,22 +200,29 @@ Stand: Auftrag 7 (Paket I, Feinschliff), 21.12.2026. Vollständig gegen den Code
   - Tipp auf das Räume-Symbol: Fenster „Räume & Gruppen“ mit allen Räumen, darunter „Gruppieren“ und „Alle Räume pausieren“. Ein Tipp auf einen Raum wählt ihn und schließt das Fenster.
   - Im Fenster der vollen Ansicht öffnen „Klang & EQ“, „Einschlaftimer“ und „Gruppieren“ ihr eigenes Fenster darüber; nach „Fertig“ ist die volle Ansicht wieder da.
 - **Volle Ansicht:** Ab 760 px Breite mit Raumliste links, etwa 560 px hoch. Darunter klappt die Liste über die Wiedergabe.
-- **Kopfzeile der vollen Ansicht:** Klang & EQ, Einschlaftimer und Gruppieren stehen nur als Symbol neben dem Namen und brechen nicht um, auch nicht bei fester Höhe. Der Name erscheint als Tooltip und wird vom Bildschirmleser vorgelesen. Ein zu langer Raumname endet mit „…“.
+- **Kopfzeile der vollen Ansicht:** Klang & EQ, Einschlaftimer und Gruppieren stehen nur als Symbol neben dem Namen und brechen nicht um, auch nicht bei fester Höhe. Der Name erscheint als Tooltip und wird vom Bildschirmleser vorgelesen. Unter 340 px Breite stehen sie im Menü „⋯“, unter 300 px heißt der Reiter kurz „Favoriten“. Ein zu langer Raumname endet mit „…“.
 - **Schnellzugriff:**
   - `show_quick_access`: ohne Angabe nur in der mittleren Ansicht, `true` auch in der vollen, `false` nirgends.
   - Die Darstellung wählt `quick_access_style`:
   - `grid` (Standard): in der schmalen vollen Ansicht drei kleine Kacheln je Reihe, zwei Reihen, nur mit Bild; in der mittleren Ansicht eine Reihe mit vier Kacheln. Breite Karten zeigen die Kacheln wie bisher mit Namen.
   - `row`: eine Reihe zum seitlichen Wischen mit bis zu sechs Kacheln. Geht es weiter, blendet der Rand aus.
   - `off`: kein Schnellzugriff; die Favoriten bleiben über den Reiter „Sonos Favoriten“ erreichbar.
-  - Kleine Kacheln zeigen den Namen als Tooltip und für Bildschirmleser; der laufende Favorit trägt die Marke „Läuft“. Jede Kachel ist mindestens 44 px groß.
+  - Kleine Kacheln zeigen den Namen als Tooltip und für Bildschirmleser; der laufende Favorit trägt ein Play-Zeichen. Jede Kachel ist mindestens 44 px groß.
 - **Mittlere Ansicht bei wenig Höhe:** Reicht eine feste oder im Sections-Layout gewählte Höhe nicht, entfällt zuerst die Favoritenreihe. Ab etwa 310 px abwärts werden Cover und Knöpfe kleiner. Titel, Fortschritt, Knöpfe und Lautstärke bleiben bis zur kleinsten Höhe von 240 px ohne Scrollen sichtbar. Alle Kacheln samt Bedienung passen ab etwa 390 px.
+- **Größen im Abschnitte-Layout** (Spalten × Zeilen, im Reiter „Layout“ des Karteneditors):
+  - Kleinste Größen: `auto` und `mini` 3 × 2, `medium` 6 × 4, `full` 8 × 7.
+  - Kopfzeile: Der Name hat Vorrang. Wird es eng, bleibt von „2 aktiv“ nur die Zahl, dann entfällt sie. Unter 340 px Kartenbreite rücken die Symbole in das Menü „⋯“, unter 300 px auch „Volle Ansicht öffnen“.
+  - Knöpfe rücken zusammen, bleiben aber mindestens 44 px groß. Unter 238 px entfallen Zufall und Wiederholen; sie stehen weiter in der vollen Ansicht. Unter 300 px entfällt die Prozentzahl neben dem Lautstärkeregler, unter 238 px zeigt die Favoritenreihe drei Kacheln, unter 170 px zwei.
+  - Mini in zwei Zeilen: ohne Kopfzeile, der Name steht über dem Titel. Unter 300 px Breite entfällt bei zwei und drei Zeilen die Lautstärke. Bei drei Spalten bleiben Name, Cover, Titel und Play. Tipp auf das Cover oder „⋯“ führt zu allem Weiteren.
+  - Ist die Karte höher als ihr Inhalt, wächst das Cover und der Rest verteilt sich gleichmäßig.
 - **Einstellungen:** `layout`, `layout_breakpoint`, `quick_access_style`, siehe [Konfiguration](#konfiguration). `height` und `max_height` gelten für jede Ansicht.
-- **Aufbau:** `src/views/compact.ts` zeichnet die mittlere und die Mini-Ansicht, die volle Ansicht im Fenster ist dieselbe wie in der Karte. Die Kartenbreite misst ein unsichtbares Element ohne Höhe. Siehe [ADR 0004](adr/0004-ansichten.md).
+- **Aufbau:** `src/views/compact.ts` zeichnet die mittlere und die Mini-Ansicht, die volle Ansicht im Fenster ist dieselbe wie in der Karte. Die Kartenbreite misst ein unsichtbares Element ohne Höhe. `src/views/fit.ts` passt den Inhalt an die Fläche an, `src/views/menu.ts` zeichnet das Menü „⋯“. Siehe [ADR 0004](adr/0004-ansichten.md) und [ADR 0007](adr/0007-groessen-im-raster.md).
 - **Rechte und Grenzen:** Bedienung wie in der vollen Ansicht, schreibend wie dort. In der Mini-Ansicht springt man nicht im Titel (der Balken zeigt nur den Stand); das geht in der vollen Ansicht. Solange das Fenster offen ist, sperrt die Karte das Scrollen der Seite dahinter und gibt es beim Schließen wieder frei. Das Fenster ist höchstens so groß wie die sichtbare Fläche, auf dem iPhone ohne die Bereiche von Notch und Home-Leiste.
 - **Fehlerbilder:**
+  - Es erscheint die Mini-Ansicht, obwohl die mittlere gewünscht ist: Die Karte ist kleiner als 6 Spalten oder 4 Zeilen. Größer ziehen oder `layout: medium` setzen.
   - Am PC erscheint die mittlere Ansicht, obwohl die volle gewünscht ist: Die Karte ist schmaler als 600 px, etwa in einer Spalte des Sections-Layouts. `layout: full` setzen oder `layout_breakpoint` verkleinern.
   - Die Favoritenreihe fehlt in der mittleren Ansicht: Die Karte ist niedriger als etwa 390 px, oder der gewählte Raum ist kein Sonos-Player.
-  - Der Raumname ist in der mittleren Ansicht abgekürzt: Die Symbole brauchen den Platz. Den vollen Namen zeigen das Räume-Fenster und die volle Ansicht.
+  - Der Raumname ist in der mittleren Ansicht abgekürzt: Die Symbole brauchen den Platz. Den vollen Namen zeigen der Tooltip, das Räume-Fenster und die volle Ansicht.
 
 ## Grafischer Editor
 
@@ -304,7 +311,7 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 - **Wozu:** Die Karte ohne Home Assistant und ohne Lautsprecher ansehen.
 - **Aufruf:** im Projektordner `npm run dev`, dann `http://127.0.0.1:5190/` im Browser öffnen. Beenden mit Strg+C.
 - **Beispiele:** `http://127.0.0.1:5190/?width=390&theme=light&lang=en` zeigt die helle Handy-Ansicht (mittel) auf Englisch, `…&layout=full` die volle Ansicht in Handy-Breite.
-- **Einstellungen:** Auswahlfelder für Breite, Farben, Sprache, Dienste, Modell (`show_model`), Favoriten (normal, viele mit 30 Einträgen, keine, Ladefehler; lädt die Seite neu), Favoritenbilder (`show_favorite_images`), Höhe (automatisch, fest 480 px, höchstens 560 px), Ansicht (`layout`: automatisch, voll, mittel, mini), Schnellzugriff (`quick_access_style`: Raster, Reihe, aus), Schnellzugriff zeigen (`show_quick_access`), Lage (besondere Zustände: kein Lautsprecher erreichbar, es läuft nichts, „Bad“ ist kein Sonos, ohne Klangeinstellungen, Gruppe zerfällt nach 8 Sekunden; lädt die Seite neu) und Editor (`editor=on`, zeigt den grafischen Editor mit einfachen Ersatzfeldern und die Konfiguration als Text). Die Auswahl steht in der Adresse und übersteht ein Neuladen. Namen in der Adresse: `width`, `theme` (`none`, `dark`, `light`, `nachtglas`), `lang`, `services`, `model`, `favorites`, `favorite_images`, `height` (`auto`, `fixed`, `max` oder eine Zahl), `layout`, `quick`, `show_quick` (`default`, `on`, `off`), `scenario` (`normal`, `offline`, `idle`, `foreign`, `no_eq`, `dissolve`). `width` nimmt auch jede Zahl, etwa `width=720`. Steht ein Name doppelt in der Adresse, gilt der letzte. „Dienste“ stellt langsame Antworten, einen Lautsprecher ohne Reaktion und Fehler nach. Neu laden setzt alles zurück.
+- **Einstellungen:** Auswahlfelder für Breite, Farben, Sprache, Dienste, Modell (`show_model`), Favoriten (normal, viele mit 30 Einträgen, keine, Ladefehler; lädt die Seite neu), Favoritenbilder (`show_favorite_images`), Höhe (automatisch, fest 480 px, höchstens 560 px), Ansicht (`layout`: automatisch, voll, mittel, mini), Spalten, Zeilen und Abschnitt (stellen das Abschnitte-Layout nach), Raumnamen (kurz oder lang), Schnellzugriff (`quick_access_style`: Raster, Reihe, aus), Schnellzugriff zeigen (`show_quick_access`), Lage (besondere Zustände: kein Lautsprecher erreichbar, es läuft nichts, „Bad“ ist kein Sonos, ohne Klangeinstellungen, Gruppe zerfällt nach 8 Sekunden; lädt die Seite neu) und Editor (`editor=on`, zeigt den grafischen Editor mit einfachen Ersatzfeldern und die Konfiguration als Text). Die Auswahl steht in der Adresse und übersteht ein Neuladen. Namen in der Adresse: `width`, `theme` (`none`, `dark`, `light`, `nachtglas`), `lang`, `services`, `model`, `favorites`, `favorite_images`, `height` (`auto`, `fixed`, `max` oder eine Zahl), `layout`, `columns` (3 bis 12), `rows` (2 bis 12), `section` (`320`, `374`, `500`, `1016`), `names` (`short`, `long`), `quick`, `show_quick` (`default`, `on`, `off`), `scenario` (`normal`, `offline`, `idle`, `foreign`, `no_eq`, `dissolve`). `width` nimmt auch jede Zahl, etwa `width=720`. Steht ein Name doppelt in der Adresse, gilt der letzte. „Dienste“ stellt langsame Antworten, einen Lautsprecher ohne Reaktion und Fehler nach. Neu laden setzt alles zurück.
 - **Aufbau:** `dev/`, mit nachgestellten Daten aus `dev/mock-hass.ts`, besonderen Lagen aus `dev/scenarios.ts` und nachgestellten Diensten aus `dev/simulator.ts`.
 - **Rechte und Grenzen:** nur am eigenen Rechner erreichbar, keine Verbindung zu Home Assistant, kein Teil des Bundles.
 - **Fehlerbilder:** „Port 5190 is already in use“: Es läuft schon eine Vorschau.
@@ -342,6 +349,7 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 | Räume-Symbol (mittlere und Mini-Ansicht) | Fenster „Räume & Gruppen“ mit Gruppieren und „Alle Räume pausieren“ |
 | Pfeil-Symbol oder Tipp auf das Cover (mittlere und Mini-Ansicht) | volle Ansicht als Fenster öffnen |
 | X, Escape, Tipp daneben, nach unten wischen | volle Ansicht schließen |
+| „⋯“ in der Kopfzeile (schmale Karte) | Menü mit Räume, Klang & EQ, Timer, Gruppieren und voller Ansicht |
 | Wischen in der Favoritenreihe (`quick_access_style: row`) | weitere Favoriten zeigen |
 | Mausrad, Wischen, Bild ab/auf in Liste oder Favoriten | in der Karte scrollen |
 | Play/Pause, Zurück, Weiter, Zufall, Wiederholen | steuert Raum oder Gruppe |
@@ -366,4 +374,4 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 | `npm run check:secrets` | Gitleaks über alle Commits |
 | `npm run deploy:test` | Karte bauen und in die Test-Instanz ausrollen |
 | `npm run screenshots` | Bilder nach `screenshots/`, mit `-- b-` nur die eines Pakets; misst dabei Textkontrast und abgeschnittene Texte |
-| `npm run check:layout` | prüft in Chrome Kartenhöhe, Ansichten, Fenster, Einzelregler und Schnellzugriff |
+| `npm run check:layout` | prüft in Chrome Kartenhöhe, Ansichten, Fenster, Einzelregler, Schnellzugriff und alle Größen im Abschnitte-Layout; `-- sections` prüft nur diese Größen |
