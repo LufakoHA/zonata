@@ -19,7 +19,7 @@ export class MockHaForm extends LitElement {
   declare data: Record<string, unknown>;
   declare schema: FormField[];
   declare computeLabel: (field: FormField) => string;
-  declare computeHelper: (field: FormField) => string | undefined;
+  declare computeHelper?: (field: FormField) => string | undefined;
 
   protected override createRenderRoot() {
     return this;
@@ -41,7 +41,7 @@ export class MockHaForm extends LitElement {
       return html`<div aria-label=${this.computeLabel(field)}>
         ${field.schema.map((entry) => this._field(entry))}
       </div>`;
-    const help = this.computeHelper(field);
+    const help = this.computeHelper?.(field);
     return html`<div style="margin: 0 0 12px">
       <label>${this.computeLabel(field)} ${this._input(field.name, field.selector ?? {})}</label>
       ${help ? html`<br /><small>${help}</small>` : nothing}

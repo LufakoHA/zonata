@@ -1,4 +1,5 @@
 import { html, LitElement, nothing, type PropertyValues, type TemplateResult } from 'lit';
+import { keyed } from 'lit/directives/keyed.js';
 import { COLORS, parseConfig } from '../config';
 import { FavoritesController } from '../controllers/favorites';
 import { loadFavorites } from '../data/favorites';
@@ -8,8 +9,18 @@ import { editorStyles } from '../styles';
 import type { CardConfig, ColorName, HomeAssistant } from '../types';
 import { favoritesListView } from './favorites-list';
 import { loadHaForm } from './load-form';
-import { applyForm, moveFavorite, toForm, toggleFavorite, type FormData } from './model';
-import { GROUPS, groupSchema, type FormField, type Group } from './schema';
+import {
+  applyForm,
+  moveFavorite,
+  moveItem,
+  setName,
+  setPlayers,
+  toForm,
+  toggleFavorite,
+  type FormData,
+} from './model';
+import { roomsListView } from './rooms-list';
+import { addPlayerSchema, GROUPS, groupSchema, type FormField, type Group } from './schema';
 
 /** Theme-Variablen, mit denen eine eigene Farbe startet. */
 const THEME_COLORS: Record<ColorName, string> = {
@@ -22,7 +33,6 @@ const THEME_COLORS: Record<ColorName, string> = {
 };
 /** Felder mit einem erklärenden Satz darunter. */
 const HELP: ReadonlySet<string> = new Set([
-  'entities',
   'title',
   'show_rooms',
   'quick_show',
@@ -42,6 +52,7 @@ export class ZonataCardEditor extends LitElement {
     _config: { state: true },
     _ready: { state: true },
     _status: { state: true },
+    _editing: { state: true },
   };
 
   declare hass?: HomeAssistant;
@@ -50,6 +61,8 @@ export class ZonataCardEditor extends LitElement {
   declare private _ready?: boolean;
   /** Ansage für Bildschirmleser nach dem Verschieben. */
   declare private _status: string;
+  /** Raum, dessen Anzeigename gerade ein Textfeld ist. */
+  declare private _editing?: string | undefined;
 
   private readonly _favorites = new FavoritesController(this, (entityId) =>
     loadFavorites(this.hass!, entityId),
@@ -113,12 +126,12 @@ export class ZonataCardEditor extends LitElement {
     hass: HomeAssistant,
     t: Translate,
   ): TemplateResult {
-    const players = config.entities ?? findSonosPlayers(hass);
-    return html`<ha-form
+    return html`${group === 'rooms' ? this._roomsList(config, hass, t) : nothing}
+      <ha-form
         .hass=${hass}
         .data=${data}
-        .schema=${groupSchema(group, data, players, t)}
-        .computeLabel=${(field: FormField) => this._label(field.name, hass, t)}
+        .schema=${groupSchema(group, data, t)}
+        .computeLabel=${(field: FormField) => this._label(field.name, t)}
         .computeHelper=${(field: FormField) =>
           HELP.has(field.name) ? t(`ed_${field.name}_help` as TextKey) : undefined}
         @value-changed=${this._onForm}
@@ -127,12 +140,9 @@ export class ZonataCardEditor extends LitElement {
       ${group === 'colors' ? html`<p class="hint">${t('ed_colors_hint')}</p>` : nothing}`;
   }
 
-  private _label(name: string, hass: HomeAssistant, t: Translate): string {
+  private _label(name: string, t: Translate): string {
     // Home Assistant fragt auch für das Raster ohne Namen nach einer Beschriftung.
     if (!name) return '';
-    if (name.startsWith('name:')) {
-      return t('ed_name', { room: roomName(hass, name.slice('name:'.length)) });
-    }
     if (name.startsWith('custom:')) {
       return t('ed_custom_color', {
         color: t(`ed_color_${name.slice('custom:'.length)}` as TextKey),
@@ -140,6 +150,85 @@ export class ZonataCardEditor extends LitElement {
     }
     if (name.startsWith('color:')) return t(`ed_color_${name.slice('color:'.length)}` as TextKey);
     return t(`ed_${name}` as TextKey);
+  }
+
+  private _roomsList(config: CardConfig, hass: HomeAssistant, t: Translate): TemplateResult {
+    const players = this._players(config, hass);
+    return html`${roomsListView({
+      rooms: players.map((id) => ({
+        id,
+        name: roomName(hass, id),
+        custom: config.names?.[id]?.trim() || undefined,
+      })),
+      editing: this._editing,
+      automatic: !config.entities?.length,
+      t,
+      onEdit: (id) => void this._rename(id),
+      onName: (id, name, refocus) => void this._setName(id, name, refocus),
+      onMove: (from, to, refocus) => void this._movePlayer(players, from, to, refocus, t),
+      onRemove: (id) =>
+        this._save(
+          setPlayers(
+            this._config!,
+            players.filter((entry) => entry !== id),
+          ),
+        ),
+    })}
+    ${
+      // Nach dem Hinzufügen ein neues, leeres Feld: Das alte behielte die Auswahl.
+      keyed(
+        players.join(),
+        html`<ha-form
+          .hass=${hass}
+          .data=${{}}
+          .schema=${addPlayerSchema(players)}
+          .computeLabel=${(field: FormField) => this._label(field.name, t)}
+          @value-changed=${(event: CustomEvent<{ value: FormData }>) => {
+            event.stopPropagation();
+            const id = event.detail.value['add_player'];
+            if (typeof id !== 'string' || !id || players.includes(id)) return;
+            this._save(setPlayers(this._config!, [...players, id]));
+          }}
+        ></ha-form>`,
+      )
+    }`;
+  }
+
+  private async _rename(id: string): Promise<void> {
+    this._editing = id;
+    await this.updateComplete;
+    const input = this.renderRoot.querySelector<HTMLInputElement>('.name-input');
+    input?.focus();
+    input?.select();
+  }
+
+  /** Enter und Klick daneben übernehmen, Escape (`undefined`) bricht ab. */
+  private async _setName(id: string, name: string | undefined, refocus: boolean): Promise<void> {
+    // Mit dem Feld verschwindet auch sein Fokus und meldet sich ein zweites Mal.
+    if (this._editing !== id) return;
+    this._editing = undefined;
+    if (name !== undefined) this._save(setName(this._config!, id, name));
+    if (refocus) await this._focusRow(id, '.rename');
+  }
+
+  private async _movePlayer(
+    players: readonly string[],
+    from: number,
+    to: number,
+    refocus: boolean,
+    t: Translate,
+  ): Promise<void> {
+    this._save(setPlayers(this._config!, moveItem(players, from, to)));
+    this._status = t('ed_position', { position: to + 1, count: players.length });
+    if (refocus) await this._focusRow(players[from]!, '.handle');
+  }
+
+  private async _focusRow(id: string, selector: string): Promise<void> {
+    await this.updateComplete;
+    [...this.renderRoot.querySelectorAll<HTMLElement>('.rooms li')]
+      .find((row) => row.dataset['id'] === id)
+      ?.querySelector<HTMLElement>(selector)
+      ?.focus();
   }
 
   private _favoritesList(config: CardConfig, t: Translate): TemplateResult {
@@ -200,12 +289,17 @@ export class ZonataCardEditor extends LitElement {
     this.requestUpdate();
   }
 
+  /** Räume der Karte; ohne Auswahl alle Sonos-Lautsprecher, wie in der Karte. */
+  private _players(config: CardConfig, hass: HomeAssistant): string[] {
+    return config.entities?.length ? config.entities : findSonosPlayers(hass);
+  }
+
   /** Favoriten kennt nur ein Sonos-Player; andere Player haben keine. */
   private _browsePlayer(): string | undefined {
     const hass = this.hass;
     if (!hass) return undefined;
     const sonos = findSonosPlayers(hass);
-    return (this._config?.entities ?? sonos).find(
+    return (this._config ? this._players(this._config, hass) : sonos).find(
       (id) => sonos.includes(id) && playState(hass.states[id]?.state) !== 'unavailable',
     );
   }

@@ -2030,6 +2030,7 @@ export const editorStyles = css`
     font-weight: 500;
   }
 
+  .rooms,
   .favorites .notice {
     margin-top: 8px;
   }
@@ -2037,6 +2038,7 @@ export const editorStyles = css`
   .favorites ul {
     padding: 0;
     margin: 8px 0;
+  .rooms legend,
     list-style: none;
   }
 
@@ -2046,12 +2048,14 @@ export const editorStyles = css`
     min-height: 48px;
     border-bottom: 1px solid var(--_border);
   }
+  .rooms ul,
 
   .favorites label {
     display: flex;
     flex: 1;
     gap: 12px;
     align-items: center;
+  .rooms li,
     min-width: 0;
     min-height: 44px;
     overflow-wrap: anywhere;
@@ -2059,6 +2063,56 @@ export const editorStyles = css`
   }
 
   .favorites input {
+  .rooms ul {
+    margin-bottom: 0;
+  }
+
+  .rooms li {
+    min-height: 56px;
+  }
+
+  .rooms li.dragging {
+    position: relative;
+    z-index: 1;
+    background: var(--card-background-color, #ffffff);
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgb(0 0 0 / 35%);
+  }
+
+  .room-name {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 0;
+    overflow-wrap: anywhere;
+  }
+
+  .room-name small {
+    display: block;
+  }
+
+  /* Eigene Farben für Feld und Schrift, damit sie in jedem Theme zusammenpassen. */
+  .name-input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    padding: 0 12px;
+    font: inherit;
+    color: var(--_text);
+    background: var(--card-background-color, #ffffff);
+    border: 1px solid var(--_accent);
+    border-radius: 8px;
+  }
+
+  .name-input::placeholder {
+    color: var(--_muted);
+    opacity: 1;
+  }
+
+  .handle {
+    cursor: grab;
+    touch-action: none;
+  }
+
     flex: none;
     width: 20px;
     height: 20px;
@@ -2095,6 +2149,7 @@ export const editorStyles = css`
 
   .move.up {
     transform: rotate(180deg);
+  .tool,
   }
 
   .reset {

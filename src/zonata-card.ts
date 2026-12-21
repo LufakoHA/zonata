@@ -1119,7 +1119,8 @@ export class ZonataCard extends LitElement {
   }
 
   private _playerIds(hass: HomeAssistant): string[] {
-    return this._config?.entities ?? findSonosPlayers(hass);
+    const chosen = this._config?.entities;
+    return chosen?.length ? chosen : findSonosPlayers(hass);
   }
 
   private async _select(entityId: string): Promise<void> {

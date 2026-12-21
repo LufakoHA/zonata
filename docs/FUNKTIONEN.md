@@ -223,18 +223,25 @@ Stand: Auftrag 6, flachere volle Ansicht, Einzelregler am Gruppenregler und graf
 - **Aufruf:** Dashboard bearbeiten → Karte hinzufügen → „Zonata for Sonos“. Bei einer vorhandenen Karte: Dashboard bearbeiten → Bearbeiten.
 - **Neue Karte:** Alle Sonos-Lautsprecher sind schon eingetragen. Ohne Sonos schlägt die Karte bis zu sechs andere erreichbare Player vor, damit die Vorschau etwas zeigt.
 - **Gruppen:**
-  - Räume: Lautsprecher und ihre Reihenfolge, Überschrift, Anzeigenamen.
+  - Räume: Lautsprecher mit Reihenfolge und Anzeigenamen (siehe unten), Überschrift.
   - Bereiche ein- und ausblenden: Raumliste, Reiter „Sonos Favoriten“, die Knöpfe Gruppieren, Klang & EQ und Einschlaftimer.
   - Favoriten: Bilder, Schnellzugriff (wo, Darstellung, Anzahl) und die Auswahl der Favoriten.
   - Klang: welche Regler und Schalter das Klang-Fenster zeigt.
   - Einschlaftimer: wählbare Zeiten.
   - Darstellung: Ansicht, Schwelle, Höhe, Lautsprechermodell.
   - Farben: Akzent, Hintergrund, Flächen, Rahmen, Text und Nebentext, jeweils nur wenn „Eigene Farbe“ an ist.
+- **Lautsprecher in Reihenfolge:** eine Zeile je Lautsprecher mit drei Symbolen.
+  - Stift: Ein Textfeld für den Anzeigenamen erscheint in der Zeile. Enter oder ein Klick daneben übernimmt, Escape bricht ab. Ein leeres Feld stellt den Namen aus Home Assistant wieder her. Ist ein Anzeigename gesetzt, steht der HA-Name klein dahinter.
+  - X: entfernt den Lautsprecher aus der Karte. Sein Anzeigename bleibt gespeichert und gilt wieder, wenn er zurückkommt.
+  - Ziehgriff: mit Maus oder Finger ziehen, oder mit den Pfeiltasten nach oben und unten verschieben. Der Anzeigename bleibt am Lautsprecher.
+  - Das Feld unter der Liste fügt einen Lautsprecher hinzu. Einen Lautsprecher austauschen heißt: entfernen und den anderen hinzufügen.
+  - Eine leere Liste bedeutet: alle Sonos-Lautsprecher.
 - **Beispiele:**
+  - Stift bei „Küche“, „Kochen“ eintippen, Enter: Die Karte nennt den Raum „Kochen“, im Editor steht „Kochen“ und klein „Küche“.
   - Haken bei „Laufrunde“ und „Beispielradio“, dann „Beispielradio“ mit dem Pfeil nach oben: Der Schnellzugriff zeigt genau diese zwei, das Radio zuerst.
   - „Eigene Farbe: Akzent“ einschalten: Das Farbfeld beginnt mit der Farbe des Themes. Ausschalten stellt das Theme wieder her.
 - **Einstellungen:** Alle Schlüssel stehen unter [Konfiguration](#konfiguration).
-- **Aufbau:** `src/editor/`: `editor.ts` zeichnet, `schema.ts` beschreibt die Felder für `ha-form`, `model.ts` übersetzt zwischen Formular und Konfiguration. Siehe [ADR 0006](adr/0006-editor.md).
+- **Aufbau:** `src/editor/`: `editor.ts` zeichnet, `schema.ts` beschreibt die Felder für `ha-form`, `model.ts` übersetzt zwischen Formular und Konfiguration, `rooms-list.ts` zeichnet die Lautsprecherliste, `reorder.ts` das Verschieben, `favorites-list.ts` die Favoritenauswahl. Siehe [ADR 0006](adr/0006-editor.md).
 - **Rechte und Grenzen:** ändert nur die Konfiguration dieser Karte. Geändert wird nur das bediente Feld, alles andere bleibt, auch unbekannte Schlüssel. Steht ein geändertes Feld wieder auf dem Standard, entfällt sein Schlüssel. Kommentare im YAML bewahrt Home Assistant nicht. Favoriten speichert die Karte über ihre Kennung: Umbenennen in Sonos schadet nicht, nach Löschen und neu Anlegen muss man neu wählen.
 - **Fehlerbilder:**
   - Home Assistant zeigt nur das YAML: Die Konfiguration enthält einen ungültigen Wert, die Meldung nennt ihn.
@@ -256,7 +263,7 @@ quick_access_style: grid
 
 | Schlüssel | Standard | Bedeutung |
 |---|---|---|
-| `entities` | alle gefundenen Sonos-Player | Räume in der gewünschten Reihenfolge |
+| `entities` | alle gefundenen Sonos-Player | Räume in der gewünschten Reihenfolge; eine leere Liste gilt wie keine Angabe |
 | `title` | „Räume & Gruppen“ | Überschrift der Raumliste |
 | `names` | Namen aus Home Assistant | eigene Anzeigenamen, je Player eine Zeile, etwa `media_player.kueche: Kochen` |
 | `show_rooms` | `true` | `false` blendet Raumliste und Räume-Symbol aus |

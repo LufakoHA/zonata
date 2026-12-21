@@ -7,7 +7,7 @@ import {
   SOUND_CONTROLS,
 } from '../config';
 import type { TextKey, Translate } from '../localize';
-import { colorField, customColorField, nameField, type FormData } from './model';
+import { colorField, customColorField, type FormData } from './model';
 
 /** Eintrag eines `ha-form`-Schemas, soweit der Editor ihn nutzt. */
 export interface FormField {
@@ -37,13 +37,16 @@ const pixels = (name: string, min: number): FormField => ({
   selector: { number: { min, max: MAX_HEIGHT, step: 1, mode: 'box', unit_of_measurement: 'px' } },
 });
 
-/** Felder einer Gruppe. `players` sind die Räume, die gerade einen Namen bekommen können. */
-export function groupSchema(
-  group: Group,
-  data: FormData,
-  players: readonly string[],
-  t: Translate,
-): FormField[] {
+/** Auswahl eines weiteren Players. `players` stehen schon in der Liste. */
+export const addPlayerSchema = (players: readonly string[]): FormField[] => [
+  {
+    name: 'add_player',
+    selector: { entity: { filter: [{ domain: 'media_player' }], exclude_entities: [...players] } },
+  },
+];
+
+/** Felder einer Gruppe. Räume und Favoriten zeichnet der Editor selbst. */
+export function groupSchema(group: Group, data: FormData, t: Translate): FormField[] {
   const choice = (
     name: string,
     prefix: string,
@@ -61,16 +64,7 @@ export function groupSchema(
   });
   switch (group) {
     case 'rooms':
-      return [
-        {
-          name: 'entities',
-          selector: {
-            entity: { multiple: true, reorder: true, filter: [{ domain: 'media_player' }] },
-          },
-        },
-        { name: 'title', selector: { text: {} } },
-        ...players.map((id) => ({ name: nameField(id), selector: { text: {} } })),
-      ];
+      return [{ name: 'title', selector: { text: {} } }];
     case 'areas':
       return [
         toggle('show_rooms'),

@@ -18,7 +18,6 @@ export const ON_BY_DEFAULT = [
 /** Höhe beim Umstellen von „automatisch“ auf Pixel. */
 const START_HEIGHT = 560;
 
-export const nameField = (entityId: string) => `name:${entityId}`;
 export const colorField = (name: ColorName) => `color:${name}`;
 export const customColorField = (name: ColorName) => `custom:${name}`;
 
@@ -35,7 +34,6 @@ export function toForm(
   themeColors: Partial<Record<ColorName, string>> = {},
 ): FormData {
   const data: FormData = {
-    entities: config.entities ?? [],
     title: config.title ?? '',
     sound_controls: config.sound_controls ?? [...SOUND_CONTROLS],
     sleep_timer_minutes: (config.sleep_timer_minutes ?? SLEEP_MINUTES).map(String),
@@ -49,7 +47,6 @@ export function toForm(
     quick_access_count: config.quick_access_count,
   };
   for (const key of ON_BY_DEFAULT) data[key] = config[key] !== false;
-  for (const [id, name] of Object.entries(config.names ?? {})) data[nameField(id)] = name;
   for (const name of COLORS) {
     const color = config.colors?.[name];
     data[customColorField(name)] = color !== undefined;
@@ -80,18 +77,11 @@ export function applyForm(
     if (entry === undefined || same(entry, standard)) delete next[key];
     else next[key] = entry as CardConfig[K];
   };
-  const names = { ...config.names };
   const colors = { ...config.colors };
 
   for (const [key, entry] of Object.entries(value)) {
     if (same(entry, before[key])) continue;
-    if (key.startsWith('name:')) {
-      const id = key.slice('name:'.length);
-      const name = String(entry ?? '').trim();
-      if (name) names[id] = name;
-      else delete names[id];
-      set('names', Object.keys(names).length ? names : undefined);
-    } else if (key.startsWith('custom:')) {
+    if (key.startsWith('custom:')) {
       const name = key.slice('custom:'.length) as ColorName;
       const start = toHex(value[colorField(name)] ?? before[colorField(name)]);
       if (entry && start) colors[name] = start;
@@ -105,9 +95,6 @@ export function applyForm(
       set(key as (typeof ON_BY_DEFAULT)[number], Boolean(entry), true);
     } else {
       switch (key) {
-        case 'entities':
-          set('entities', entry as string[], []);
-          break;
         case 'title':
           set('title', String(entry ?? ''), '');
           break;
@@ -159,6 +146,31 @@ export function applyForm(
   }
 }
 
+/** Räume in neuer Reihenfolge oder Zahl. Ohne Eintrag zeigt die Karte alle Sonos-Lautsprecher. */
+export function setPlayers(config: CardConfig, ids: readonly string[]): CardConfig {
+  const { entities, ...rest } = config;
+  if (!ids.length) return rest;
+  // Der Schlüssel behält seinen Platz im YAML.
+  return entities ? { ...config, entities: [...ids] } : { ...rest, entities: [...ids] };
+}
+
+/** Eigener Name eines Raums, gespeichert an der Entitäts-ID. Leer: der Name aus Home Assistant. */
+export function setName(config: CardConfig, id: string, text: string): CardConfig {
+  const names = { ...config.names };
+  const name = text.trim();
+  if (name) names[id] = name;
+  else delete names[id];
+  if (Object.keys(names).length) return { ...config, names };
+  const { names: before, ...rest } = config;
+  return before ? rest : config;
+}
+
+export function moveItem<T>(items: readonly T[], from: number, to: number): T[] {
+  const result = [...items];
+  result.splice(to, 0, ...result.splice(from, 1));
+  return result;
+}
+
 /** Favoriten des Schnellzugriffs: anhaken hängt hinten an, abwählen entfernt. */
 export function toggleFavorite(chosen: readonly string[], id: string): string[] {
   return chosen.includes(id) ? chosen.filter((entry) => entry !== id) : [...chosen, id];
@@ -168,7 +180,5 @@ export function moveFavorite(chosen: readonly string[], id: string, step: -1 | 1
   const from = chosen.indexOf(id);
   const to = from + step;
   if (from < 0 || to < 0 || to >= chosen.length) return [...chosen];
-  const result = [...chosen];
-  [result[from], result[to]] = [result[to]!, result[from]!];
-  return result;
+  return moveItem(chosen, from, to);
 }

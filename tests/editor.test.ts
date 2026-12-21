@@ -4,8 +4,16 @@ import '../dev/mock-form';
 import type { MockHaForm } from '../dev/mock-form';
 import { parseConfig } from '../src/config';
 import type { ZonataCardEditor } from '../src/editor/editor';
-import { applyForm, moveFavorite, toForm, toggleFavorite } from '../src/editor/model';
-import { GROUPS, groupSchema, type FormField } from '../src/editor/schema';
+import {
+  applyForm,
+  moveFavorite,
+  setName,
+  setPlayers,
+  toForm,
+  toggleFavorite,
+} from '../src/editor/model';
+import { dropIndex } from '../src/editor/reorder';
+import { addPlayerSchema, GROUPS, groupSchema, type FormField } from '../src/editor/schema';
 import { translator } from '../src/localize';
 import type { CardConfig, HomeAssistant } from '../src/types';
 import '../src/zonata-card';
@@ -108,8 +116,6 @@ describe('Formular und Konfiguration', () => {
   });
 
   it.each([
-    ['entities', [BATH], { entities: [BATH] }],
-    [`name:${BATH}`, ' Badezimmer ', { names: { [BATH]: 'Badezimmer' } }],
     ['show_group', false, { show_group: false }],
     ['sound_controls', ['night_mode', 'bass'], { sound_controls: ['bass', 'night_mode'] }],
     ['sleep_timer_minutes', ['90', '5'], { sleep_timer_minutes: [5, 90] }],
@@ -154,7 +160,9 @@ describe('Formular und Konfiguration', () => {
       fields.flatMap((field) => (field.schema ? names(field.schema) : [field.name]));
     for (const language of ['de', 'en']) {
       const t = translator({ language } as HomeAssistant);
-      const fields = GROUPS.flatMap((group) => groupSchema(group, data, [LIVING], t));
+      const fields = GROUPS.flatMap((group) => groupSchema(group, data, t)).concat(
+        addPlayerSchema([LIVING]),
+      );
       const all = names(fields);
       expect(new Set(all).size).toBe(all.length);
       expect(JSON.stringify(fields)).not.toContain('undefined');
@@ -162,6 +170,121 @@ describe('Formular und Konfiguration', () => {
         expect(t(`ed_${name}` as Parameters<typeof t>[0]), name).toBeTruthy();
       }
     }
+  });
+});
+
+describe('Räume im Editor', () => {
+  const KITCHEN = 'media_player.kueche';
+  const three = (extra: Partial<CardConfig> = {}) =>
+    base({ entities: [LIVING, KITCHEN, BATH], ...extra });
+
+  async function mountRooms(config: CardConfig, hass?: HomeAssistant) {
+    const view = await mountEditor(config, hass);
+    const row = (id: string) => view.root.querySelector<HTMLElement>(`.rooms li[data-id="${id}"]`)!;
+    const text = (id: string) =>
+      row(id).querySelector('.room-name')?.textContent?.replace(/\s+/g, ' ').trim();
+    const press = async (id: string, selector: string) => {
+      row(id).querySelector<HTMLElement>(selector)!.click();
+      await settle(view.editor);
+    };
+    const input = () => view.root.querySelector<HTMLInputElement>('.name-input');
+    const key = async (target: HTMLElement, name: string) => {
+      const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
+      target.dispatchEvent(event);
+      await settle(view.editor);
+      return event;
+    };
+    const focused = () => view.root.activeElement as HTMLElement | null;
+    return { ...view, row, text, press, input, key, focused };
+  }
+
+  it('zeigt den Anzeigenamen mit dem HA-Namen dahinter und keine Extrafelder mehr', async () => {
+    const view = await mountRooms(three({ names: { [KITCHEN]: 'Kochen' } }));
+    expect(view.text(LIVING)).toBe('Wohnzimmer');
+    expect(view.text(KITCHEN)).toBe('Kochen Küche');
+    expect(view.root.textContent).not.toContain('Anzeigename für Wohnzimmer');
+  });
+
+  it('ändert den Namen in der Zeile: Enter übernimmt, Escape bricht ab', async () => {
+    const view = await mountRooms(three());
+    await view.press(LIVING, '.rename');
+    expect(view.input()!.placeholder).toBe('Wohnzimmer');
+    expect(view.focused()).toBe(view.input());
+    view.input()!.value = ' Stube ';
+    await view.key(view.input()!, 'Enter');
+    expect(view.saved).toEqual([three({ names: { [LIVING]: 'Stube' } })]);
+    expect(view.text(LIVING)).toBe('Stube Wohnzimmer');
+    expect(view.focused()?.className).toContain('rename');
+
+    await view.press(LIVING, '.rename');
+    view.input()!.value = 'Anders';
+    const escape = await view.key(view.input()!, 'Escape');
+    // Home Assistant darf davon nichts merken, sonst schließt es den Editor.
+    expect(escape.defaultPrevented).toBe(true);
+    expect(view.input()).toBeNull();
+    expect(view.saved).toHaveLength(1);
+  });
+
+  it('übernimmt mit Klick daneben; leer gilt wieder der HA-Name', async () => {
+    const view = await mountRooms(three({ names: { [LIVING]: 'Stube', [BATH]: 'Bad oben' } }));
+    await view.press(LIVING, '.rename');
+    expect(view.input()!.value).toBe('Stube');
+    view.input()!.value = '  ';
+    view.input()!.dispatchEvent(new Event('blur'));
+    await settle(view.editor);
+    expect(view.saved).toEqual([three({ names: { [BATH]: 'Bad oben' } })]);
+    expect(setName(three({ names: { [BATH]: 'x' } }), BATH, '')).toEqual(three());
+  });
+
+  it('sortiert, und der Name bleibt am Lautsprecher', async () => {
+    const names = { [KITCHEN]: 'Kochen' };
+    const view = await mountRooms(three({ names }));
+    await view.key(view.row(KITCHEN).querySelector<HTMLElement>('.handle')!, 'ArrowUp');
+    expect(view.saved).toEqual([three({ entities: [KITCHEN, LIVING, BATH], names })]);
+    expect(view.text(KITCHEN)).toBe('Kochen Küche');
+    expect(view.focused()?.closest('li')?.dataset['id']).toBe(KITCHEN);
+    await view.key(view.row(KITCHEN).querySelector<HTMLElement>('.handle')!, 'ArrowUp');
+    expect(view.saved).toHaveLength(1);
+  });
+
+  it('entfernt und ergänzt Lautsprecher', async () => {
+    const view = await mountRooms(base());
+    await view.press(LIVING, '.remove');
+    expect(view.saved.at(-1)).toEqual(base({ entities: [BATH] }));
+    view.root.querySelector<MockHaForm>('ha-form')!.emit('add_player', KITCHEN);
+    await settle(view.editor);
+    expect(view.saved.at(-1)).toEqual(base({ entities: [BATH, KITCHEN] }));
+    expect(setPlayers(base(), [])).toEqual({ type: 'custom:zonata-card' });
+    // Eine leere Liste im YAML heißt dasselbe wie keine.
+    const empty = await mountCard(createMockHass(), { entities: [] });
+    expect(empty.all('.room').length).toBeGreaterThan(1);
+  });
+
+  it('zeigt ohne Auswahl alle Sonos-Lautsprecher und schreibt sie erst bei einer Änderung', async () => {
+    const view = await mountRooms({ type: 'custom:zonata-card' });
+    expect(view.root.querySelectorAll('.rooms li')).toHaveLength(6);
+    await view.press(LIVING, '.rename');
+    view.input()!.value = 'Stube';
+    await view.key(view.input()!, 'Enter');
+    expect(view.saved.at(-1)!.entities).toBeUndefined();
+    await view.press(BATH, '.remove');
+    expect(view.saved.at(-1)!.entities).toHaveLength(5);
+  });
+
+  it('stellt Namen nur als Text dar', async () => {
+    const XSS = '<img src=x onerror=alert(1)>';
+    const view = await mountRooms(three({ names: { [LIVING]: XSS } }));
+    expect(view.root.querySelector('.rooms img')).toBeNull();
+    expect(view.text(LIVING)).toContain(XSS);
+  });
+
+  it('rechnet beim Ziehen aus, wohin die Zeile fällt', () => {
+    const boxes = [0, 56, 112, 168].map((top) => ({ top, height: 56 }));
+    expect(dropIndex(boxes, 0, 20)).toBe(0);
+    expect(dropIndex(boxes, 0, 60)).toBe(1);
+    expect(dropIndex(boxes, 0, 900)).toBe(3);
+    expect(dropIndex(boxes, 3, -120)).toBe(1);
+    expect(dropIndex(boxes, 2, -900)).toBe(0);
   });
 });
 
@@ -201,7 +324,7 @@ describe('Favoriten auswählen', () => {
     const { root, open, saved } = await mountEditor(config, offline);
     const group = await open('favorites');
     expect(group.textContent).toContain('erreichbaren Sonos-Lautsprecher');
-    expect(root.querySelectorAll('li')).toHaveLength(1);
+    expect(root.querySelectorAll('.favorites li')).toHaveLength(1);
     expect(saved).toHaveLength(0);
   });
 
@@ -227,9 +350,9 @@ describe('Favoriten auswählen', () => {
 describe('Editor im Ganzen', () => {
   it('meldet Änderungen aus dem Formular und fasst sonst nichts an', async () => {
     const { root, saved } = await mountEditor(base({ title: 'Musik' }));
-    const form = root.querySelector<MockHaForm>('ha-form')!;
-    form.emit(`name:${LIVING}`, 'Stube');
-    expect(saved).toEqual([base({ title: 'Musik', names: { [LIVING]: 'Stube' } })]);
+    const form = [...root.querySelectorAll<MockHaForm>('ha-form')].at(-1)!;
+    form.emit('show_model', false);
+    expect(saved).toEqual([base({ title: 'Musik', show_model: false })]);
   });
 
   it('zeigt jede Gruppe, auch die Farben im Raster ohne Namen', async () => {

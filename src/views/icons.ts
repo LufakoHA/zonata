@@ -37,4 +37,8 @@ export const moonIcon = icon(svg`<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0
 export const speakerIcon = icon(
   svg`<rect x="6" y="3" width="12" height="18" rx="2.5" /><circle cx="12" cy="14" r="3" /><path d="M12 7.5v.1" />`,
 );
+export const pencilIcon = icon(
+  svg`<path d="m4 20 .8-4L16 4.8a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8 19.2zM14 7l3 3" />`,
+);
+export const dragIcon = icon(svg`<path d="M5 9.5h14M5 14.5h14" />`);
 export const expandIcon = icon(svg`<path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5" />`);
