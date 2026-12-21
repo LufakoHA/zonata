@@ -43,6 +43,7 @@ const HELP: ReadonlySet<string> = new Set([
   'layout_breakpoint',
   'height_mode',
   'show_favorite_images',
+  'collapsed',
 ]);
 
 /** Grafischer Editor der Karte: Gruppen zum Aufklappen, die Felder zeichnet `ha-form`. */

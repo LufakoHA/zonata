@@ -26,3 +26,9 @@ In schmalen Dashboards sollen Raumwahl und Favoriten eigene kleine Karten sein, 
 
 - Verbunden sind nur Karten in derselben Ansicht. Die gemerkte Auswahl gilt auch in anderen Ansichten mit demselben Namen.
 - Findet eine Begleitkarte 1,5 Sekunden lang keinen Partner, zeigt sie einen Hinweis und arbeitet für sich weiter.
+
+## Nachtrag: Gruppieren und zugeklappte Liste
+
+- **Gruppieren** gehört zur Raum-Karte, sobald sie verbunden ist: Symbol am Ende der Leiste, langes Drücken auf einen Raum (mit Rechtsklick, Kontextmenü-Taste und Umschalt+F10 als Alternativen) oder Knopf unter der Liste. Die Hauptkarte fragt über die Verbindung, ob eine Raum-Karte es anbietet, und blendet ihr Symbol dann aus. `show_group: true` an der Hauptkarte behält es.
+- **Zugeklappte Liste** (`collapsed`, Standard `true`): Die Karte ist eine Zeile hoch (eine Rasterzeile, 56 px) und wächst beim Aufklappen nicht. Die Liste öffnet sich als Popover in der obersten Ebene des Browsers, genau so breit wie die Karte, unter der Zeile oder darüber, wenn unten der Platz fehlt; ist sie länger, scrollt sie. Klick daneben, Escape, Tab hinaus und die Wahl eines Raums klappen zu.
+- **Verworfen:** Wachsen der Karte im Abschnitte-Layout. Home Assistant legt die Höhe über die Zeilen fest; eine Karte, die beim Aufklappen wächst, schiebt alle Karten darunter weg, bei fester Zeilenzahl würde sie abgeschnitten. Wer die Liste immer sehen will, nimmt `collapsed: false`.

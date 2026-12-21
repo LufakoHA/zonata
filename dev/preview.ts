@@ -131,6 +131,7 @@ function apply(): void {
       link: 'vorschau',
       style: String(style),
       ...(kind === 'rooms' && style === 'list' && { show_pause_all: true }),
+      ...(kind === 'rooms' && data.get('rooms_collapsed') === 'off' && { collapsed: false }),
       ...(lines && { grid_options: { rows: lines } }),
     };
     companion.setConfig(next);

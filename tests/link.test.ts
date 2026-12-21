@@ -79,7 +79,7 @@ describe('Verbindung über „link“', () => {
     'wechselt den Raum der Hauptkarte aus der Raum-Karte (%s)',
     async (style) => {
       const card = await main();
-      const bar = await rooms({ style });
+      const bar = await rooms({ style, collapsed: false });
       expect(card.room()).toBe('Wohnzimmer + Küche');
       expect(bar.current()).toBe('Wohnzimmer + Küche');
       await bar.pick('Büro');
@@ -201,10 +201,20 @@ describe('Raum-Karte', () => {
   });
 
   it('zeigt Knöpfe unter der Liste nur auf Wunsch', async () => {
-    const plain = await rooms({ style: 'list', entities: ROOMS, link: undefined });
+    const plain = await rooms({
+      style: 'list',
+      entities: ROOMS,
+      link: undefined,
+      collapsed: false,
+    });
     expect(plain.find('.rooms-actions')).toBeNull();
     expect(text(plain.find('.pill'))).toBe('2 aktiv');
-    const full = await rooms({ style: 'list', entities: ROOMS, show_pause_all: true });
+    const full = await rooms({
+      style: 'list',
+      entities: ROOMS,
+      show_pause_all: true,
+      collapsed: false,
+    });
     full.find('.rooms-actions .secondary:not(.group-button)')!.click();
     await settle();
     expect(full.callService.mock.calls[0]).toEqual([
@@ -298,6 +308,72 @@ describe('Hauptkarte neben Begleitkarten', () => {
   });
 });
 
+describe('Zugeklappte Raum-Liste', () => {
+  const list = (config: Partial<CardConfig> = {}) => rooms({ style: 'list', ...config });
+
+  it('zeigt eine Zeile mit gewähltem Raum, Zustand und „x aktiv“', async () => {
+    await main();
+    const bar = await list();
+    expect(bar.find('.rooms')).toBeNull();
+    const row = bar.find('.room-current')!;
+    expect(row.getAttribute('aria-expanded')).toBe('false');
+    expect(text(row.querySelector('.marquee'))).toBe('Wohnzimmer + Küche');
+    expect(text(row.querySelector('.line'))).toBe('Spielt · 2 aktiv');
+    expect((bar.card as ZonataRoomsCard).getGridOptions()).toEqual({
+      columns: 12,
+      rows: 1,
+      min_columns: 6,
+      min_rows: 1,
+    });
+  });
+
+  it('klappt auf, wählt einen Raum und klappt wieder zu', async () => {
+    const card = await main();
+    const bar = await list({ show_pause_all: true });
+    bar.find('.room-current')!.click();
+    await settle();
+    expect(bar.find('.room-current')!.getAttribute('aria-expanded')).toBe('true');
+    const popover = bar.find('.rooms-popover')!;
+    expect(popover.querySelector('.group-button')).not.toBeNull();
+    expect(text(popover)).toContain('Alle Räume pausieren');
+    await bar.pick('Büro');
+    expect(card.room()).toBe('Büro');
+    expect(bar.find('.rooms-popover')).toBeNull();
+    expect(bar.card.shadowRoot!.activeElement).toBe(bar.find('.room-current'));
+    expect(text(bar.find('.room-current .marquee'))).toBe('Büro');
+  });
+
+  it('klappt mit Escape zu', async () => {
+    await main();
+    const bar = await list();
+    bar.find('.room-current')!.click();
+    await settle();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle();
+    expect(bar.find('.rooms-popover')).toBeNull();
+  });
+
+  it('öffnet aus der aufgeklappten Liste „Räume gruppieren“', async () => {
+    await main();
+    const bar = await list();
+    bar.find('.room-current')!.click();
+    await settle();
+    bar.find('.rooms-popover .group-button')!.click();
+    await settle();
+    expect(bar.find('.rooms-popover')).toBeNull();
+    expect(text(bar.find('#dialog-title'))).toBe('Räume gruppieren');
+  });
+
+  it('bleibt mit collapsed: false immer offen', async () => {
+    const bar = await list({ collapsed: false });
+    expect(bar.find('.room-current')).toBeNull();
+    expect(bar.all('.rooms .room').length).toBeGreaterThan(0);
+    expect(() =>
+      parseConfig({ type: 'custom:zonata-rooms-card', collapsed: 'ja' } as never),
+    ).toThrow('collapsed');
+  });
+});
+
 describe('Gruppieren über die Raum-Karte', () => {
   const subtitle = (view: Awaited<ReturnType<typeof rooms>>) =>
     text(view.find('#dialog-title + p'));
@@ -361,7 +437,7 @@ describe('Gruppieren über die Raum-Karte', () => {
     expect((await rooms({ link: undefined })).find('.group-chip')).toBeNull();
     expect((await rooms({ link: undefined, show_group: true })).find('.group-chip')).not.toBeNull();
     expect((await rooms({ show_group: false })).find('.group-chip')).toBeNull();
-    expect((await rooms({ style: 'list' })).find('.group-button')).not.toBeNull();
+    expect((await rooms({ style: 'list', collapsed: false })).find('.group-button')).not.toBeNull();
   });
 
   it('lässt der Hauptkarte das Symbol, wenn die Raum-Karte nicht gruppiert oder show_group: true', async () => {

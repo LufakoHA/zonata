@@ -237,7 +237,7 @@ Stand: Auftrag 9, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
   - Trägt eine Hauptkarte auf der Seite schon einen `link`, schlägt die Kartenauswahl ihn vor.
 - **Raum-Karte** (`style`):
   - `chips` (Standard): flache Leiste zum Wischen mit Cover und Name. Spielende Räume tragen Balken, der gewählte einen Rahmen. Am Ende steht das Symbol „Räume gruppieren“ (Hauptraum ist der gewählte Raum).
-  - `list`: Liste mit Cover, Name, Titel und Zustand, oben „x aktiv“. Darunter der Knopf „Gruppieren“, mit `show_pause_all: true` auch „Alle Räume pausieren“.
+  - `list`: zugeklappt eine Zeile mit dem gewählten Raum oder der Gruppe (kleines Cover, Name, Zustand, „x aktiv“) und einem Pfeil. Ein Tipp auf die Zeile öffnet die Liste mit Cover, Name, Titel und Zustand, darunter „Gruppieren“ und mit `show_pause_all: true` „Alle Räume pausieren“. Die Liste legt sich über die Karten darunter (fehlt unten der Platz, darüber); die Karte bleibt eine Zeile hoch. Die Wahl eines Raums, Escape oder ein Tipp daneben klappen zu. `collapsed: false` zeigt die Liste immer offen, mit Überschrift und „x aktiv“.
 - **Gruppieren in der Raum-Karte:** Verbunden ist es standardmäßig an, ohne `link` aus; `show_group` stellt es fest ein.
   - Symbol am Ende der Leiste oder Knopf „Gruppieren“: Fenster „Räume gruppieren“, Hauptraum ist der gewählte Raum.
   - Langes Drücken auf einen Raum in der Leiste (eine halbe Sekunde, Finger oder Maus), Rechtsklick, Kontextmenü-Taste oder Umschalt+F10: dasselbe Fenster mit diesem Raum als Hauptraum. Der gewählte Raum bleibt. Bildschirmleser nennen das als Beschreibung des Raums.
@@ -267,13 +267,14 @@ Stand: Auftrag 9, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
   | `names`, `show_model` | Räume | wie Hauptkarte | Anzeigenamen, Modell in der Liste |
   | `show_group` | Räume | verbunden `true`, sonst `false` | Gruppieren: Symbol der Leiste, langes Drücken, Knopf unter der Liste |
   | `show_pause_all` | Räume, `list` | `false` | Knopf „Alle Räume pausieren“ |
+  | `collapsed` | Räume, `list` | `true` | zugeklappt auf eine Zeile; `false`: immer offen |
   | `title` | Räume `list`, Favoriten | „Räume & Gruppen“, keine | Überschrift |
   | `quick_access_favorites` | Favoriten | wie Hauptkarte | Auswahl und Reihenfolge |
   | `quick_access_count` | Favoriten | so viele, wie passen | feste höchste Zahl, 1 bis 24 |
   | `show_favorite_images` | Favoriten | wie Hauptkarte | `false` lädt keine Bilder |
   | `marquee`, `colors` | beide | wie Hauptkarte | Lauftext, eigene Farben |
 
-  Kleinste Größe im Abschnitte-Layout (Spalten × Zeilen): Leiste und Favoriten 3 × 1, Liste 6 × 2, je Knopf darunter eine Zeile mehr (die Liste gruppiert verbunden standardmäßig, also 6 × 3).
+  Kleinste Größe im Abschnitte-Layout (Spalten × Zeilen): Leiste und Favoriten 3 × 1, zugeklappte Liste 6 × 1. Offene Liste (`collapsed: false`) 6 × 2, je Knopf darunter eine Zeile mehr (verbunden gruppiert sie standardmäßig, also 6 × 3).
 - **Aufbau:** `src/companions.ts` (beide Karten), `src/base-card.ts` (Gemeinsames mit der Hauptkarte), `src/controllers/link.ts` (Verbindung). Entscheidung in [ADR 0008](adr/0008-begleitkarten.md).
 - **Rechte und Grenzen:** Die Raumwahl ändert nichts in Home Assistant, sie steht im Speicher des Browsers. Verbunden sind Karten in derselben Dashboard-Ansicht.
 - **Fehlerbilder:**
@@ -422,6 +423,7 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 | X, Escape, Tipp daneben, nach unten wischen | volle Ansicht schließen |
 | „⋯“ in der Kopfzeile (schmale Karte) | Menü mit Räume, Klang & EQ, Timer, Gruppieren und voller Ansicht |
 | Chip oder Zeile in der Raum-Karte | Raum in allen verbundenen Karten wählen |
+| Zeile der zugeklappten Raum-Liste | Liste auf- und zuklappen (Escape klappt zu) |
 | Gruppieren-Symbol am Ende der Raum-Leiste | „Räume gruppieren“ mit dem gewählten Raum als Hauptraum |
 | Langes Drücken, Rechtsklick, Kontextmenü-Taste oder Umschalt+F10 auf einem Chip | „Räume gruppieren“ mit diesem Raum als Hauptraum |
 | Kachel in der Favoriten-Karte | Favorit im gewählten Raum spielen |

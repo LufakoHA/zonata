@@ -898,7 +898,8 @@ export const styles = css`
 
   /* Lage und Größe setzt controllers/popover.ts. */
   .volume-popover,
-  .menu-popover {
+  .menu-popover,
+  .rooms-popover {
     position: fixed;
     inset: auto;
     z-index: 4;
@@ -939,14 +940,16 @@ export const styles = css`
   }
 
   .volume-popover:focus-visible,
-  .menu-popover:focus-visible {
+  .menu-popover:focus-visible,
+  .rooms-popover:focus-visible {
     border-color: var(--_accent);
   }
 
   /* Ohne Popover-Funktion im Browser stehen die Regler unter dem Gruppenregler. */
   @supports not selector(:popover-open) {
     .volume-popover,
-    .menu-popover {
+    .menu-popover,
+    .rooms-popover {
       position: static;
       width: auto !important;
       max-height: none !important;
@@ -2157,6 +2160,49 @@ export const styles = css`
   .link-hint {
     padding: 4px 16px 8px;
     font-size: 13px;
+  }
+
+  /* Zugeklappte Raum-Liste: eine Zeile von 56 px, die Liste öffnet sich als Popover darüber. */
+  .rooms-picker {
+    display: flex;
+    flex: none;
+    align-items: center;
+    padding: 5px;
+  }
+
+  .companion .room-current {
+    gap: 10px;
+    min-height: 44px;
+    padding: 3px 8px 3px 3px;
+  }
+
+  .room-current .thumb {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+  }
+
+  .room-chevron {
+    display: grid;
+    flex: none;
+    color: var(--_muted);
+  }
+
+  .room-current[aria-expanded='true'] .room-chevron .icon {
+    transform: rotate(180deg);
+  }
+
+  .rooms-popover {
+    padding: 6px;
+  }
+
+  .companion .rooms-popover > .rooms {
+    padding: 0;
+  }
+
+  .companion .rooms-popover > .rooms-actions {
+    padding: 8px 2px 2px;
+    margin-top: 6px;
   }
 
   .chips {

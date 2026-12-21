@@ -125,6 +125,9 @@ export const de: Record<TextKey, string> = {
   ed_kind_grid: 'Raster',
   ed_kind_row: 'Eine Reihe zum Wischen',
   ed_show_pause_all: 'Knopf „Alle Räume pausieren“',
+  ed_collapsed: 'Zugeklappt',
+  ed_collapsed_help:
+    'Eine Zeile mit dem gewählten Raum. Ein Tipp öffnet die Liste über den Karten darunter.',
   ed_entities_linked: 'Wie in der verbundenen Hauptkarte. Ohne Verbindung alle Sonos-Lautsprecher.',
   ed_entities: 'Lautsprecher in Reihenfolge',
   ed_entities_help: 'Alle entfernen, um wieder jeden Sonos-Lautsprecher zu zeigen.',

@@ -4,6 +4,7 @@ import { missingTitle, readMedia } from '../data/media';
 import { groupName, type PlayState, type RoomGroup } from '../data/rooms';
 import type { Translate } from '../localize';
 import type { HomeAssistant } from '../types';
+import { chevronIcon } from './icons';
 import { marqueeView } from './marquee';
 
 export interface RoomListOptions {
@@ -56,5 +57,39 @@ function roomView(
       </span>
     </span>
     ${barsView(group.state)}
+  </button>`;
+}
+
+/** Zugeklappte Raum-Liste: gewählter Raum oder gewählte Gruppe in einer Zeile, ein Tipp öffnet. */
+export function collapsedView(options: {
+  hass: HomeAssistant;
+  selected: RoomGroup | undefined;
+  t: Translate;
+  cover: RoomListOptions['cover'];
+  /** Hinweis auf die fehlende Verbindung statt des Zustands. */
+  hint: string | undefined;
+  /** „x aktiv“ */
+  active: string;
+  open: boolean;
+  onToggle: () => void;
+}): TemplateResult {
+  const { hass, selected, t, cover, hint, active, open, onToggle } = options;
+  const media = selected && readMedia(hass, selected.coordinator.entityId);
+  const state = selected ? t(`state_${selected.state}`) : '';
+  return html`<button
+    type="button"
+    class="room room-current"
+    aria-haspopup="dialog"
+    aria-expanded=${open ? 'true' : 'false'}
+    @click=${onToggle}
+  >
+    <span class="thumb">${cover(media?.picture)}</span>
+    <span class="room-text">
+      <span class="room-name">${marqueeView(selected ? groupName(selected) : t('rooms'))}</span>
+      <span class="line">${hint ?? [state, active].filter(Boolean).join(' · ')}</span>
+    </span>
+    ${selected ? barsView(selected.state) : nothing}
+    <span class="room-chevron">${chevronIcon}</span>
+    <span class="sr-only">${t(open ? 'hide_rooms' : 'show_rooms')}</span>
   </button>`;
 }

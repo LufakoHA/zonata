@@ -1,6 +1,6 @@
 // Prüft Raum- und Favoriten-Karte: Größen, Abstände, Klickflächen und die Verbindung zur
 // Hauptkarte. Gehört zu check-layout.mjs.
-/* global Event, getComputedStyle, requestAnimationFrame */
+/* global Event, getComputedStyle, requestAnimationFrame, window */
 
 /** Läuft im Browser: Mängel beider Begleitkarten. */
 function inspect() {
@@ -86,6 +86,7 @@ export async function checkCompanionLink(open, browser, origin, report) {
         .locator('.sidebar, .rooms-button, .tabs, .favorite, [role=tab], .group-button')
         .count();
       report(`${label}${doubled} doppelte Bedienelemente`, doubled === 0);
+      if (style === 'list') await page.locator('zonata-rooms-card .room-current').click();
       await page
         .locator('zonata-rooms-card button[aria-current]')
         .filter({ hasText: 'Büro' })
@@ -123,4 +124,65 @@ async function longPress(page, label, report) {
     .locator('zonata-rooms-card dialog[open]')
     .waitFor({ state: 'detached' })
     .catch(() => {});
+}
+
+/** Läuft im Browser: Lage und Größe der aufgeklappten Raum-Liste. */
+function inspectOpenList() {
+  const host = document.querySelector('zonata-rooms-card');
+  const root = host.shadowRoot;
+  const found = [];
+  const row = root.querySelector('.room-current').getBoundingClientRect();
+  const popover = root.querySelector('.rooms-popover');
+  if (!popover) return ['Liste öffnet nicht'];
+  const box = popover.getBoundingClientRect();
+  // Unten, sonst oben, wenn darunter der Platz fehlt. Die Zeile bleibt sichtbar.
+  if (box.top < row.bottom - 1 && box.bottom > row.top + 1) found.push('Liste verdeckt die Zeile');
+  if (box.top < -1) found.push('Liste ragt oben aus dem Bild');
+  if (box.width + 1 < row.width)
+    found.push(`Liste ${Math.round(box.width)} px schmaler als die Karte`);
+  if (box.bottom > window.innerHeight + 1) found.push('Liste ragt unten aus dem Bild');
+  if (getComputedStyle(popover).position !== 'fixed') found.push('Liste nicht über den Karten');
+  const card = host.shadowRoot.querySelector('ha-card').getBoundingClientRect();
+  if (card.height > 57) found.push(`Karte wächst auf ${Math.round(card.height)} px`);
+  for (const button of popover.querySelectorAll('button')) {
+    const size = button.getBoundingClientRect();
+    if (size.height < 43.5 && size.bottom <= box.bottom)
+      found.push(`${button.className} nur ${Math.round(size.height)} px hoch`);
+  }
+  return found;
+}
+
+/** Zugeklappte Raum-Liste: eine Zeile, Liste über den Karten darunter, Escape und Wahl klappen zu. */
+export async function checkCollapsedList(open, browser, origin, report) {
+  for (const [section, columns, height] of [
+    [374, 12, 844],
+    [374, 6, 844],
+    [500, 12, 640],
+    [320, 12, 560],
+  ]) {
+    const query = `theme=dark&layout=medium&section=${section}&columns=${columns}&companions=list`;
+    const { page, card } = await open(browser, origin, query, { width: 430, height });
+    const label = `${query}, ${height} px hoch: `;
+    const row = page.locator('zonata-rooms-card .room-current');
+    await row.scrollIntoViewIfNeeded();
+    const before = await card.evaluate((element) => element.getBoundingClientRect().top);
+    await row.click();
+    const found = await page.evaluate(inspectOpenList);
+    report(`${label}${found.join('; ')}`, !found.length);
+    const after = await card.evaluate((element) => element.getBoundingClientRect().top);
+    report(`${label}Hauptkarte rückt um ${after - before} px`, Math.abs(after - before) < 1);
+    await page.keyboard.press('Escape');
+    const closed = await page.locator('zonata-rooms-card .rooms-popover').count();
+    report(`${label}Escape klappt nicht zu`, closed === 0);
+    const focused = await page.evaluate(
+      () => document.querySelector('zonata-rooms-card').shadowRoot.activeElement?.className ?? '',
+    );
+    report(`${label}Fokus nach Escape auf „${focused}“`, focused.includes('room-current'));
+    await row.click();
+    await page.locator('zonata-rooms-card .rooms-popover .room').filter({ hasText: 'Bad' }).click();
+    const name = await row.locator('.marquee').textContent();
+    const still = await page.locator('zonata-rooms-card .rooms-popover').count();
+    report(`${label}nach der Wahl ${name.trim()}, offen: ${still}`, name.includes('Bad') && !still);
+    await page.close();
+  }
 }

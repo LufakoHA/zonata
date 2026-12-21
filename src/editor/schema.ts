@@ -77,7 +77,9 @@ export function groupSchema(
       choice('style', 'ed_kind_', STYLES[kind], { mode: 'dropdown' }),
       ...(kind === 'favorites' ? [title] : []),
       ...(kind === 'rooms' ? [toggle('show_group')] : []),
-      ...(data['style'] === 'list' ? [title, toggle('show_pause_all'), toggle('show_model')] : []),
+      ...(data['style'] === 'list'
+        ? [title, toggle('collapsed'), toggle('show_pause_all'), toggle('show_model')]
+        : []),
       toggle('marquee'),
     ];
   }

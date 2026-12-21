@@ -24,6 +24,7 @@ export const TOGGLES = [
   'show_favorite_images',
   'marquee',
   'show_pause_all',
+  'collapsed',
 ] as const;
 type Toggle = (typeof TOGGLES)[number];
 /** Ohne Angabe ist alles an, außer „Alle Räume pausieren“. Eine Raum-Karte gruppiert nur verbunden. */

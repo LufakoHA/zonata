@@ -1,6 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { BaseCard, lightClass, type GridOptions } from './base-card';
 import { suggestLink } from './controllers/link';
+import { PopoverController } from './controllers/popover';
 import { groupCandidates } from './data/grouping';
 import { buildGroups, countPlaying, isSonos, selectGroup, type RoomGroup } from './data/rooms';
 import { translator, type Translate } from './localize';
@@ -10,7 +11,7 @@ import { favoritesContent, fitTiles } from './views/favorites';
 import { groupIcon } from './views/icons';
 import { LongPress } from './views/long-press';
 import { updateMarquees } from './views/marquee';
-import { roomListView } from './views/room-list';
+import { collapsedView, roomListView } from './views/room-list';
 import { scrollListener, updateFades } from './views/scroll-fade';
 import { toastView } from './views/toast';
 
@@ -132,6 +133,7 @@ export class ZonataRoomsCard extends CompanionCard {
   /** Hauptraum im Fenster „Räume gruppieren“, sonst der gewählte Raum. */
   private _groupRoom?: string | undefined;
   private _press?: LongPress<RoomGroup>;
+  private readonly _picker = new PopoverController(this, '.rooms-popover', '.room-current', true);
 
   static getConfigElement(): HTMLElement {
     return document.createElement('zonata-rooms-card-editor');
@@ -141,12 +143,18 @@ export class ZonataRoomsCard extends CompanionCard {
     return this._config?.style === 'list';
   }
 
-  getCardSize(): number {
-    return this._isList ? 2 + this.ownPlayers().length : 1;
+  /** Zugeklappte Liste: eine Zeile, die Liste legt sich beim Öffnen über die Karten darunter. */
+  private get _collapsed(): boolean {
+    return this._isList && this._config?.collapsed !== false;
   }
 
-  /** Eine Zeile im Raster hat 56 px, genau so hoch ist die Leiste. */
+  getCardSize(): number {
+    return this._isList && !this._collapsed ? 2 + this.ownPlayers().length : 1;
+  }
+
+  /** Eine Zeile im Raster hat 56 px, genau so hoch sind Leiste und zugeklappte Liste. */
   getGridOptions(): GridOptions {
+    if (this._collapsed) return { columns: 12, rows: 1, min_columns: 6, min_rows: 1 };
     if (this._isList) {
       const group = this.offersGrouping();
       const pause = this._config?.show_pause_all;
@@ -195,30 +203,65 @@ export class ZonataRoomsCard extends CompanionCard {
     }
     const pausable = this._pausable(hass, groups);
     const pauseAll = this._config?.show_pause_all;
+    const actions =
+      canGroup || pauseAll
+        ? html`<div class="rooms-actions">
+            ${
+              canGroup
+                ? html`<button
+                    type="button"
+                    class="secondary group-button"
+                    @click=${() => {
+                      this._closePicker();
+                      openGroup();
+                    }}
+                  >
+                    ${groupIcon}${t('group')}
+                  </button>`
+                : nothing
+            }
+            ${pauseAll ? this._pauseAllButton(pausable, t) : nothing}
+          </div>`
+        : nothing;
+    const title = this._config?.title ?? t('title');
+    const active = t('active', { count: countPlaying(groups) });
+    if (this._collapsed) {
+      const pick = (group: RoomGroup) => {
+        onSelect(group);
+        this._closePicker();
+      };
+      return html`<div class="rooms-picker">
+          ${collapsedView({ hass, selected, t, cover, hint, active, open: this._picker.open, onToggle: () => this._picker.toggle() })}
+          ${
+            this._picker.open
+              ? html`<div
+                  class="rooms-popover scroller"
+                  popover="manual"
+                  role="dialog"
+                  aria-label=${title}
+                  tabindex="-1"
+                >
+                  ${hintView(hint)}
+                  ${roomListView({ hass, groups, selected, t, cover, onSelect: pick })} ${actions}
+                </div>`
+              : nothing
+          }
+        </div>
+        ${dialog}`;
+    }
     return html`<header class="companion-head">
-        <h2>${this._config?.title ?? t('title')}</h2>
-        <span class="pill">${t('active', { count: countPlaying(groups) })}</span>
+        <h2>${title}</h2>
+        <span class="pill">${active}</span>
       </header>
-      ${hintView(hint)} ${roomListView({ hass, groups, selected, t, cover, onSelect })}
-      ${
-        canGroup || pauseAll
-          ? html`<div class="rooms-actions">
-              ${
-                canGroup
-                  ? html`<button
-                      type="button"
-                      class="secondary group-button"
-                      @click=${() => openGroup()}
-                    >
-                      ${groupIcon}${t('group')}
-                    </button>`
-                  : nothing
-              }
-              ${pauseAll ? this._pauseAllButton(pausable, t) : nothing}
-            </div>`
-          : nothing
-      }
+      ${hintView(hint)} ${roomListView({ hass, groups, selected, t, cover, onSelect })} ${actions}
       ${dialog}`;
+  }
+
+  /** Zuklappen; der Fokus geht an die Zeile zurück, die die Liste öffnet. */
+  private _closePicker(): void {
+    if (!this._picker.open) return;
+    this._picker.close();
+    this.renderRoot.querySelector<HTMLElement>('.room-current')?.focus();
   }
 
   /** Der gewählte Chip rückt ins Bild, wenn der Raum wechselt. */

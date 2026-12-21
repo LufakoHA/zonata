@@ -120,6 +120,9 @@ export const en = {
   ed_kind_grid: 'Grid',
   ed_kind_row: 'Swipeable row',
   ed_show_pause_all: '“Pause all rooms” button',
+  ed_collapsed: 'Collapsed',
+  ed_collapsed_help:
+    'One row with the selected room. A tap opens the list on top of the cards below.',
   ed_entities_linked: 'Same as the linked main card. Without a link, all Sonos speakers.',
   ed_entities: 'Speakers in order',
   ed_entities_help: 'Remove all to show every Sonos speaker again.',

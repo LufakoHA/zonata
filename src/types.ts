@@ -53,6 +53,8 @@ export interface CardConfig {
   style?: string;
   /** Raum-Karte als Liste: Knopf „Alle Räume pausieren“. Standard: aus. */
   show_pause_all?: boolean;
+  /** Raum-Liste zugeklappt auf eine Zeile. Standard: `true`; `false` zeigt sie immer offen. */
+  collapsed?: boolean;
   /** Größe im Abschnitte-Layout. Das trägt Home Assistant ein. */
   grid_options?: { rows?: number | 'auto'; columns?: number | 'full' };
   /** Überschrift der Raumliste. */

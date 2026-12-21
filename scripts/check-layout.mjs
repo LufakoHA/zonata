@@ -6,7 +6,11 @@
 /* global getComputedStyle, location */
 import { createServer } from 'vite';
 import { ENGINE, launch } from './browser.mjs';
-import { checkCompanionLink, checkCompanionSizes } from './check-companions.mjs';
+import {
+  checkCollapsedList,
+  checkCompanionLink,
+  checkCompanionSizes,
+} from './check-companions.mjs';
 import { checkSections } from './check-sections.mjs';
 
 const WIDTHS = [1280, 800, 390];
@@ -632,6 +636,7 @@ try {
       (section) => () => checkCompanionSizes(open, browser, origin, section, expectTrue),
     ),
     () => checkCompanionLink(open, browser, origin, expectTrue),
+    () => checkCollapsedList(open, browser, origin, expectTrue),
   );
   if (!only)
     tasks.push(
