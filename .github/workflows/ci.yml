@@ -1,5 +1,5 @@
-# Prüft jeden Push und Pull Request: Linter, Formatierung, Typen, Tests, Bundle, private Angaben
-# im ganzen Verlauf und die Regeln von HACS. Actions sind per Commit-Hash gepinnt.
+# Prüft jeden Push und Pull Request: Linter, Formatierung, Typen, Tests, Bundle und private Angaben
+# im ganzen Verlauf. Die Regeln von HACS prüft hacs.yml. Actions sind per Commit-Hash gepinnt.
 name: CI
 
 on:
@@ -31,12 +31,3 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run check:history
-
-  hacs:
-    name: HACS validation
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main, 2026-12-21
-        with:
-          category: plugin

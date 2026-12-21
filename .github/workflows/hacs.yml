@@ -1,0 +1,27 @@
+# Prüft das Repository nach den Regeln von HACS und des Marketplace (Kategorie plugin = Dashboard).
+# HACS sucht zonata-card.js im neuesten Release. Deshalb läuft die Prüfung nach dem Release-Workflow,
+# dazu wöchentlich und von Hand. Vor dem ersten Release fände sie die Datei nicht.
+name: HACS validation
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hacs:
+    name: HACS validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Nur nach einem erfolgreichen Release-Workflow, sonst gäbe es keine Datei zu prüfen.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    steps:
+      - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main, 2026-12-21
+        with:
+          category: plugin
