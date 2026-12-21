@@ -31,6 +31,13 @@ const HEIGHTS: Record<string, { height?: number; max_height?: number }> = {
   max: { max_height: 560 },
 };
 
+/** Lange Namen, die in keine schmale Kopfzeile passen. */
+const LONG_NAMES = {
+  'media_player.wohnzimmer': 'Großes Wohnzimmer',
+  'media_player.kueche': 'Küche mit Essplatz',
+  'media_player.buero': 'Arbeitszimmer im Dachgeschoss links',
+};
+
 const config = {
   type: 'custom:zonata-card',
   entities: ['wohnzimmer', 'kueche', 'bad', 'buero', 'roam', 'terrasse'].map(
@@ -79,8 +86,14 @@ editor.addEventListener('config-changed', (event) =>
 
 function apply(): void {
   const data = new FormData(form);
-  // 32 px sind der Innenabstand der Fläche, gemeint ist die Breite der Karte.
-  stage.style.width = `${Number(data.get('width')) + 32}px`;
+  // Wie im Abschnitte-Layout von Home Assistant: 12 Spalten, Zeilen zu 56 px, Abstände 8 px.
+  const columns = Number(data.get('columns'));
+  const rows = Number(data.get('rows'));
+  const column = (Number(data.get('section')) - 11 * 8) / 12;
+  const width = columns ? columns * (column + 8) - 8 : Number(data.get('width'));
+  // 32 px sind der Innenabstand der Fläche, gemeint ist die Größe der Karte.
+  stage.style.width = `${width + 32}px`;
+  stage.style.height = rows ? `${rows * 64 - 8 + 32}px` : '';
   document.documentElement.dataset['theme'] = String(data.get('theme'));
   simulator.setLanguage(String(data.get('lang')));
   simulator.mode = data.get('services') as ServiceMode;
@@ -91,6 +104,7 @@ function apply(): void {
     ...(data.get('model') === 'hide' && { show_model: false }),
     ...(data.get('favorite_images') === 'off' && { show_favorite_images: false }),
     ...(HEIGHTS[String(data.get('height'))] ?? { height: Number(data.get('height')) }),
+    ...(data.get('names') === 'long' && { names: LONG_NAMES }),
     layout: data.get('layout') as CardConfig['layout'],
     ...(data.get('show_quick') !== 'default' && {
       show_quick_access: data.get('show_quick') === 'on',

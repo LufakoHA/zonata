@@ -102,13 +102,90 @@ describe('Ansicht nach Kartenbreite', () => {
   });
 });
 
+describe('Ansicht passt nicht in die Fläche', () => {
+  /** happy-dom misst nichts: Größe der Karte und Ergebnis der Messung vorgeben. */
+  function area(card: ZonataCard, width: number, height: number) {
+    Object.defineProperties(card, {
+      clientWidth: { value: width, configurable: true },
+      clientHeight: { value: height, configurable: true },
+    });
+  }
+  const check = async (card: ZonataCard, fits: boolean) => {
+    (card as unknown as { _checkSize(fits: boolean): void })._checkSize(fits);
+    await card.updateComplete;
+  };
+
+  it('wählt eine Stufe kleiner: voll, mittel, mini', async () => {
+    const view = await mountCard(createMockHass(), { entities: ROOMS });
+    area(view.card, 800, 300);
+    await check(view.card, false);
+    expect(view.find('.compact.medium')).not.toBeNull();
+    await check(view.card, false);
+    expect(view.find('.compact.mini')).not.toBeNull();
+    // Kleiner als mini geht nicht.
+    await check(view.card, false);
+    expect(view.find('.compact.mini')).not.toBeNull();
+  });
+
+  it('kommt erst bei deutlich mehr Platz zurück, damit nichts hin und her springt', async () => {
+    const view = await mountCard(createMockHass(), { entities: ROOMS });
+    area(view.card, 800, 300);
+    await check(view.card, false);
+    area(view.card, 815, 300);
+    await check(view.card, true);
+    expect(view.find('.compact.medium')).not.toBeNull();
+    area(view.card, 800, 440);
+    await check(view.card, true);
+    expect(view.find('.layout')).not.toBeNull();
+  });
+
+  it('lässt eine fest gewählte Ansicht stehen', async () => {
+    const view = await mountCard(createMockHass(), { entities: ROOMS, layout: 'medium' });
+    area(view.card, 300, 120);
+    await check(view.card, false);
+    expect(view.find('.compact.medium')).not.toBeNull();
+  });
+});
+
+describe('⋯-Menü der Kopfzeile', () => {
+  it('enthält alle Knöpfe mit Text, öffnet das Fenster und schließt sich', async () => {
+    const view = await mountCard(createMockHass(), { entities: ROOMS, layout: 'medium' });
+    await view.click('.more-button');
+    expect(view.find('.more-button')!.getAttribute('aria-expanded')).toBe('true');
+    const items = view.all('.menu-item');
+    expect(items.map((item) => item.textContent?.trim())).toEqual([
+      'Räume & Gruppen',
+      'Klang & EQ',
+      'Einschlaftimer',
+      'Volle Ansicht öffnen',
+    ]);
+    items[1]!.click();
+    await view.card.updateComplete;
+    expect(view.find('.menu-popover')).toBeNull();
+    expect(view.text('dialog.sub .dialog-head h2')).toBe('Klang & EQ');
+  });
+
+  it('führt in der vollen Ansicht zu Klang, Timer und Gruppieren', async () => {
+    const view = await mountCard(createMockHass(), { entities: ROOMS, layout: 'full' });
+    await view.click('.head-actions .more-button');
+    expect(view.all('.menu-item').map((item) => item.textContent?.trim())).toEqual([
+      'Klang & EQ',
+      'Einschlaftimer',
+      'Gruppieren',
+    ]);
+    view.all('.menu-item')[2]!.click();
+    await view.card.updateComplete;
+    expect(view.text('dialog.sub .dialog-head h2')).toBe('Räume gruppieren');
+  });
+});
+
 describe('Mittlere Ansicht', () => {
   it('zeigt Kopfzeile mit Symbolen, Cover, Titel, Steuerung, Lautstärke und vier Favoriten', async () => {
     const view = await mountCard(createMockHass(), { entities: ROOMS, layout: 'medium' });
     await settle(view.card);
     expect(view.text('.compact-title h2')).toBe('Wohnzimmer + Küche');
     expect(view.text('.compact-title .pill')).toBe('2 aktiv');
-    const icons = view.all('.icon-actions button');
+    const icons = view.all('.icon-actions button:not(.more-button)');
     expect(icons.map((button) => button.title)).toEqual([
       'Räume & Gruppen',
       'Klang & EQ',
@@ -128,8 +205,10 @@ describe('Mittlere Ansicht', () => {
     );
     const tiles = view.all('.medium-favorites .favorite.small');
     expect(tiles).toHaveLength(4);
-    expect(tiles[0]!.title).toBeTruthy();
-    expect(tiles[0]!.getAttribute('aria-label')).toContain(tiles[0]!.title);
+    // Der laufende Favorit trägt nur ein Zeichen, das Wort steht im Tooltip und für Bildschirmleser.
+    expect(tiles[0]!.title).toBe('Ruhiger Abend (Playlists), Läuft');
+    expect(tiles[0]!.getAttribute('aria-label')).toMatch(/^Ruhiger Abend .*, Läuft$/);
+    expect(tiles[0]!.querySelector('.favorite-badge')!.textContent?.trim()).toBe('');
   });
 
   it('steuert die Wiedergabe direkt', async () => {
@@ -337,7 +416,7 @@ describe('Cover bei begrenzter Höhe', () => {
 describe('Volle Ansicht auf schmalen Karten', () => {
   it('zeigt die Knöpfe der Kopfzeile mit Tooltip, der Name bleibt für Bildschirmleser', async () => {
     const view = await mountCard(createMockHass(), { entities: ROOMS, layout: 'full' });
-    const buttons = view.all('.head-actions button');
+    const buttons = view.all('.head-actions button:not(.more-button)');
     expect(buttons.map((button) => button.title)).toEqual([
       'Klang & EQ',
       'Einschlaftimer',

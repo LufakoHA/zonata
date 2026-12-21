@@ -21,12 +21,16 @@ export function placePopover(
   anchor: Box,
   contentHeight: number,
   view: { width: number; height: number },
+  /** Ein Menü öffnet sich nach unten, wenn dort Platz ist. */
+  preferBelow = false,
 ): { left: number; top: number; width: number; maxHeight: number } {
   const width = Math.min(Math.max(anchor.width, MIN_WIDTH), view.width - 2 * GAP);
   const left = Math.max(GAP, Math.min(anchor.left, view.width - GAP - width));
   const above = anchor.top - 2 * GAP;
   const below = view.height - anchor.top - anchor.height - 2 * GAP;
-  const up = contentHeight <= above || (contentHeight > below && above >= below);
+  const fitsBelow = contentHeight <= below;
+  const up =
+    !(preferBelow && fitsBelow) && (contentHeight <= above || (!fitsBelow && above >= below));
   const maxHeight = Math.max(0, Math.min(contentHeight, up ? above : below));
   const top = up ? anchor.top - GAP - maxHeight : anchor.top + anchor.height + GAP;
   return { left, top, width, maxHeight };
@@ -44,6 +48,7 @@ export class PopoverController implements ReactiveController {
     private readonly _host: Host,
     private readonly _selector: string,
     private readonly _button: string,
+    private readonly _preferBelow = false,
   ) {
     _host.addController(this);
   }
@@ -119,7 +124,7 @@ export class PopoverController implements ReactiveController {
     const view = { width: clientWidth, height: window.innerHeight || clientHeight };
     element.style.width = `${placePopover(anchor, 0, view).width}px`;
     const border = element.offsetHeight - element.clientHeight;
-    const box = placePopover(anchor, element.scrollHeight + border, view);
+    const box = placePopover(anchor, element.scrollHeight + border, view, this._preferBelow);
     element.style.left = `${box.left}px`;
     element.style.top = `${box.top}px`;
     element.style.maxHeight = `${box.maxHeight}px`;

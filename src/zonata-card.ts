@@ -52,6 +52,7 @@ import { roomListView } from './views/room-list';
 import { sleepView } from './views/sleep';
 import { soundView } from './views/sound';
 import { fitCompact, fitHeight } from './views/fit';
+import { iconButton, menuView, type HeadAction } from './views/menu';
 import { scrollListener, updateFades } from './views/scroll-fade';
 import { toastView } from './views/toast';
 import { volumeView, type VolumeActions } from './views/volume';
@@ -71,6 +72,7 @@ interface GridOptions {
   rows?: number;
 }
 
+type View = 'full' | CompactMode;
 type Dialog = 'group' | 'sound' | 'sleep' | 'rooms';
 
 /** Was jede Ansicht zum Zeichnen braucht, einmal je Durchlauf berechnet. */
@@ -81,6 +83,7 @@ interface ViewContext {
   selected: RoomGroup;
   title: string;
   active: string;
+  count: number;
   playback: Playback;
   elapsed: number;
   volumes: RoomVolume[];
@@ -108,6 +111,7 @@ export class ZonataCard extends LitElement {
     _narrow: { state: true },
     _small: { state: true },
     _expanded: { state: true },
+    _tooBig: { state: true },
   };
 
   declare hass?: HomeAssistant;
@@ -130,6 +134,11 @@ export class ZonataCard extends LitElement {
   declare private _small?: boolean | undefined;
   /** Die volle Ansicht liegt als Fenster über der Seite (mittlere und Mini-Ansicht). */
   declare private _expanded: boolean;
+  /**
+   * Ansichten, die bei `layout: auto` nicht in die Fläche passten, mit deren Größe. Erst wenn die
+   * Karte deutlich größer wird, kommt die Ansicht wieder in Frage.
+   */
+  declare private _tooBig: ReadonlyMap<View, { width: number; height: number }>;
 
   private readonly _toast = new ToastController(this);
   private readonly _confirm = new ConfirmController(this, () => this.hass);
@@ -151,6 +160,8 @@ export class ZonataCard extends LitElement {
   });
   /** Einzelregler der Gruppe am Gruppenregler. */
   private readonly _volumes = new PopoverController(this, '.volume-popover', '.volumes-button');
+  /** Knöpfe der Kopfzeile, die auf schmalen Karten keinen Platz haben. */
+  private readonly _menu = new PopoverController(this, '.menu-popover', '.more-button', true);
   private readonly _favorites = new FavoritesController(this, (entityId) =>
     loadFavorites(this.hass!, entityId),
   );
@@ -159,7 +170,7 @@ export class ZonataCard extends LitElement {
   private _tick?: ReturnType<typeof setTimeout> | undefined;
   private _resize?: ResizeObserver;
   /** Beobachtete Ansichten: die volle (in der Karte oder im Fenster) und die kompakte. */
-  private _watched: Element[] = [];
+  private _watched: HTMLElement[] = [];
   private _width = 0;
   private _fitFrame = 0;
   /**
@@ -182,6 +193,7 @@ export class ZonataCard extends LitElement {
     this._sleepBusy = false;
     this._narrow = true;
     this._expanded = false;
+    this._tooBig = new Map();
   }
 
   /** Vorbelegung beim Hinzufügen der Karte: alle Sonos-Player, sonst andere Player. */
@@ -203,6 +215,7 @@ export class ZonataCard extends LitElement {
       if (color) this.style.setProperty(property, color);
       else this.style.removeProperty(property);
     }
+    this._tooBig = new Map();
     if (this._width) this._measure(this._width);
   }
 
@@ -217,14 +230,16 @@ export class ZonataCard extends LitElement {
 
   /**
    * Größe im Sections-Layout. Ohne `rows` bestimmt der Inhalt die Höhe. Eine Zeile hat 56 px plus
-   * 8 px Abstand; `min_rows` ist die kleinste Höhe, bei der die Bedienung noch hineinpasst.
+   * 8 px Abstand. Die kleinste Größe ist die, bei der die Bedienung noch ganz hineinpasst
+   * (check:layout prüft das); `auto` darf so klein werden wie die Mini-Ansicht.
    */
   getGridOptions(): GridOptions {
     const { height, layout = 'auto' } = this._config ?? {};
     const rows = typeof height === 'number' ? { rows: Math.ceil((height + 8) / 64) } : {};
-    if (layout === 'mini') return { columns: 12, min_columns: 6, min_rows: 4, ...rows };
-    if (layout === 'medium') return { columns: 12, min_columns: 6, min_rows: 5, ...rows };
-    return { columns: 'full', min_columns: layout === 'full' ? 9 : 6, min_rows: 7, ...rows };
+    if (layout === 'mini') return { columns: 12, min_columns: 3, min_rows: 2, ...rows };
+    if (layout === 'medium') return { columns: 12, min_columns: 6, min_rows: 4, ...rows };
+    if (layout === 'full') return { columns: 'full', min_columns: 8, min_rows: 7, ...rows };
+    return { columns: 'full', min_columns: 3, min_rows: 2, ...rows };
   }
 
   /** HA meldet jede Änderung im Haus. Neu gezeichnet wird nur, wenn eigene Player betroffen sind. */
@@ -262,7 +277,10 @@ export class ZonataCard extends LitElement {
   protected override willUpdate(changed: PropertyValues): void {
     // Das Popover gehört zum gezeigten Regler. Wechselt die Ansicht darunter, schließt es.
     const views = ['_dialog', '_expanded', '_selected', '_tab', '_small', '_listOpen', '_config'];
-    if (views.some((key) => changed.has(key))) this._volumes.close();
+    if ([...views, '_tooBig'].some((key) => changed.has(key))) {
+      this._volumes.close();
+      this._menu.close();
+    }
     // Wird die Karte breit genug für die volle Ansicht, ist das Fenster überflüssig.
     if (this._expanded && this._mode() === 'full') this._expanded = false;
     if (this._selected || !this.hass || !this._config) return;
@@ -304,6 +322,7 @@ export class ZonataCard extends LitElement {
     clearTimeout(this._tick);
     cancelAnimationFrame(this._fitFrame);
     this._volumes.close();
+    this._menu.close();
     this._dialog = undefined;
     this._expanded = false;
     this._lockPage(false);
@@ -326,7 +345,7 @@ export class ZonataCard extends LitElement {
     const dialog = root.querySelector<HTMLDialogElement>('dialog.sub');
     if (this._dialog && dialog && !dialog.open && this.isConnected) dialog.showModal();
     if (!this._dialog && dialog?.open) dialog.close();
-    this._watch([...root.querySelectorAll('.layout, .compact')]);
+    this._watch([...root.querySelectorAll<HTMLElement>('.layout, .compact')]);
     this._fit();
     updateFades(root);
   }
@@ -335,7 +354,7 @@ export class ZonataCard extends LitElement {
    * Die Breite der vollen Ansicht entscheidet, ob die Raumliste darüber klappt, die Höhe beider
    * Ansichten, wie viel hineinpasst.
    */
-  private _watch(elements: Element[]): void {
+  private _watch(elements: HTMLElement[]): void {
     for (const old of this._watched) if (!elements.includes(old)) this._resize?.unobserve(old);
     for (const next of elements) if (!this._watched.includes(next)) this._resize?.observe(next);
     this._watched = elements;
@@ -343,9 +362,22 @@ export class ZonataCard extends LitElement {
 
   private _fit(): void {
     for (const element of this._watched) {
-      if (element.matches('.layout')) fitHeight(element);
-      else fitCompact(element);
+      const fits = element.matches('.layout') ? fitHeight(element) : fitCompact(element);
+      if (!element.closest('dialog')) this._checkSize(fits);
     }
+  }
+
+  /** `auto`: Passt die Ansicht nicht in die Fläche, folgt die nächstkleinere statt abzuschneiden. */
+  private _checkSize(fits: boolean): void {
+    if ((this._config?.layout ?? 'auto') !== 'auto' || !this.isConnected) return;
+    const { clientWidth: width, clientHeight: height } = this;
+    const mode = this._mode();
+    const next = new Map(this._tooBig);
+    for (const [view, size] of this._tooBig) {
+      if (width > size.width + HYSTERESIS || height > size.height + HYSTERESIS) next.delete(view);
+    }
+    if (!fits && mode !== 'mini') next.set(mode, { width, height });
+    if (next.size !== this._tooBig.size) this._tooBig = next;
   }
 
   protected override render(): TemplateResult {
@@ -375,6 +407,7 @@ export class ZonataCard extends LitElement {
       selected,
       title: this._config.title ?? t('title'),
       active: t('active', { count: countPlaying(groups) }),
+      count: countPlaying(groups),
       playback,
       elapsed,
       volumes: readVolumes(hass, selected),
@@ -413,6 +446,8 @@ export class ZonataCard extends LitElement {
         t,
         cover: view.cover,
         active: view.active,
+        count: view.count,
+        menu: this._popover(this._menu, !this._expanded),
         playback,
         elapsed,
         controls: this._controlActions(playback, t),
@@ -424,7 +459,7 @@ export class ZonataCard extends LitElement {
             ...this._volumeActions,
             dragGroup: (level) => this._volume.dragGroup(volumes, level),
           },
-          popover: this._popover(!this._expanded),
+          popover: this._popover(this._volumes, !this._expanded),
           compact: true,
         }),
         favorites:
@@ -530,7 +565,7 @@ export class ZonataCard extends LitElement {
             ...this._volumeActions,
             dragGroup: (level) => this._volume.dragGroup(volumes, level),
           },
-          popover: this._popover(true),
+          popover: this._popover(this._volumes, true),
         }),
         tab,
         tabs: favoritesTab ? tabsView(tab, t, (next) => this._showTab(next)) : nothing,
@@ -556,8 +591,8 @@ export class ZonataCard extends LitElement {
   }
 
   /** `active`: Diese Ansicht liegt oben. Darunter bleibt das Popover zu. */
-  private _popover(active: boolean) {
-    return { open: active && this._volumes.open, onToggle: () => this._volumes.toggle() };
+  private _popover(popover: PopoverController, active: boolean) {
+    return { open: active && popover.open, onToggle: () => popover.toggle() };
   }
 
   private _pauseAllButton({ pausable, t }: ViewContext): TemplateResult {
@@ -632,10 +667,11 @@ export class ZonataCard extends LitElement {
   }
 
   /** Gewählte Ansicht; `auto` richtet sich nach der gemessenen Kartenbreite. */
-  private _mode(): 'full' | CompactMode {
+  private _mode(): View {
     const layout = this._config?.layout ?? 'auto';
     if (layout !== 'auto') return layout;
-    return this._small ? 'medium' : 'full';
+    if (!this._small && !this._tooBig.has('full')) return 'full';
+    return this._tooBig.has('medium') ? 'mini' : 'medium';
   }
 
   /**
@@ -644,6 +680,8 @@ export class ZonataCard extends LitElement {
    */
   private _measure(width: number): void {
     if (width <= 0) return;
+    // Nach einer neuen Breite steht der Knopf „⋯“ vielleicht nicht mehr da.
+    if (this._width !== width) this._menu.close();
     this._width = width;
     const breakpoint = this._config?.layout_breakpoint ?? LAYOUT_BREAKPOINT;
     this._small = width < breakpoint + (this._small ? HYSTERESIS : 0);
@@ -852,20 +890,22 @@ export class ZonataCard extends LitElement {
   ): TemplateResult {
     const hass = this.hass!;
     const sound = this._hasSound(hass, group);
-    const button = (className: string, label: string, icon: TemplateResult, open: Dialog) =>
-      html`<button
-        type="button"
-        class=${`secondary round icon-button ${className}`}
-        title=${label}
-        aria-haspopup="dialog"
-        @click=${() => (this._dialog = open)}
-      >
-        ${icon}<span class="sr-only">${label}</span>
-      </button>`;
+    const action = (
+      show: boolean,
+      className: string,
+      label: string,
+      icon: TemplateResult,
+      open: Dialog,
+    ): HeadAction[] =>
+      show ? [{ className, label, icon, onClick: () => (this._dialog = open) }] : [];
+    const actions = [
+      ...action(sound, 'sound-button', t('sound'), soundIcon, 'sound'),
+      ...action(this._canSleep(group), 'sleep-button', t('sleep'), moonIcon, 'sleep'),
+      ...action(this._canGroup(candidates), 'group-button', t('group'), groupIcon, 'group'),
+    ];
     return html`<div class="head-actions">
-      ${sound ? button('sound-button', t('sound'), soundIcon, 'sound') : nothing}
-      ${this._canSleep(group) ? button('sleep-button', t('sleep'), moonIcon, 'sleep') : nothing}
-      ${this._canGroup(candidates) ? button('group-button', t('group'), groupIcon, 'group') : nothing}
+      ${actions.map((entry) => iconButton(entry, 'secondary '))}
+      ${menuView(actions, this._popover(this._menu, true), t)}
       ${
         close
           ? html`<button

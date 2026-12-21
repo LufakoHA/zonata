@@ -42,3 +42,10 @@ export const pencilIcon = icon(
 );
 export const dragIcon = icon(svg`<path d="M5 9.5h14M5 14.5h14" />`);
 export const expandIcon = icon(svg`<path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5" />`);
+export const moreIcon = icon(
+  svg`<circle cx="5.5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="18.5" cy="12" r="1.4" />`,
+  true,
+);
+export const hourglassIcon = icon(
+  svg`<path d="M7 4h10M7 20h10M8 4c0 5 8 6 8 11v5M16 4c0 5-8 6-8 11v5" />`,
+);

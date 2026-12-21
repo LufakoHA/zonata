@@ -13,6 +13,8 @@ import {
   type ControlActions,
 } from './controls';
 import { expandIcon, moonIcon, soundIcon, speakerIcon } from './icons';
+import { iconButton, menuView, type HeadAction } from './menu';
+import type { RoomPopover } from './volume';
 
 export type CompactMode = 'medium' | 'mini';
 
@@ -24,6 +26,8 @@ export interface CompactOptions {
   cover: (picture: string | undefined) => TemplateResult;
   /** Text „x aktiv“. */
   active: string;
+  /** Dieselbe Zahl ohne Text, für schmale Karten. */
+  count: number;
   playback: Playback;
   elapsed: number;
   controls: ControlActions;
@@ -37,25 +41,8 @@ export interface CompactOptions {
     sleep: (() => void) | undefined;
     expand: () => void;
   };
-}
-
-/** Knopf nur mit Symbol. Der Name steht als Tooltip und für Bildschirmleser darin. */
-function iconButton(
-  className: string,
-  label: string,
-  icon: TemplateResult,
-  onClick: () => void,
-  dialog = true,
-): TemplateResult {
-  return html`<button
-    type="button"
-    class=${`round icon-button ${className}`}
-    title=${label}
-    aria-haspopup=${dialog ? 'dialog' : nothing}
-    @click=${onClick}
-  >
-    ${icon}<span class="sr-only">${label}</span>
-  </button>`;
+  /** Menü mit den Knöpfen der Kopfzeile, die keinen Platz haben. */
+  menu: RoomPopover;
 }
 
 /** Mittlere und Mini-Ansicht. Die volle Ansicht öffnet sich als Fenster (siehe ADR 0004). */
@@ -65,17 +52,26 @@ export function compactView(options: CompactOptions): TemplateResult {
   const title =
     media.title ?? t(group.state === 'unavailable' ? 'state_unavailable' : 'nothing_playing');
   const mini = mode === 'mini';
+  const action = (
+    className: string,
+    label: string,
+    icon: TemplateResult,
+    onClick: (() => void) | undefined,
+  ): HeadAction[] => (onClick ? [{ className, label, icon, onClick }] : []);
+  const actions = [
+    ...action('rooms-button', t('rooms_open'), speakerIcon, open.rooms),
+    ...action('sound-button', t('sound'), soundIcon, open.sound),
+    ...action('sleep-button', t('sleep'), moonIcon, open.sleep),
+    ...action('expand-button', t('expand'), expandIcon, open.expand),
+  ];
   return html`<section class=${`compact ${mode}`} aria-label=${t('now_playing')}>
     <header class="compact-head">
       <div class="compact-title">
-        <h2>${groupName(group)}</h2>
-        <span class="pill">${options.active}</span>
+        <h2 title=${groupName(group)}>${groupName(group)}</h2>
+        <span class="pill" data-count=${options.count}><span>${options.active}</span></span>
       </div>
       <div class="icon-actions">
-        ${open.rooms ? iconButton('rooms-button', t('rooms_open'), speakerIcon, open.rooms) : nothing}
-        ${open.sound ? iconButton('sound-button', t('sound'), soundIcon, open.sound) : nothing}
-        ${open.sleep ? iconButton('sleep-button', t('sleep'), moonIcon, open.sleep) : nothing}
-        ${iconButton('expand-button', t('expand'), expandIcon, open.expand)}
+        ${actions.map((action) => iconButton(action))} ${menuView(actions, options.menu, t)}
       </div>
     </header>
     <div class="compact-body scroller">
@@ -99,7 +95,10 @@ export function compactView(options: CompactOptions): TemplateResult {
       ${
         mini
           ? html`${thinProgressView(playback, elapsed, t)}
-              <div class="mini-row">${stepButtons(playback, t, controls)} ${options.volume}</div>`
+              <div class="mini-row">
+                ${stepButtons(playback, t, controls, playButton(playback, t, controls.playPause))}
+                ${options.volume}
+              </div>`
           : html`${progressView(playback, elapsed, t, controls, true)}
             ${transportView({ playback, elapsed, t, actions: controls })} ${options.volume}
             ${options.favorites}`

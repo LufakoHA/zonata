@@ -2,6 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import type { FavoritesState } from '../controllers/favorites';
 import type { Favorite } from '../data/favorites';
 import type { Translate } from '../localize';
+import { hourglassIcon, playIcon } from './icons';
 
 export type Tab = 'player' | 'favorites';
 
@@ -63,10 +64,16 @@ export function tabsView(tab: Tab, t: Translate, onSelect: (tab: Tab) => void): 
           tabindex=${entry === tab ? '0' : '-1'}
           @click=${() => onSelect(entry)}
         >
-          ${t(entry === 'player' ? 'tab_player' : 'tab_favorites')}
+          ${entry === 'player' ? t('tab_player') : favoritesLabel(t('tab_favorites'))}
         </button>`,
     )}
   </div>`;
+}
+
+/** „Sonos“ entfällt auf sehr schmalen Karten nur fürs Auge, Bildschirmleser lesen es weiter. */
+function favoritesLabel(label: string) {
+  const [, brand, rest] = /^(Sonos )(.*)$/.exec(label) ?? [];
+  return rest ? html`<span class="brand">${brand}</span>${rest}` : label;
 }
 
 function tile(
@@ -90,14 +97,14 @@ function tile(
     <button
       type="button"
       class=${classes.filter(Boolean).join(' ')}
-      title=${small ? name : nothing}
+      title=${small ? [name, status].filter(Boolean).join(', ') : nothing}
       aria-label=${[t('favorite_play', { name, room }), status].filter(Boolean).join(', ')}
       ?disabled=${!available || starting !== undefined}
       @click=${() => options.onPlay(favorite)}
     >
       <span class="favorite-art">
         ${options.cover(picture)}
-        ${small && status ? html`<span class="favorite-badge" aria-hidden="true">${status}</span>` : nothing}
+        ${small && status ? html`<span class="favorite-badge">${isStarting ? hourglassIcon : playIcon}</span>` : nothing}
       </span>
       <span class="favorite-text">
         <span class="favorite-title">${favorite.title}</span>

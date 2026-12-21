@@ -3,10 +3,24 @@
 // mittlere und die Mini-Ansicht am Handy, das Fenster der vollen Ansicht, die einzeilige
 // Kopfzeile und alle Varianten des Schnellzugriffs (ADR 0004).
 // Nutzt das installierte Chrome. Aufruf: npm run check:layout
+/* global location */
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
+import { checkSections } from './check-sections.mjs';
 
 const WIDTHS = [1280, 800, 390];
+/** Abschnitte-Layout: Ansicht, Breite des Abschnitts in Pixeln, weitere Einstellungen. */
+const SECTIONS = [
+  ...[500, 374, 320].flatMap((section) =>
+    ['auto', 'mini', 'medium', 'full'].map((layout) => [layout, section, '&names=long']),
+  ),
+  ['auto', 500, ''],
+  ['auto', 1016, '&names=long'],
+  ['auto', 374, '&scenario=idle'],
+  ['auto', 500, '&scenario=offline'],
+];
+/** `npm run check:layout -- sections` prüft nur das Abschnitte-Layout. */
+const only = process.argv.includes('sections');
 const problems = [];
 let checks = 0;
 
@@ -39,8 +53,11 @@ async function open(browser, origin, query, viewport = { width: 1360, height: 10
   const card = page.locator('zonata-card');
   await card.locator('.player, .compact').first().waitFor();
   // Erst messen, wenn die Favoriten geladen sind: Der Schnellzugriff gehört zur Wiedergabe.
-  await page.waitForFunction(() =>
-    ['ready', 'error'].includes(document.querySelector('zonata-card')?._favorites.state.status),
+  // Ohne erreichbaren Lautsprecher gibt es nichts zu laden.
+  await page.waitForFunction(
+    () =>
+      location.search.includes('scenario=offline') ||
+      ['ready', 'error'].includes(document.querySelector('zonata-card')?._favorites.state.status),
   );
   return { page, card };
 }
@@ -298,9 +315,12 @@ async function previewSettings(browser, origin) {
 /** Die Knöpfe stehen in der Zeile des Namens, nichts bricht darunter um. */
 async function oneLineHead(query, card) {
   const name = await card.locator('.player-head h2').boundingBox();
-  const boxes = await card
-    .locator('.head-actions button')
-    .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().toJSON()));
+  const boxes = await card.locator('.head-actions button').evaluateAll((buttons) =>
+    buttons
+      .map((button) => button.getBoundingClientRect().toJSON())
+      // „⋯“ ist auf breiten Karten ausgeblendet.
+      .filter((box) => box.width > 0),
+  );
   expectTrue(`${query}: Kopfzeile ohne Knöpfe`, boxes.length > 0);
   expectTrue(
     `${query}: Kopfzeile bricht um`,
@@ -512,7 +532,12 @@ try {
       popovers,
       previewSettings,
     ].map((check) => () => check(browser, origin)),
-  ];
+    ...SECTIONS.map(
+      ([layout, section, extra]) =>
+        () =>
+          checkSections(open, browser, origin, layout, section, extra, expectTrue),
+    ),
+  ].filter((_, index) => !only || index >= WIDTHS.length * 5 + 8);
   await Promise.all(
     Array.from({ length: 4 }, async () => {
       while (tasks.length) await tasks.shift()();

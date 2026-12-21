@@ -100,6 +100,7 @@ export const de: Record<TextKey, string> = {
   expand: 'Volle Ansicht öffnen',
   expanded: 'Volle Ansicht',
   rooms_open: 'Räume & Gruppen',
+  more: 'Mehr',
   ed_no_form: 'Der grafische Editor ist nicht verfügbar. Bearbeite die Karte als YAML.',
   ed_group_rooms: 'Räume',
   ed_group_areas: 'Bereiche ein- und ausblenden',
@@ -149,7 +150,8 @@ export const de: Record<TextKey, string> = {
   ed_sound_controls: 'Einstellungen im Klang-Fenster',
   ed_sleep_timer_minutes: 'Wählbare Zeiten',
   ed_layout: 'Ansicht',
-  ed_layout_help: 'Automatisch: voll auf breiten Karten, mittel auf schmalen.',
+  ed_layout_help:
+    'Automatisch: voll auf breiten Karten, mittel auf schmalen, mini bei wenig Platz.',
   ed_layout_auto: 'Automatisch',
   ed_layout_full: 'Voll',
   ed_layout_medium: 'Mittel',

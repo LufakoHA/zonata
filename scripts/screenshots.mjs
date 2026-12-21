@@ -321,6 +321,44 @@ const SCENES = [
     steps: [loaded, room('Bad')],
   },
   { name: 'n-mittel-312', query: 'width=390&theme=dark&height=312', steps: [loaded] },
+  // Abschnitte-Layout: Spalten × Zeilen, Abschnitt 500 px breit (Handy 374 px).
+  ...[
+    [3, 2],
+    [3, 3],
+    [4, 2],
+    [4, 4],
+    [6, 3],
+    [6, 5],
+    [6, 7],
+    [6, 9],
+    [8, 2],
+    [8, 5],
+    [8, 8],
+    [12, 2],
+    [12, 3],
+    [12, 5],
+    [12, 8],
+  ].map(([columns, rows]) => ({
+    name: `o-${columns}x${rows}`,
+    query: `theme=${rows % 2 ? 'dark' : 'light'}&columns=${columns}&rows=${rows}`,
+    steps: [loaded],
+  })),
+  {
+    name: 'o-handy-6x7-lang',
+    query: 'theme=dark&section=374&columns=6&rows=7&names=long',
+    steps: [loaded],
+  },
+  {
+    name: 'o-voll-8x7',
+    query: 'theme=light&columns=8&rows=7&layout=full&names=long',
+    steps: [loaded],
+  },
+  {
+    name: 'o-6x7-menue',
+    query: 'theme=dark&columns=6&rows=7',
+    steps: [loaded, click('.more-button'), visible('.menu-popover')],
+    page: true,
+  },
   { name: 'n-mittel-240', query: 'width=390&theme=light&height=240', steps: [loaded] },
 ];
 

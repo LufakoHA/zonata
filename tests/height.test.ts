@@ -56,19 +56,23 @@ describe('Einstellung Höhe', () => {
 
   it('passt Zeilen im Sections-Layout und Kartengröße an', async () => {
     const auto = await mountCard(createMockHass(), { entities: [LIVING] });
-    expect(auto.card.getGridOptions()).toEqual({ columns: 'full', min_columns: 6, min_rows: 7 });
+    expect(auto.card.getGridOptions()).toEqual({ columns: 'full', min_columns: 3, min_rows: 2 });
     expect(auto.card.getCardSize()).toBe(12);
 
     const fixed = await mountCard(createMockHass(), { entities: [LIVING], height: 480 });
     // 7 Zeilen zu 56 px plus 6 Abstände zu 8 px = 440 px, 8 Zeilen = 504 px.
     expect(fixed.card.getGridOptions()).toEqual({
       columns: 'full',
-      min_columns: 6,
-      min_rows: 7,
+      min_columns: 3,
+      min_rows: 2,
       rows: 8,
     });
     const mini = await mountCard(createMockHass(), { entities: [LIVING], layout: 'mini' });
-    expect(mini.card.getGridOptions()).toEqual({ columns: 12, min_columns: 6, min_rows: 4 });
+    expect(mini.card.getGridOptions()).toEqual({ columns: 12, min_columns: 3, min_rows: 2 });
+    const medium = await mountCard(createMockHass(), { entities: [LIVING], layout: 'medium' });
+    expect(medium.card.getGridOptions()).toMatchObject({ min_columns: 6, min_rows: 4 });
+    const full = await mountCard(createMockHass(), { entities: [LIVING], layout: 'full' });
+    expect(full.card.getGridOptions()).toMatchObject({ min_columns: 8, min_rows: 7 });
     expect(fixed.card.getCardSize()).toBe(10);
     expect(fixed.find('ha-card')!.getAttribute('style')).toBe(
       'height: 480px; min-height: 100%; max-height: 100%',

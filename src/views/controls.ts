@@ -82,9 +82,14 @@ export function playButton(
   </button>`;
 }
 
-/** Zurück und Weiter ohne die übrigen Knöpfe (Mini-Ansicht). */
-export function stepButtons({ can }: Playback, t: Translate, actions: ControlActions) {
-  return html`${stepButton(t('previous'), previousIcon, can.previous, actions.previous)}
+/** Zurück und Weiter der Mini-Ansicht. `play` steht dazwischen, sichtbar nur auf schmalen Karten. */
+export function stepButtons(
+  { can }: Playback,
+  t: Translate,
+  actions: ControlActions,
+  play: TemplateResult,
+): TemplateResult {
+  return html`${stepButton(t('previous'), previousIcon, can.previous, actions.previous)} ${play}
   ${stepButton(t('next'), nextIcon, can.next, actions.next)}`;
 }
 

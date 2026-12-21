@@ -48,7 +48,7 @@ export function playerView({
   return html`<section class="player" aria-label=${t('now_playing')} ?inert=${covered}>
     <header class="player-head">
       <div class="head-text">
-        <h2>${groupName(group)}</h2>
+        <h2 title=${groupName(group)}>${groupName(group)}</h2>
         ${count > 1 ? html`<span class="pill">${t('grouped', { count })}</span>` : nothing}
         <p class="muted">${status.filter(Boolean).join(' · ')}</p>
       </div>

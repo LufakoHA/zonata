@@ -483,6 +483,7 @@ export const styles = css`
     align-items: center;
     min-height: 0;
     padding: 20px 0 16px;
+    margin-block: auto;
   }
 
   .now > * {
@@ -818,7 +819,8 @@ export const styles = css`
   }
 
   /* Lage und Größe setzt controllers/popover.ts. */
-  .volume-popover {
+  .volume-popover,
+  .menu-popover {
     position: fixed;
     inset: auto;
     z-index: 4;
@@ -835,13 +837,38 @@ export const styles = css`
     overscroll-behavior: contain;
   }
 
-  .volume-popover:focus-visible {
+  .menu-popover {
+    padding: 6px;
+  }
+
+  .menu-item {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    width: 100%;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .menu-item:hover {
+    background: color-mix(in srgb, var(--_text) 10%, transparent);
+  }
+
+  /* Erscheint erst, wenn die Symbole der Kopfzeile keinen Platz haben. */
+  .more-button {
+    display: none;
+  }
+
+  .volume-popover:focus-visible,
+  .menu-popover:focus-visible {
     border-color: var(--_accent);
   }
 
   /* Ohne Popover-Funktion im Browser stehen die Regler unter dem Gruppenregler. */
   @supports not selector(:popover-open) {
-    .volume-popover {
+    .volume-popover,
+    .menu-popover {
       position: static;
       width: auto !important;
       max-height: none !important;
@@ -1377,14 +1404,20 @@ export const styles = css`
 
   .favorite-badge {
     position: absolute;
-    bottom: 6px;
-    left: 6px;
-    padding: 2px 8px;
-    font-size: 11px;
-    font-weight: 600;
+    bottom: 4px;
+    left: 4px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
     color: var(--_text);
-    background: color-mix(in srgb, var(--_solid) 85%, transparent);
-    border-radius: 999px;
+    background: color-mix(in srgb, var(--_solid) 88%, transparent);
+    border-radius: 50%;
+  }
+
+  .favorite-badge .icon {
+    width: 14px;
+    height: 14px;
   }
 
   /* Eine wischbare Reihe statt des Rasters. */
@@ -1504,9 +1537,10 @@ export const styles = css`
   }
 
   .compact-cover {
+    --_size: 80px;
     flex: none;
-    width: 80px;
-    height: 80px;
+    width: var(--_cover, var(--_size));
+    height: var(--_cover, var(--_size));
     padding: 0;
     overflow: hidden;
     border-color: var(--_border);
@@ -1514,8 +1548,7 @@ export const styles = css`
   }
 
   .mini .compact-cover {
-    width: 56px;
-    height: 56px;
+    --_size: 56px;
     border-radius: calc(var(--_radius) * 0.75);
   }
 
@@ -1655,8 +1688,7 @@ export const styles = css`
   }
 
   .medium[data-fit='tight'] .compact-cover {
-    width: 48px;
-    height: 48px;
+    --_size: 48px;
   }
 
   .medium[data-fit='tight'] .compact-track .muted {
@@ -1674,6 +1706,339 @@ export const styles = css`
 
   .compact .favorite-grid.swipe.small > li {
     flex-basis: 64px;
+  }
+
+  /* Kopfzeile: Der Name hat Vorrang, aus „2 aktiv“ wird die Zahl oder nichts (fit.ts). */
+  [data-head='count'] .pill > span {
+    display: none;
+  }
+
+  [data-head='count'] .pill::before {
+    content: attr(data-count);
+  }
+
+  [data-head='name'] .pill {
+    display: none;
+  }
+
+  /* Die Karte ist höher als ihr Inhalt (fit.ts): Cover größer, der Rest gleichmäßig verteilt. */
+  [data-room] .compact-body {
+    align-content: space-evenly;
+  }
+
+  [data-room='tall'] .compact-now {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  [data-room='tall'] .compact-track {
+    flex: none;
+    width: 100%;
+    text-align: center;
+  }
+
+  /* Mini: Play steht neben dem Titel, unter großem Cover und auf schmalen Karten in der Reihe. */
+  .mini-row .round.play,
+  .mini[data-room='tall'] .compact-now .round.play {
+    display: none;
+  }
+
+  .mini[data-room='tall'] .mini-row .round.play {
+    display: grid;
+    width: 48px;
+    height: 48px;
+  }
+
+  .mini[data-room='tall'] .mini-row {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .mini[data-room='tall'] .volume {
+    flex-basis: 100%;
+  }
+
+  .mini[data-fit] {
+    padding-top: 4px;
+  }
+
+  .mini[data-fit] .compact-body {
+    gap: 0;
+    padding-block: 0 4px;
+  }
+
+  .mini[data-fit] .compact-cover {
+    --_size: 48px;
+  }
+
+  .mini[data-fit] .round.play {
+    width: 48px;
+    height: 48px;
+  }
+
+  /* Mini in zwei Zeilen des Rasters: Name und Menü rücken neben das Cover. */
+  @container zonata (min-width: 300px) {
+    .mini[data-fit='tight'] {
+      position: relative;
+    }
+
+    .mini[data-fit='tight'] .compact-head {
+      position: absolute;
+      top: 6px;
+      right: var(--_pad-x);
+      left: calc(var(--_pad-x) + 60px);
+      align-items: start;
+      pointer-events: none;
+    }
+
+    .mini[data-fit='tight'] .icon-actions {
+      pointer-events: auto;
+    }
+
+    .mini[data-fit='tight'] .compact-title {
+      margin-inline-end: 48px;
+    }
+
+    .mini[data-fit='tight'] .compact-title h2 {
+      font-size: 13px;
+      line-height: 18px;
+    }
+
+    .mini[data-fit='tight'] .pill,
+    .mini[data-fit='tight'] .artist,
+    .mini[data-fit='tight'] .icon-actions > :not(.more-button, .menu-popover) {
+      display: none;
+    }
+
+    .mini[data-fit='tight'] .more-button {
+      display: grid;
+    }
+
+    .mini[data-fit='tight'] .compact-now {
+      gap: 12px;
+      min-height: 52px;
+      padding-inline-end: 48px;
+    }
+
+    .mini[data-fit='tight'] .compact-track {
+      padding-top: 18px;
+    }
+
+    .mini[data-fit='tight'] .mini-row .round {
+      height: 44px;
+    }
+  }
+
+  @container zonata (max-width: 339.98px) {
+    .icon-actions > :not(.expand-button, .more-button, .menu-popover),
+    .head-actions > :not(.close-expanded, .more-button, .menu-popover) {
+      display: none;
+    }
+
+    .more-button {
+      display: grid;
+    }
+  }
+
+  @container zonata (max-width: 299.98px) {
+    .compact {
+      --_pad-x: 8px;
+    }
+
+    .icon-actions > .expand-button,
+    .compact .volume-value,
+    .deck .volume > .volume-row .volume-name {
+      display: none;
+    }
+
+    .compact-now {
+      gap: 10px;
+    }
+
+    .transport {
+      gap: 0;
+    }
+
+    .player .transport .round,
+    .compact .transport .round,
+    .compact .volume .round {
+      width: 44px;
+      height: 44px;
+    }
+
+    .progress.inline {
+      gap: 6px;
+    }
+
+    .player {
+      --_pad-x: 8px;
+    }
+
+    .tabs {
+      align-self: stretch;
+    }
+
+    .tabs [role='tab'] {
+      flex: 1 1 auto;
+      padding: 8px 4px;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .tabs .brand {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    /* Mini: Knöpfe und Lautstärke untereinander. */
+    .mini .compact-now .round.play {
+      display: none;
+    }
+
+    .mini-row {
+      flex-wrap: wrap;
+      gap: 0;
+      justify-content: center;
+    }
+
+    .mini .mini-row .round.step {
+      width: 44px;
+      height: 44px;
+    }
+
+    .mini .mini-row .round.play {
+      display: grid;
+      width: 48px;
+      height: 48px;
+    }
+
+    .mini .volume.compact-volume {
+      flex: 1 0 100%;
+    }
+
+    .mini .compact-cover {
+      --_size: 48px;
+    }
+
+    .mini[data-fit] .volume,
+    .mini[data-fit='tight'] .compact-cover,
+    .mini[data-fit='tight'] .thin-progress,
+    .mini[data-fit='tight'] .artist {
+      display: none;
+    }
+
+    .mini[data-fit='tight'] .compact-track h3 {
+      font-size: 13px;
+      line-height: 18px;
+      text-align: center;
+    }
+
+    .mini[data-fit='tight'] .mini-row .round {
+      width: 44px;
+      height: 44px;
+    }
+  }
+
+  /* Für fünf Knöpfe zu je 44 px reicht es nicht mehr: Zufall und Wiederholen entfallen ganz. */
+  @container zonata (max-width: 237.98px) {
+    .transport .mode {
+      display: none;
+    }
+
+    .transport {
+      gap: 4px;
+    }
+
+    .favorite-grid.quick.small.four {
+      grid-template-columns: repeat(3, minmax(0, 64px));
+      justify-content: space-evenly;
+    }
+
+    .favorite-grid.quick.small.four > :nth-child(n + 4) {
+      display: none;
+    }
+  }
+
+  @container zonata (max-width: 169.98px) {
+    .favorite-grid.quick.small.four {
+      grid-template-columns: repeat(2, minmax(0, 64px));
+    }
+
+    .favorite-grid.quick.small.four > :nth-child(n + 3) {
+      display: none;
+    }
+  }
+
+  /* Drei Spalten im Raster: Name, Cover, Titel und Play. Das Cover öffnet alles Weitere. */
+  @container zonata (max-width: 149.98px) {
+    .mini {
+      --_pad-x: 6px;
+      padding-top: 6px;
+      text-align: center;
+    }
+
+    .mini .compact-head {
+      flex-direction: column;
+      gap: 0;
+      align-items: stretch;
+    }
+
+    .mini .compact-title h2 {
+      width: 100%;
+      font-size: 13px;
+      line-height: 18px;
+    }
+
+    .mini .compact-now {
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mini .compact-track {
+      flex: none;
+      width: 100%;
+    }
+
+    .mini .compact-track h3 {
+      font-size: 13px;
+      line-height: 18px;
+    }
+
+    .mini .compact-body {
+      gap: 0;
+      padding-block: 4px;
+    }
+
+    .mini .pill,
+    .mini .icon-actions,
+    .mini .artist,
+    .mini .thin-progress,
+    .mini .round.step,
+    .mini .volume.compact-volume {
+      display: none;
+    }
+
+    .mini .mini-row .round.play {
+      width: 44px;
+      height: 44px;
+    }
+
+    /* Zwei Zeilen: Ohne Cover braucht es das Menü für alles Weitere. */
+    .mini[data-fit='tight'] .icon-actions {
+      display: grid;
+      justify-content: center;
+    }
+
+    .mini[data-fit='tight'] .compact-now {
+      display: none;
+    }
+
+    .mini[data-fit='tight'] .compact-body {
+      padding-block: 0;
+    }
   }
 
   /* Raumliste als Fenster */
@@ -1806,7 +2171,12 @@ export const styles = css`
       display: grid;
       flex-shrink: 0;
       grid-template-rows: auto auto;
-      grid-template-columns: clamp(150px, 38cqi, 260px) minmax(0, 1fr);
+      grid-template-columns:
+        max(
+          clamp(150px, 38cqi, 260px),
+          min(clamp(150px, 38cqi, 260px) + var(--_grow, 0px), 46cqi, 100cqi - 360px)
+        )
+        minmax(0, 1fr);
       gap: 10px clamp(16px, 4cqi, 40px);
       margin-block: auto;
     }
