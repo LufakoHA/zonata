@@ -139,12 +139,18 @@ export class ZonataCardEditor extends LitElement {
         .data=${data}
         .schema=${groupSchema(group, data, t, this.kind)}
         .computeLabel=${(field: FormField) => this._label(field.name, t)}
-        .computeHelper=${(field: FormField) =>
-          HELP.has(field.name) ? t(`ed_${field.name}_help` as TextKey) : undefined}
+        .computeHelper=${(field: FormField) => this._help(field.name, t)}
         @value-changed=${this._onForm}
       ></ha-form>
       ${group === 'favorites' ? this._favoritesList(config, t) : nothing}
       ${group === 'colors' ? html`<p class="hint">${t('ed_colors_hint')}</p>` : nothing}`;
+  }
+
+  /** Erklärender Satz unter einem Feld. „Gruppieren“ wirkt in Haupt- und Raum-Karte verschieden. */
+  private _help(name: string, t: Translate): string | undefined {
+    if (name === 'show_group')
+      return t(this.kind === 'rooms' ? 'ed_group_rooms_help' : 'ed_group_main_help');
+    return HELP.has(name) ? t(`ed_${name}_help` as TextKey) : undefined;
   }
 
   private _label(name: string, t: Translate): string {

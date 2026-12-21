@@ -37,6 +37,7 @@ export const en = {
   group_title: 'Group rooms',
   group_hint: 'All selected rooms play what is playing in “{room}”.',
   main_room: 'Main room',
+  group_press_hint: 'Long press or Shift+F10: group rooms with this room as the main room.',
   select_all: 'Select all',
   ungroup: 'Ungroup',
   ungrouped: 'Group dissolved',
@@ -135,6 +136,10 @@ export const en = {
     'Without the list, the card stays with the first playing room. A linked room card replaces it.',
   ed_show_favorites: 'Sonos favorites',
   ed_show_group: '“Group” button',
+  ed_group_main_help:
+    'If a linked room card offers grouping, the button is hidden here. Add show_group: true in YAML to keep it.',
+  ed_group_rooms_help:
+    'Default: on when the card is linked. A long press on a room groups with it as the main room.',
   ed_show_sound: '“Sound & EQ” button',
   ed_show_sleep_timer: '“Sleep timer” button',
   ed_show_favorite_images: 'Load favorite images',

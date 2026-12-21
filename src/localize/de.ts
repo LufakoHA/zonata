@@ -41,6 +41,8 @@ export const de: Record<TextKey, string> = {
   group_title: 'Räume gruppieren',
   group_hint: 'In allen gewählten Räumen läuft, was in „{room}“ spielt.',
   main_room: 'Hauptraum',
+  group_press_hint:
+    'Lange drücken oder Umschalt+F10: Räume gruppieren, mit diesem Raum als Hauptraum.',
   select_all: 'Alle auswählen',
   ungroup: 'Gruppierung aufheben',
   ungrouped: 'Gruppierung aufgehoben',
@@ -139,6 +141,10 @@ export const de: Record<TextKey, string> = {
     'Ohne Liste bleibt die Karte beim ersten spielenden Raum. Eine verbundene Raum-Karte ersetzt sie.',
   ed_show_favorites: 'Sonos Favoriten',
   ed_show_group: 'Knopf „Gruppieren“',
+  ed_group_main_help:
+    'Bietet eine verbundene Raum-Karte „Gruppieren“ an, entfällt der Knopf hier. Mit show_group: true im YAML bleibt er.',
+  ed_group_rooms_help:
+    'Standard: an, wenn die Karte verbunden ist. Langes Drücken auf einen Raum gruppiert mit ihm als Hauptraum.',
   ed_show_sound: 'Knopf „Klang & EQ“',
   ed_show_sleep_timer: 'Knopf „Einschlaftimer“',
   ed_show_favorite_images: 'Favoritenbilder laden',

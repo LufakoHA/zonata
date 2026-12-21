@@ -85,12 +85,12 @@ Stand: Auftrag 9, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
 ## Gruppieren
 
 - **Wozu:** Dieselbe Musik in mehreren Räumen hören.
-- **Aufruf:** Knopf „Gruppieren“ oben rechts. Er erscheint nur, wenn mindestens zwei Räume erreichbar sind.
+- **Aufruf:** Knopf „Gruppieren“ oben rechts. Er erscheint nur, wenn mindestens zwei Räume erreichbar sind. Mit verbundener Raum-Karte geht es dort (siehe [Begleitkarten](#begleitkarten)): Symbol am Ende der Leiste, langes Drücken auf einen Raum oder Knopf unter der Liste.
 - **Beispiele:**
   - „Wohnzimmer + Küche“ ist gewählt, Haken bei „Bad“: Das Bad spielt mit. Was dort lief, endet.
   - „Alle auswählen“: Alle erreichbaren Räume kommen dazu.
   - „Gruppierung aufheben“: Alle Räume außer dem Hauptraum verlassen die Gruppe. Andere Gruppen im Haus bleiben bestehen.
-- **Einstellungen:** Zur Wahl stehen die Räume aus `entities`. `show_group: false` blendet den Knopf aus. Siehe [Konfiguration](#konfiguration).
+- **Einstellungen:** Zur Wahl stehen die Räume aus `entities`. `show_group: false` blendet den Knopf aus. Bietet eine verbundene Raum-Karte „Gruppieren“ an, entfällt der Knopf in der Hauptkarte; `show_group: true` behält ihn. Siehe [Konfiguration](#konfiguration).
 - **Aufbau:** `src/data/grouping.ts`, `src/views/grouping.ts`, gemeinsames Fenster in `src/views/dialog.ts`. Dienste: `media_player.join` an den Hauptraum (Koordinator), `media_player.unjoin` an die Räume, die gehen.
 - **Rechte und Grenzen:** schreibend, ohne Rückfrage. Der Hauptraum lässt sich nicht abwählen. Gehört ein Raum zu einer anderen Gruppe, steht das dabei; ein Haken holt nur ihn herüber. Während eine Änderung läuft, nimmt das Fenster keine zweite an. Die Regler im Fenster ändern nur den jeweiligen Raum.
 - **Fehlerbilder:**
@@ -236,8 +236,12 @@ Stand: Auftrag 9, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
   - Zwei Hauptkarten mit verschiedenem `link` bleiben getrennt. Ohne `link` verhält sich jede Karte für sich.
   - Trägt eine Hauptkarte auf der Seite schon einen `link`, schlägt die Kartenauswahl ihn vor.
 - **Raum-Karte** (`style`):
-  - `chips` (Standard): flache Leiste zum Wischen mit Cover und Name. Spielende Räume tragen Balken, der gewählte einen Rahmen.
-  - `list`: Liste mit Cover, Name, Titel und Zustand, oben „x aktiv“. `show_group: true` und `show_pause_all: true` ergänzen die Knöpfe „Gruppieren“ und „Alle Räume pausieren“.
+  - `chips` (Standard): flache Leiste zum Wischen mit Cover und Name. Spielende Räume tragen Balken, der gewählte einen Rahmen. Am Ende steht das Symbol „Räume gruppieren“ (Hauptraum ist der gewählte Raum).
+  - `list`: Liste mit Cover, Name, Titel und Zustand, oben „x aktiv“. Darunter der Knopf „Gruppieren“, mit `show_pause_all: true` auch „Alle Räume pausieren“.
+- **Gruppieren in der Raum-Karte:** Verbunden ist es standardmäßig an, ohne `link` aus; `show_group` stellt es fest ein.
+  - Symbol am Ende der Leiste oder Knopf „Gruppieren“: Fenster „Räume gruppieren“, Hauptraum ist der gewählte Raum.
+  - Langes Drücken auf einen Raum in der Leiste (eine halbe Sekunde, Finger oder Maus), Rechtsklick, Kontextmenü-Taste oder Umschalt+F10: dasselbe Fenster mit diesem Raum als Hauptraum. Der gewählte Raum bleibt. Bildschirmleser nennen das als Beschreibung des Raums.
+  - Wer beim Drücken wischt, bricht ab. Räume, die nicht gruppieren können (kein Sonos, nicht erreichbar), reagieren nicht auf langes Drücken.
 - **Favoriten-Karte** (`style`): `grid` (Standard) als Raster, `row` als wischbare Reihe. Die Zahl der Kacheln richtet sich nach Breite und Höhe, ohne feste Zeilenzahl sind es höchstens zwei Reihen. Ein Tipp spielt den Favoriten im gewählten Raum, der laufende trägt ein Play-Zeichen.
 - **Beispiel:**
 
@@ -252,7 +256,7 @@ Stand: Auftrag 9, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
   ```
 
   Ein Tipp auf „Büro“ in der Leiste zeigt in der Hauptkarte das Büro, ein Tipp auf einen Favoriten spielt dort.
-- **Hauptkarte daneben:** Raumliste und Räume-Symbol entfallen, solange eine Raum-Karte verbunden ist, Reiter und Schnellzugriff neben einer Favoriten-Karte. „Gruppieren“ bleibt als eigenes Symbol. `show_rooms: true` und `show_favorites: true` zeigen trotzdem beides.
+- **Hauptkarte daneben:** Raumliste und Räume-Symbol entfallen, solange eine Raum-Karte verbunden ist, Reiter und Schnellzugriff neben einer Favoriten-Karte. „Gruppieren“ entfällt, wenn die Raum-Karte es anbietet, sonst bleibt es als eigenes Symbol. `show_rooms: true`, `show_favorites: true` und `show_group: true` zeigen trotzdem alles.
 - **Einstellungen:** im Editor oder als YAML.
 
   | Schlüssel | Karte | Standard | Bedeutung |
@@ -261,14 +265,15 @@ Stand: Auftrag 9, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
   | `style` | beide | `chips`, `grid` | Darstellung |
   | `entities` | Räume | wie Hauptkarte | Räume in Reihenfolge |
   | `names`, `show_model` | Räume | wie Hauptkarte | Anzeigenamen, Modell in der Liste |
-  | `show_group`, `show_pause_all` | Räume, `list` | `false` | Knöpfe unter der Liste |
+  | `show_group` | Räume | verbunden `true`, sonst `false` | Gruppieren: Symbol der Leiste, langes Drücken, Knopf unter der Liste |
+  | `show_pause_all` | Räume, `list` | `false` | Knopf „Alle Räume pausieren“ |
   | `title` | Räume `list`, Favoriten | „Räume & Gruppen“, keine | Überschrift |
   | `quick_access_favorites` | Favoriten | wie Hauptkarte | Auswahl und Reihenfolge |
   | `quick_access_count` | Favoriten | so viele, wie passen | feste höchste Zahl, 1 bis 24 |
   | `show_favorite_images` | Favoriten | wie Hauptkarte | `false` lädt keine Bilder |
   | `marquee`, `colors` | beide | wie Hauptkarte | Lauftext, eigene Farben |
 
-  Kleinste Größe im Abschnitte-Layout (Spalten × Zeilen): Leiste und Favoriten 3 × 1, Liste 6 × 2, je Knopf darunter eine Zeile mehr.
+  Kleinste Größe im Abschnitte-Layout (Spalten × Zeilen): Leiste und Favoriten 3 × 1, Liste 6 × 2, je Knopf darunter eine Zeile mehr (die Liste gruppiert verbunden standardmäßig, also 6 × 3).
 - **Aufbau:** `src/companions.ts` (beide Karten), `src/base-card.ts` (Gemeinsames mit der Hauptkarte), `src/controllers/link.ts` (Verbindung). Entscheidung in [ADR 0008](adr/0008-begleitkarten.md).
 - **Rechte und Grenzen:** Die Raumwahl ändert nichts in Home Assistant, sie steht im Speicher des Browsers. Verbunden sind Karten in derselben Dashboard-Ansicht.
 - **Fehlerbilder:**
@@ -339,7 +344,8 @@ quick_access_style: grid
 | `link` | – | Name der Verbindung mit [Begleitkarten](#begleitkarten), etwa `handy` |
 | `show_rooms` | `true`, mit verbundener Raum-Karte aus | `false` blendet Raumliste und Räume-Symbol aus, `true` zeigt sie auch neben einer Raum-Karte. `show_room_select` ist ein zweiter Name dafür |
 | `show_favorites` | `true`, mit verbundener Favoriten-Karte aus | `false` blendet den Reiter „Sonos Favoriten“ und den Schnellzugriff aus, `true` zeigt beides auch neben einer Favoriten-Karte |
-| `show_group`, `show_sound`, `show_sleep_timer` | `true` | `false` blendet den jeweiligen Knopf aus |
+| `show_group` | `true`, mit verbundener Raum-Karte, die gruppiert, aus | `false` blendet „Gruppieren“ aus, `true` zeigt es auch neben einer Raum-Karte |
+| `show_sound`, `show_sleep_timer` | `true` | `false` blendet den jeweiligen Knopf aus |
 | `sound_controls` | alle | Liste aus `bass`, `treble`, `loudness`, `night_mode`, `dialog_level` |
 | `show_model` | `true` | `false` blendet das Lautsprechermodell in Liste, Kopfzeile und Gruppenfenster aus |
 | `show_favorite_images` | `true` | `false` lädt keine Favoritenbilder (siehe [Favoriten](#favoriten)) |
@@ -416,6 +422,8 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 | X, Escape, Tipp daneben, nach unten wischen | volle Ansicht schließen |
 | „⋯“ in der Kopfzeile (schmale Karte) | Menü mit Räume, Klang & EQ, Timer, Gruppieren und voller Ansicht |
 | Chip oder Zeile in der Raum-Karte | Raum in allen verbundenen Karten wählen |
+| Gruppieren-Symbol am Ende der Raum-Leiste | „Räume gruppieren“ mit dem gewählten Raum als Hauptraum |
+| Langes Drücken, Rechtsklick, Kontextmenü-Taste oder Umschalt+F10 auf einem Chip | „Räume gruppieren“ mit diesem Raum als Hauptraum |
 | Kachel in der Favoriten-Karte | Favorit im gewählten Raum spielen |
 | Wischen in der Favoritenreihe (`quick_access_style: row`) | weitere Favoriten zeigen |
 | Mausrad, Wischen, Bild ab/auf in Liste oder Favoriten | in der Karte scrollen |

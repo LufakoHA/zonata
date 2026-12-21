@@ -26,9 +26,11 @@ export const TOGGLES = [
   'show_pause_all',
 ] as const;
 type Toggle = (typeof TOGGLES)[number];
-/** Ohne Angabe ist alles an, nur die Knöpfe unter der Raum-Karte nicht. */
-const onByDefault = (config: CardConfig, key: Toggle) =>
-  key !== 'show_pause_all' && !(key === 'show_group' && cardKind(config) === 'rooms');
+/** Ohne Angabe ist alles an, außer „Alle Räume pausieren“. Eine Raum-Karte gruppiert nur verbunden. */
+const onByDefault = (config: CardConfig, key: Toggle) => {
+  if (key === 'show_group' && cardKind(config) === 'rooms') return config.link !== undefined;
+  return key !== 'show_pause_all';
+};
 /** Höhe beim Umstellen von „automatisch“ auf Pixel. */
 const START_HEIGHT = 560;
 

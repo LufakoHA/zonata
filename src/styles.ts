@@ -2186,6 +2186,9 @@ export const styles = css`
     background: var(--_raised);
     border-color: var(--_border);
     border-radius: 999px;
+    /* Langes Drücken öffnet „Räume gruppieren“, nicht die Textauswahl oder das Menü von iOS. */
+    -webkit-touch-callout: none;
+    user-select: none;
   }
 
   .chip[aria-current='true'] {
@@ -2199,6 +2202,13 @@ export const styles = css`
 
   .chip:focus-visible {
     outline-offset: -4px;
+  }
+
+  .group-chip {
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
   }
 
   .chip-cover {

@@ -130,7 +130,7 @@ function apply(): void {
       type: `custom:zonata-${kind}-card`,
       link: 'vorschau',
       style: String(style),
-      ...(kind === 'rooms' && style === 'list' && { show_pause_all: true, show_group: true }),
+      ...(kind === 'rooms' && style === 'list' && { show_pause_all: true }),
       ...(lines && { grid_options: { rows: lines } }),
     };
     companion.setConfig(next);

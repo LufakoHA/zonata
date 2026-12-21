@@ -201,15 +201,10 @@ describe('Raum-Karte', () => {
   });
 
   it('zeigt Knöpfe unter der Liste nur auf Wunsch', async () => {
-    const plain = await rooms({ style: 'list', entities: ROOMS });
+    const plain = await rooms({ style: 'list', entities: ROOMS, link: undefined });
     expect(plain.find('.rooms-actions')).toBeNull();
     expect(text(plain.find('.pill'))).toBe('2 aktiv');
-    const full = await rooms({
-      style: 'list',
-      entities: ROOMS,
-      show_group: true,
-      show_pause_all: true,
-    });
+    const full = await rooms({ style: 'list', entities: ROOMS, show_pause_all: true });
     full.find('.rooms-actions .secondary:not(.group-button)')!.click();
     await settle();
     expect(full.callService.mock.calls[0]).toEqual([
@@ -278,8 +273,9 @@ describe('Hauptkarte neben Begleitkarten', () => {
     const bar = await rooms();
     const tiles = await favorites();
     expect(card.all(doubled)).toHaveLength(0);
-    // Gruppieren lag in der mittleren Ansicht hinter dem Räume-Symbol und bleibt erreichbar.
-    expect(card.all('.group-button').length).toBeGreaterThan(0);
+    // Gruppieren bietet jetzt die Raum-Karte an.
+    expect(card.all('.group-button')).toHaveLength(0);
+    expect(bar.find('.group-chip')).not.toBeNull();
     bar.card.remove();
     tiles.card.remove();
     await settle();
@@ -302,6 +298,84 @@ describe('Hauptkarte neben Begleitkarten', () => {
   });
 });
 
+describe('Gruppieren über die Raum-Karte', () => {
+  const subtitle = (view: Awaited<ReturnType<typeof rooms>>) =>
+    text(view.find('#dialog-title + p'));
+
+  it('öffnet das Fenster über das Symbol am Ende der Leiste', async () => {
+    await main();
+    const bar = await rooms();
+    bar.find('.group-chip')!.click();
+    await settle();
+    expect(text(bar.find('#dialog-title'))).toBe('Räume gruppieren');
+    expect(subtitle(bar)).toContain('Wohnzimmer');
+  });
+
+  it('nimmt nach langem Drücken diesen Raum als Hauptraum und wählt ihn nicht', async () => {
+    const card = await main();
+    const bar = await rooms();
+    const chip = bar.all('.chip[aria-current]').find((button) => text(button)?.includes('Büro'))!;
+    expect(chip.getAttribute('aria-describedby')).toBe('chip-group-hint');
+    expect(text(bar.find('#chip-group-hint'))).toContain('Umschalt+F10');
+    chip.dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientX: 5, clientY: 5 }));
+    await vi.advanceTimersByTimeAsync(400);
+    expect(bar.find('#dialog-title')).toBeNull();
+    await vi.advanceTimersByTimeAsync(200);
+    await settle();
+    expect(subtitle(bar)).toContain('Büro');
+    chip.dispatchEvent(new PointerEvent('pointerup'));
+    chip.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true }));
+    await settle();
+    expect(card.room()).toBe('Wohnzimmer + Küche');
+  });
+
+  it('bricht langes Drücken beim Wischen ab', async () => {
+    await main();
+    const bar = await rooms();
+    const chip = bar.all('.chip[aria-current]')[1]!;
+    chip.dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientX: 5, clientY: 5 }));
+    chip.dispatchEvent(new PointerEvent('pointermove', { clientX: 40, clientY: 5 }));
+    await vi.advanceTimersByTimeAsync(800);
+    await settle();
+    expect(bar.find('#dialog-title')).toBeNull();
+  });
+
+  it.each([
+    ['Kontextmenü-Taste', { key: 'ContextMenu' }],
+    ['Umschalt+F10', { key: 'F10', shiftKey: true }],
+  ])('öffnet das Fenster mit der Tastatur (%s)', async (_name, init) => {
+    const card = await main();
+    const bar = await rooms();
+    const chip = bar.all('.chip[aria-current]').find((button) => text(button)?.includes('Büro'))!;
+    chip.dispatchEvent(new KeyboardEvent('keydown', { ...init, bubbles: true }));
+    await settle();
+    expect(subtitle(bar)).toContain('Büro');
+    // Ein Klick per Tastatur wählt danach wie gewohnt.
+    bar.card.shadowRoot!.querySelector('dialog')!.close();
+    chip.dispatchEvent(new MouseEvent('click', { detail: 0, bubbles: true }));
+    await settle();
+    expect(card.room()).toBe('Büro');
+  });
+
+  it('bietet Gruppieren nur verbunden oder auf Wunsch an', async () => {
+    expect((await rooms({ link: undefined })).find('.group-chip')).toBeNull();
+    expect((await rooms({ link: undefined, show_group: true })).find('.group-chip')).not.toBeNull();
+    expect((await rooms({ show_group: false })).find('.group-chip')).toBeNull();
+    expect((await rooms({ style: 'list' })).find('.group-button')).not.toBeNull();
+  });
+
+  it('lässt der Hauptkarte das Symbol, wenn die Raum-Karte nicht gruppiert oder show_group: true', async () => {
+    const card = await main();
+    await rooms({ show_group: false });
+    expect(card.find('.group-button')).not.toBeNull();
+    document.body.replaceChildren();
+    resetLinks();
+    const kept = await main({ show_group: true });
+    await rooms();
+    expect(kept.find('.group-button')).not.toBeNull();
+  });
+});
+
 describe('Editor der Begleitkarten', () => {
   it('schlägt die Verbindung einer Hauptkarte auf der Seite vor', async () => {
     expect(ZonataRoomsCard.getStubConfig()).toEqual({});
@@ -319,12 +393,13 @@ describe('Editor der Begleitkarten', () => {
       applyForm(config, { ...toForm(config), ...value });
     expect(toForm(base)).toMatchObject({
       style: 'chips',
-      show_group: false,
+      show_group: true,
       show_pause_all: false,
     });
-    const list = change(base, { style: 'list', show_group: true })!;
-    expect(list).toEqual({ ...base, style: 'list', show_group: true });
-    expect(change(list, { style: 'chips', show_group: false })).toEqual(base);
+    expect(toForm({ type: base.type })).toMatchObject({ show_group: false });
+    const list = change(base, { style: 'list', show_group: false })!;
+    expect(list).toEqual({ ...base, style: 'list', show_group: false });
+    expect(change(list, { style: 'chips', show_group: true })).toEqual(base);
     expect(change(base, { link: ' ' })).toEqual({ type: base.type });
   });
 });

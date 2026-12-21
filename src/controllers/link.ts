@@ -8,6 +8,8 @@ export interface LinkMember extends ReactiveControllerHost {
   readonly config: CardConfig | undefined;
   /** Räume, die die Karte von sich aus zeigt. */
   ownPlayers(): string[];
+  /** Die Karte bietet „Gruppieren“ an. */
+  offersGrouping?(): boolean;
 }
 
 interface Link {
@@ -101,6 +103,11 @@ export class LinkController implements ReactiveController {
   /** Eine andere Karte dieser Art ist verbunden. */
   has(kind: CardKind): boolean {
     return this._others.some((member) => member.kind === kind);
+  }
+
+  /** Eine verbundene Raum-Karte bietet „Gruppieren“ an. */
+  get groupingOffered(): boolean {
+    return this._others.some((member) => member.kind === 'rooms' && member.offersGrouping?.());
   }
 
   /** Einstellungen der verbundenen Hauptkarte. */

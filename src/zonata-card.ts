@@ -869,6 +869,12 @@ export class ZonataCard extends BaseCard {
     return this._config?.show_rooms ?? !this._link.has('rooms');
   }
 
+  /** Bietet eine verbundene Raum-Karte „Gruppieren“ an, entfällt es hier, außer bei `show_group: true`. */
+  protected override _canGroup(candidates: GroupCandidate[]): boolean {
+    if (this._config?.show_group === undefined && this._link.groupingOffered) return false;
+    return super._canGroup(candidates);
+  }
+
   private get _showFavorites(): boolean {
     return this._config?.show_favorites ?? !this._link.has('favorites');
   }

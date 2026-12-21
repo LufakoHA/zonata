@@ -5,9 +5,10 @@ import { groupCandidates } from './data/grouping';
 import { buildGroups, countPlaying, isSonos, selectGroup, type RoomGroup } from './data/rooms';
 import { translator, type Translate } from './localize';
 import type { CardConfig, CardKind, HomeAssistant } from './types';
-import { chipsView } from './views/chips';
+import { chipsView, type ChipGrouping } from './views/chips';
 import { favoritesContent, fitTiles } from './views/favorites';
 import { groupIcon } from './views/icons';
+import { LongPress } from './views/long-press';
 import { updateMarquees } from './views/marquee';
 import { roomListView } from './views/room-list';
 import { scrollListener, updateFades } from './views/scroll-fade';
@@ -128,6 +129,9 @@ const hintView = (hint: string | undefined) =>
 export class ZonataRoomsCard extends CompanionCard {
   readonly kind = 'rooms';
   private _shown?: string | undefined;
+  /** Hauptraum im Fenster „Räume gruppieren“, sonst der gewählte Raum. */
+  private _groupRoom?: string | undefined;
+  private _press?: LongPress<RoomGroup>;
 
   static getConfigElement(): HTMLElement {
     return document.createElement('zonata-rooms-card-editor');
@@ -144,7 +148,8 @@ export class ZonataRoomsCard extends CompanionCard {
   /** Eine Zeile im Raster hat 56 px, genau so hoch ist die Leiste. */
   getGridOptions(): GridOptions {
     if (this._isList) {
-      const { show_group: group, show_pause_all: pause } = this._config ?? {};
+      const group = this.offersGrouping();
+      const pause = this._config?.show_pause_all;
       return { columns: 12, min_columns: 6, min_rows: 2 + (group ? 1 : 0) + (pause ? 1 : 0) };
     }
     return { columns: 12, rows: 1, min_columns: 3, min_rows: 1 };
@@ -155,15 +160,40 @@ export class ZonataRoomsCard extends CompanionCard {
     return this.ownPlayers();
   }
 
+  /** Ohne Angabe bietet eine verbundene Raum-Karte „Gruppieren“ an, statt der Hauptkarte. */
+  offersGrouping(): boolean {
+    return this._config?.show_group ?? this._config?.link !== undefined;
+  }
+
   protected override _content({ hass, t, groups, selected }: Rooms): TemplateResult {
     const cover = this._cover;
     const onSelect = (group: RoomGroup) => this._setRoom(group.coordinator.entityId);
     const hint = this._hint(t);
-    if (!this._isList) return chipsView({ hass, groups, selected, t, cover, onSelect, hint });
-    const candidates =
-      selected && groupCandidates(hass, this._playerIds(), selected, this._roomOptions);
+    const candidatesOf = (group: RoomGroup) =>
+      groupCandidates(hass, this._playerIds(), group, this._roomOptions);
+    const main = groups.find((group) => group.coordinator.entityId === this._groupRoom) ?? selected;
+    const candidates = main && candidatesOf(main);
+    const offered = this.offersGrouping();
+    const canGroup = offered && !!candidates && this._canGroup(candidates);
+    const openGroup = (group?: RoomGroup) => {
+      this._groupRoom = group?.coordinator.entityId;
+      this._dialog = 'group';
+    };
+    const dialog = this._dialogShell(
+      this._dialog === 'group' && candidates ? this._groupDialog(candidates, t) : nothing,
+    );
+    if (!this._isList) {
+      const grouping: ChipGrouping | undefined = canGroup
+        ? {
+            open: () => openGroup(),
+            can: (group) => this._canGroup(candidatesOf(group)),
+            press: (this._press ??= new LongPress((group) => openGroup(group))),
+          }
+        : undefined;
+      return html`${chipsView({ hass, groups, selected, t, cover, onSelect, hint, grouping })}
+      ${dialog}`;
+    }
     const pausable = this._pausable(hass, groups);
-    const canGroup = this._config?.show_group && candidates && this._canGroup(candidates);
     const pauseAll = this._config?.show_pause_all;
     return html`<header class="companion-head">
         <h2>${this._config?.title ?? t('title')}</h2>
@@ -178,7 +208,7 @@ export class ZonataRoomsCard extends CompanionCard {
                   ? html`<button
                       type="button"
                       class="secondary group-button"
-                      @click=${() => (this._dialog = 'group')}
+                      @click=${() => openGroup()}
                     >
                       ${groupIcon}${t('group')}
                     </button>`
@@ -188,9 +218,7 @@ export class ZonataRoomsCard extends CompanionCard {
             </div>`
           : nothing
       }
-      ${this._dialogShell(
-        this._dialog === 'group' && candidates ? this._groupDialog(candidates, t) : nothing,
-      )}`;
+      ${dialog}`;
   }
 
   /** Der gewählte Chip rückt ins Bild, wenn der Raum wechselt. */

@@ -83,7 +83,7 @@ export async function checkCompanionLink(open, browser, origin, report) {
       const label = `${query}: `;
       const name = async () => (await card.locator('h2 .marquee').first().textContent()).trim();
       const doubled = await card
-        .locator('.sidebar, .rooms-button, .tabs, .favorite, [role=tab]')
+        .locator('.sidebar, .rooms-button, .tabs, .favorite, [role=tab], .group-button')
         .count();
       report(`${label}${doubled} doppelte Bedienelemente`, doubled === 0);
       await page
@@ -96,10 +96,31 @@ export async function checkCompanionLink(open, browser, origin, report) {
       report(`${label}Favorit zielt auf „${target}“`, target.includes('Büro'));
       await tile.click();
       await page.locator('zonata-favorites-card .favorite.playing').waitFor();
+      if (style === 'chips' && layout === 'medium') await longPress(page, label, report);
       await page.reload();
       await card.locator('.player, .compact').first().waitFor();
       report(`${label}nach dem Neuladen ${await name()} statt Büro`, (await name()) === 'Büro');
       await page.close();
     }
   }
+}
+
+/** Langes Drücken mit der Maus öffnet „Räume gruppieren“ mit diesem Raum als Hauptraum. */
+async function longPress(page, label, report) {
+  const chip = page.locator('zonata-rooms-card .chip').filter({ hasText: 'Bad' });
+  await chip.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  const subtitle = page.locator('zonata-rooms-card dialog[open] #dialog-title + p');
+  await subtitle.waitFor();
+  const text = await subtitle.textContent();
+  report(`${label}langes Drücken: „${text}“ statt Bad als Hauptraum`, text.includes('Bad'));
+  const current = await page.locator('zonata-rooms-card .chip[aria-current=true]').textContent();
+  report(`${label}langes Drücken wählt den Raum`, !current.includes('Bad'));
+  await page.keyboard.press('Escape');
+  await page
+    .locator('zonata-rooms-card dialog[open]')
+    .waitFor({ state: 'detached' })
+    .catch(() => {});
 }
