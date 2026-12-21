@@ -142,9 +142,12 @@ export const en = {
   ed_show_favorites: 'Sonos favorites',
   ed_show_group: '“Group” button',
   ed_group_main_help:
-    'If a linked room card offers grouping, the button is hidden here. Add show_group: true in YAML to keep it.',
+    'If a linked room card offers grouping, the button is hidden here, unless you turn on the switch below.',
   ed_group_rooms_help:
     'Default: on when the card is linked. A long press on a room groups with it as the main room.',
+  ed_keep_group: 'Keep the group button, even with a linked room card',
+  ed_keep_group_help:
+    'Default: off. A linked room card then takes over grouping and the button is hidden here.',
   ed_show_sound: '“Sound & EQ” button',
   ed_show_sleep_timer: '“Sleep timer” button',
   ed_show_favorite_images: 'Load favorite images',

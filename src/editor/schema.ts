@@ -97,6 +97,8 @@ export function groupSchema(
         toggle('show_rooms'),
         toggle('show_favorites'),
         toggle('show_group'),
+        // Nur sinnvoll, solange der Knopf an ist: behält ihn neben einer verbundenen Raum-Karte.
+        ...(data['show_group'] ? [toggle('keep_group')] : []),
         toggle('show_sound'),
         toggle('show_sleep_timer'),
       ];

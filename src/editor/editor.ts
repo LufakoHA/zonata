@@ -34,6 +34,7 @@ const THEME_COLORS: Record<ColorName, string> = {
 };
 /** Felder mit einem erklärenden Satz darunter. */
 const HELP: ReadonlySet<string> = new Set([
+  'keep_group',
   'link',
   'title',
   'show_rooms',

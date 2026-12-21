@@ -177,7 +177,7 @@ Give the cards the same `link` name. They then share the selected room, and a fa
 ```
 
 - The selection is stored in the browser: your phone and your tablet each keep their own room, also after reloading.
-- While a linked room card is on the view, the main card hides its room list and its “Group” button; next to a favorites card it hides the favorites tab and quick access. `show_rooms`, `show_favorites` and `show_group` set to `true` keep them.
+- While a linked room card is on the view, the main card hides its room list and its “Group” button; next to a favorites card it hides the favorites tab and quick access. `show_rooms`, `show_favorites` and `show_group` set to `true` keep them (for `show_group` also the editor switch “Keep the group button, even with a linked room card”).
 - When adding a companion card, the card picker suggests the `link` of a main card on the same view.
 
 ### Room card

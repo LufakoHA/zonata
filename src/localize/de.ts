@@ -147,9 +147,12 @@ export const de: Record<TextKey, string> = {
   ed_show_favorites: 'Sonos Favoriten',
   ed_show_group: 'Knopf „Gruppieren“',
   ed_group_main_help:
-    'Bietet eine verbundene Raum-Karte „Gruppieren“ an, entfällt der Knopf hier. Mit show_group: true im YAML bleibt er.',
+    'Bietet eine verbundene Raum-Karte „Gruppieren“ an, entfällt der Knopf hier, außer mit dem Schalter darunter.',
   ed_group_rooms_help:
     'Standard: an, wenn die Karte verbunden ist. Langes Drücken auf einen Raum gruppiert mit ihm als Hauptraum.',
+  ed_keep_group: 'Gruppieren-Symbol behalten, auch mit verbundener Raum-Karte',
+  ed_keep_group_help:
+    'Standard: aus. Dann übernimmt eine verbundene Raum-Karte das Gruppieren, und der Knopf entfällt hier.',
   ed_show_sound: 'Knopf „Klang & EQ“',
   ed_show_sleep_timer: 'Knopf „Einschlaftimer“',
   ed_show_favorite_images: 'Favoritenbilder laden',

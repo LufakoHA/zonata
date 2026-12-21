@@ -92,7 +92,7 @@ Stand: Auftrag 9, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
   - „Wohnzimmer + Küche“ ist gewählt, Haken bei „Bad“: Das Bad spielt mit. Was dort lief, endet.
   - „Alle auswählen“: Alle erreichbaren Räume kommen dazu.
   - „Gruppierung aufheben“: Alle Räume außer dem Hauptraum verlassen die Gruppe. Andere Gruppen im Haus bleiben bestehen.
-- **Einstellungen:** Zur Wahl stehen die Räume aus `entities`. `show_group: false` blendet den Knopf aus. Bietet eine verbundene Raum-Karte „Gruppieren“ an, entfällt der Knopf in der Hauptkarte; `show_group: true` behält ihn. Siehe [Konfiguration](#konfiguration).
+- **Einstellungen:** Zur Wahl stehen die Räume aus `entities`. `show_group: false` blendet den Knopf aus. Bietet eine verbundene Raum-Karte „Gruppieren“ an, entfällt der Knopf in der Hauptkarte; `show_group: true` behält ihn, im Editor der Schalter „Gruppieren-Symbol behalten, auch mit verbundener Raum-Karte“ (englisch „Keep the group button, even with a linked room card“) in der Gruppe „Bereiche ein- und ausblenden“ („Show or hide areas“); er erscheint nur, solange „Knopf „Gruppieren““ an ist. Siehe [Konfiguration](#konfiguration).
 - **Aufbau:** `src/data/grouping.ts`, `src/views/grouping.ts`, gemeinsames Fenster in `src/views/dialog.ts`. Dienste: `media_player.join` an den Hauptraum (Koordinator), `media_player.unjoin` an die Räume, die gehen.
 - **Rechte und Grenzen:** schreibend, ohne Rückfrage. Der Hauptraum lässt sich nicht abwählen. Gehört ein Raum zu einer anderen Gruppe, steht das dabei; ein Haken holt nur ihn herüber. Während eine Änderung läuft, nimmt das Fenster keine zweite an. Die Regler im Fenster ändern nur den jeweiligen Raum.
 - **Fehlerbilder:**

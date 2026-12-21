@@ -67,6 +67,8 @@ export function toForm(
     quick_access_count: config.quick_access_count,
   };
   for (const key of TOGGLES) data[key] = config[key] ?? onByDefault(config, key);
+  // Hauptkarte: show_group: true behält den Knopf auch neben einer verbundenen Raum-Karte.
+  data['keep_group'] = config.show_group === true;
   for (const name of COLORS) {
     const color = config.colors?.[name];
     data[customColorField(name)] = color !== undefined;
@@ -160,6 +162,10 @@ export function applyForm(
           break;
         case 'quick_access_count':
           set('quick_access_count', (entry as number | null) ?? undefined);
+          break;
+        case 'keep_group':
+          if (cardKind(config) === 'main' && next.show_group !== false)
+            set('show_group', entry ? true : undefined);
           break;
       }
     }

@@ -7,6 +7,8 @@ import { parseConfig } from '../src/config';
 import { LINK_GRACE_MS, resetLinks } from '../src/controllers/link';
 import { ZonataCardEditor } from '../src/editor/editor';
 import { applyForm, toForm } from '../src/editor/model';
+import { groupSchema } from '../src/editor/schema';
+import { translator } from '../src/localize';
 import { styles } from '../src/styles';
 import type { CardConfig, HomeAssistant } from '../src/types';
 import '../src/zonata-card';
@@ -525,5 +527,24 @@ describe('Editor der Begleitkarten', () => {
     expect(list).toEqual({ ...base, style: 'list', show_group: false });
     expect(change(list, { style: 'chips', show_group: true })).toEqual(base);
     expect(change(base, { link: ' ' })).toEqual({ type: base.type });
+  });
+
+  it('behält das Gruppieren-Symbol der Hauptkarte über einen eigenen Schalter', () => {
+    const base: CardConfig = { type: 'custom:zonata-card', link: 'handy' };
+    const change = (config: CardConfig, value: Record<string, unknown>) =>
+      applyForm(config, { ...toForm(config), ...value });
+    expect(toForm(base)).toMatchObject({ show_group: true, keep_group: false });
+    const kept = change(base, { keep_group: true })!;
+    expect(kept).toEqual({ ...base, show_group: true });
+    expect(toForm(kept)).toMatchObject({ show_group: true, keep_group: true });
+    expect(change(kept, { keep_group: false })).toEqual(base);
+    expect(change(kept, { show_group: false })).toEqual({ ...base, show_group: false });
+    const fields = (data: Record<string, unknown>) =>
+      groupSchema('areas', data, translator(undefined), 'main').map((field) => field.name);
+    expect(fields(toForm(base))).toContain('keep_group');
+    expect(fields(toForm({ ...base, show_group: false }))).not.toContain('keep_group');
+    expect(translator(undefined)('ed_keep_group')).toBe(
+      'Keep the group button, even with a linked room card',
+    );
   });
 });

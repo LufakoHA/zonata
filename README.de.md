@@ -177,7 +177,7 @@ Die Karten bekommen denselben Namen unter `link`. Dann teilen sie den gewählten
 ```
 
 - Die Auswahl steht im Browser: Handy und Tablet behalten jeweils ihren eigenen Raum, auch nach dem Neuladen.
-- Solange eine verbundene Raum-Karte in der Ansicht ist, blendet die Hauptkarte Raumliste und „Gruppieren“ aus, neben einer Favoriten-Karte Reiter und Schnellzugriff. `show_rooms`, `show_favorites` und `show_group` auf `true` behalten sie.
+- Solange eine verbundene Raum-Karte in der Ansicht ist, blendet die Hauptkarte Raumliste und „Gruppieren“ aus, neben einer Favoriten-Karte Reiter und Schnellzugriff. `show_rooms`, `show_favorites` und `show_group` auf `true` behalten sie (für `show_group` auch der Editor-Schalter „Gruppieren-Symbol behalten, auch mit verbundener Raum-Karte“).
 - Beim Hinzufügen schlägt die Kartenauswahl den `link` einer Hauptkarte in derselben Ansicht vor.
 
 ### Raum-Karte
