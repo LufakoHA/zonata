@@ -1,3 +1,8 @@
+/** Version und Git-Hash des Bundles, gesetzt in vite.config.ts. */
+declare global {
+  const __ZONATA_VERSION__: string;
+}
+
 /** Nur die Teile der HA-Typen, die diese Karte benutzt. */
 
 export interface HassEntity {

@@ -18,6 +18,7 @@ Stand: Auftrag 9, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
 - **Begleitkarten:** Raumwahl und Favoriten als eigene kleine Karten, verbunden mit der Hauptkarte.
 - **Lauftext:** zu lange Namen und Titel laufen langsam durch, statt abgeschnitten zu werden.
 - **Grafischer Editor:** alle Einstellungen in Home Assistant anklicken, ohne YAML.
+- **Version und Aktualisierung:** welche Fassung geladen ist, steht in der Browser-Konsole.
 - **Vorschau:** die Karte ohne Home Assistant ansehen (für die Entwicklung).
 - **Test-Instanz:** die Karte mit einem Befehl in die eigene Test-Instanz ausrollen (für die Entwicklung).
 
@@ -380,6 +381,14 @@ Die Farben kommen aus dem HA-Theme, `colors` geht vor. Eigene Werte setzt man im
 | `zonata-scroll-fade` | `48px` | Breite der Randausblendung beim Scrollen |
 
 Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
+
+## Version und Aktualisierung
+
+- **Wozu:** Erkennen, welche Fassung der Karte der Browser geladen hat.
+- **Aufruf:** Entwicklerwerkzeuge des Browsers (F12), Reiter „Konsole“: Beim Laden steht dort einmal `Zonata 1.0.0 abc1234` (Version und kurzer Git-Hash des Stands, aus dem die Datei gebaut wurde). Die ersten Zeilen von `zonata-card.js` nennen Version und Lizenzen.
+- **Beispiel:** Nach einem Update steht noch die alte Version da: Der Browser hat die Datei zwischengespeichert. Strg+F5, in der HA-App „Frontend-Cache zurücksetzen“. Bei manueller Installation die Ressource auf `?v=` + nächste Zahl ändern.
+- **Aufbau:** `vite.config.ts` setzt Version (aus `package.json`) und Git-Hash beim Bauen ein. Änderungen stehen in `CHANGELOG.md`, Lizenzen der gebündelten Pakete in `THIRD-PARTY-NOTICES.md`.
+- **Rechte und Grenzen:** nur lesend, eine Zeile in der Konsole, keine Zustände oder Einstellungen.
 
 ## Vorschau
 

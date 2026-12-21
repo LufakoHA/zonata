@@ -913,6 +913,9 @@ declare global {
   }
 }
 
+// Eine Zeile in der Konsole zeigt, welche Fassung der Browser geladen hat.
+console.info(`Zonata ${__ZONATA_VERSION__}`);
+
 for (const [type, card, suffix, description] of CARDS) {
   if (customElements.get(type)) continue;
   customElements.define(type, card);
