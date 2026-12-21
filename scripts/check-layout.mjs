@@ -342,7 +342,9 @@ async function oneLineHead(query, card) {
 /** Kacheln des Schnellzugriffs: Spalten und Reihen nach ihrer Lage. */
 async function tiles(locator) {
   const boxes = await locator.evaluateAll((elements) =>
-    elements.map((element) => element.getBoundingClientRect().toJSON()),
+    elements
+      .map((element) => element.getBoundingClientRect().toJSON())
+      .filter((box) => box.width > 0),
   );
   return {
     count: boxes.length,
@@ -381,13 +383,13 @@ async function quickStyles(browser, origin) {
       expectTrue(`${query}: Reihe wischt nicht`, row.overflow > 0 && row.end);
     } else if (layout === 'full') {
       expectTrue(
-        `${query}: ${found.columns} × ${found.rows} statt 3 × 2 Kacheln`,
-        found.columns === 3 && found.rows === 2,
+        `${query}: ${found.columns} × ${found.rows} statt 3 × 1 Kacheln`,
+        found.columns === 3 && found.rows === 1,
       );
     } else {
       expectTrue(
-        `${query}: ${found.count} Kacheln in ${found.rows} Reihen statt 4 in 1`,
-        found.count === 4 && found.rows === 1,
+        `${query}: ${found.count} Kacheln in ${found.rows} Reihen statt 5 in 1`,
+        found.count === 5 && found.rows === 1,
       );
     }
     if (found.count) expectTrue(`${query}: Kacheln kleiner als 44 px`, found.small);

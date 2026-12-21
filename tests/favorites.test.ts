@@ -100,11 +100,11 @@ describe('Favoriten laden', () => {
 });
 
 describe('Reiter und Schnellzugriff', () => {
-  it('zeigt höchstens sechs Kacheln im Schnellzugriff und alle im Reiter', async () => {
+  it('zeigt die Favoriten im Schnellzugriff und alle im Reiter', async () => {
     const { hass } = hassWith();
     const view = await mountCard(hass, { entities: [LIVING, BATH], show_quick_access: true });
     await settle(view.card);
-    expect(view.all('.quick-favorites .favorite')).toHaveLength(6);
+    expect(view.all('.quick-favorites .favorite')).toHaveLength(8);
     expect(view.text('#tab-player')).toBe('Wiedergabe');
 
     await view.click('.quick-favorites .link');

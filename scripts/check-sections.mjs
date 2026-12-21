@@ -66,6 +66,19 @@ function inspect() {
       if (x > 1.5 && y > 1.5) found.push(`${name(a)} überlappt ${name(b)}`);
     }
   });
+  // Schnellzugriff: eine Reihe mit gleichen Abständen, die Breite ist genutzt.
+  const quick = [...root.querySelectorAll('.one-row .favorite')]
+    .filter(shown)
+    .map((element) => element.getBoundingClientRect());
+  if (quick.length) {
+    const list = root.querySelector('.one-row').getBoundingClientRect();
+    if (new Set(quick.map(({ top }) => Math.round(top))).size > 1) found.push('zwei Reihen');
+    quick.slice(1).forEach((box, index) => {
+      if (box.left - quick[index].right > 15) found.push('Lücke zwischen den Kacheln');
+    });
+    if (root.querySelector('.one-row > [hidden]') && list.right - quick.at(-1).right > 15)
+      found.push('rechts Platz für weitere Kacheln');
+  }
   const has = (selector) => [...root.querySelectorAll(selector)].some(shown);
   const mode = has('.layout') ? 'voll' : has('.compact.medium') ? 'mittel' : 'mini';
   if (!has('.round.play')) found.push('Play fehlt');

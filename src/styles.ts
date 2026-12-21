@@ -1187,8 +1187,10 @@ export const styles = css`
     list-style: none;
   }
 
+  /* Kacheln teilen sich die Breite: mindestens --_tile, die Abstände bleiben gleich. */
   .favorite-grid.quick {
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    --_tile: 130px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--_tile)), 1fr));
     margin: 0;
   }
 
@@ -1460,8 +1462,7 @@ export const styles = css`
   /* Kleine Kacheln nur mit Bild: schmale volle Ansicht und mittlere Ansicht. */
 
   .favorite-grid.quick.small {
-    grid-template-columns: repeat(3, minmax(0, 120px));
-    justify-content: center;
+    --_tile: 96px;
     gap: 10px;
   }
 
@@ -1532,10 +1533,6 @@ export const styles = css`
   .favorite-grid.swipe > li {
     flex: 0 0 150px;
     scroll-snap-align: start;
-  }
-
-  .favorite-grid.swipe.small {
-    justify-content: flex-start;
   }
 
   .favorite-grid.swipe.small > li {
@@ -1741,9 +1738,8 @@ export const styles = css`
     margin: 0;
   }
 
-  .favorite-grid.quick.small.four {
-    grid-template-columns: repeat(4, minmax(0, 64px));
-    justify-content: space-between;
+  .medium-favorites .favorite-grid.quick {
+    --_tile: 56px;
     gap: 8px;
   }
 
@@ -2028,25 +2024,6 @@ export const styles = css`
 
     .transport {
       gap: 4px;
-    }
-
-    .favorite-grid.quick.small.four {
-      grid-template-columns: repeat(3, minmax(0, 64px));
-      justify-content: space-evenly;
-    }
-
-    .favorite-grid.quick.small.four > :nth-child(n + 4) {
-      display: none;
-    }
-  }
-
-  @container zonata (max-width: 169.98px) {
-    .favorite-grid.quick.small.four {
-      grid-template-columns: repeat(2, minmax(0, 64px));
-    }
-
-    .favorite-grid.quick.small.four > :nth-child(n + 3) {
-      display: none;
     }
   }
 

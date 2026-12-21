@@ -1,3 +1,4 @@
+import { fitTiles } from './favorites';
 import { isCut } from './marquee';
 
 /** Schmaler als so passt auch die engste Form der Ansicht nicht. */
@@ -22,6 +23,7 @@ export function fitHeight(layout: HTMLElement): boolean {
   const scroll = view.scrollTop;
   layout.removeAttribute('data-tight');
   layout.style.removeProperty('--_grow');
+  fitTiles(layout);
   const overflow = () =>
     Math.max(...[now, deck].map((element) => element.getBoundingClientRect().bottom)) +
     view.scrollTop -
@@ -52,6 +54,7 @@ export function fitCompact(compact: HTMLElement): boolean {
   compact.removeAttribute('data-fit');
   compact.removeAttribute('data-room');
   compact.style.removeProperty('--_cover');
+  fitTiles(compact);
   fitHead(compact);
   const overflow = () => body.scrollHeight - body.clientHeight;
   for (const step of ['bare', 'tight']) {

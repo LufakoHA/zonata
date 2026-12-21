@@ -135,7 +135,7 @@ export const en = {
   ed_style_row: 'One row to swipe',
   ed_style_off: 'Off',
   ed_quick_access_count: 'Number of tiles',
-  ed_quick_access_count_help: 'Default: 4 in the medium view, 6 in the full view.',
+  ed_quick_access_count_help: 'Empty: as many as fit the width.',
   ed_favorites_pick: 'Favorites in quick access',
   ed_favorites_hint: 'Without a selection, the first ones in Sonos order appear.',
   ed_favorites_unreachable:

@@ -138,7 +138,7 @@ export const de: Record<TextKey, string> = {
   ed_style_row: 'Eine Reihe zum Wischen',
   ed_style_off: 'Aus',
   ed_quick_access_count: 'Anzahl der Kacheln',
-  ed_quick_access_count_help: 'Standard: 4 in der mittleren, 6 in der vollen Ansicht.',
+  ed_quick_access_count_help: 'Leer: so viele, wie in die Breite passen.',
   ed_favorites_pick: 'Favoriten im Schnellzugriff',
   ed_favorites_hint: 'Ohne Auswahl erscheinen die ersten in Sonos-Reihenfolge.',
   ed_favorites_unreachable:

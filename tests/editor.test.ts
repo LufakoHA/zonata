@@ -351,7 +351,8 @@ describe('Favoriten auswählen', () => {
     ]);
     expect(await tiles({ layout: 'medium', quick_access_favorites: chosen })).toHaveLength(2);
     expect(await tiles({ layout: 'medium', quick_access_count: 2 })).toEqual(all.slice(0, 2));
-    expect(await tiles({ layout: 'medium' })).toHaveLength(4);
+    // Ohne Anzahl stehen alle bereit, wie viele zu sehen sind, entscheidet die Breite.
+    expect(await tiles({ layout: 'medium' })).toHaveLength(8);
   });
 });
 

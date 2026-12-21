@@ -101,7 +101,7 @@ Stand: Auftrag 8, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
 - **Wozu:** Sonos-Favoriten (Playlists, Sender, Alben) mit einem Tipp im gewählten Raum oder in der gewählten Gruppe starten.
 - **Aufruf:**
   - Reiter „Sonos Favoriten“ über der Wiedergabe: alle Favoriten. Pfeiltasten links/rechts wechseln zwischen den Reitern.
-  - Schnellzugriff: in der mittleren Ansicht vier Kacheln. In der vollen Ansicht nur mit `show_quick_access: true`, dann die ersten sechs unter der Wiedergabe; „Alle anzeigen“ öffnet den Reiter.
+  - Schnellzugriff: in der mittleren Ansicht eine Reihe mit so vielen Kacheln, wie in die Breite passen. In der vollen Ansicht nur mit `show_quick_access: true`, dann unter der Wiedergabe; „Alle anzeigen“ öffnet den Reiter.
   - Tipp auf eine Kachel spielt den Favoriten.
 - **Beispiele:**
   - Gewählt ist „Wohnzimmer + Küche“, Tipp auf „Beispielradio“: Die ganze Gruppe spielt den Sender, oben steht „„Beispielradio“ läuft in Wohnzimmer + Küche.“
@@ -205,8 +205,8 @@ Stand: Auftrag 8, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
 - **Schnellzugriff:**
   - `show_quick_access`: ohne Angabe nur in der mittleren Ansicht, `true` auch in der vollen, `false` nirgends.
   - Die Darstellung wählt `quick_access_style`:
-  - `grid` (Standard): in der schmalen vollen Ansicht drei kleine Kacheln je Reihe, zwei Reihen, nur mit Bild; in der mittleren Ansicht eine Reihe mit vier Kacheln. Breite Karten zeigen die Kacheln wie bisher mit Namen.
-  - `row`: eine Reihe zum seitlichen Wischen mit bis zu sechs Kacheln. Geht es weiter, blendet der Rand aus.
+  - `grid` (Standard): eine Reihe mit so vielen Kacheln, wie in die Breite passen, mit gleichen Abständen. Am Handy sind das in der mittleren Ansicht fünf, in der vollen drei größere. Die schmale volle und die mittlere Ansicht zeigen nur das Bild, breite Karten auch den Namen. Mit `quick_access_count` gilt die feste Zahl; was nicht in eine Reihe passt, rückt in die nächste.
+  - `row`: eine Reihe zum seitlichen Wischen mit bis zu 24 Kacheln. Geht es weiter, blendet der Rand aus.
   - `off`: kein Schnellzugriff; die Favoriten bleiben über den Reiter „Sonos Favoriten“ erreichbar.
   - Kleine Kacheln zeigen den Namen als Tooltip und für Bildschirmleser; der laufende Favorit trägt ein Play-Zeichen. Jede Kachel ist mindestens 44 px groß.
 - **Mittlere Ansicht bei wenig Höhe:** Reicht eine feste oder im Sections-Layout gewählte Höhe nicht, entfällt zuerst die Favoritenreihe. Ab etwa 310 px abwärts werden Cover und Knöpfe kleiner. Titel, Fortschritt, Knöpfe und Lautstärke bleiben bis zur kleinsten Höhe von 240 px ohne Scrollen sichtbar. Alle Kacheln samt Bedienung passen ab etwa 390 px.
@@ -298,7 +298,7 @@ quick_access_style: grid
 | `layout_breakpoint` | `600` | Kartenbreite in Pixeln (200 bis 2000), unter der `auto` die mittlere Ansicht zeigt |
 | `show_quick_access` | nur mittlere Ansicht | `true` zeigt den Schnellzugriff auch in der vollen Ansicht, `false` nirgends |
 | `quick_access_style` | `grid` | Schnellzugriff als Raster (`grid`), wischbare Reihe (`row`) oder aus (`off`) |
-| `quick_access_count` | 4 (mittel), 6 (voll) | höchste Zahl der Kacheln, 1 bis 24 |
+| `quick_access_count` | eine Reihe, so viele, wie in die Breite passen | feste höchste Zahl der Kacheln, 1 bis 24; was nicht in eine Reihe passt, rückt in die nächste |
 | `quick_access_favorites` | die ersten | Kennungen der Favoriten in gewünschter Reihenfolge, am einfachsten im Editor wählen |
 | `marquee` | `true` | `false`: zu lange Namen und Titel enden mit „…“, statt durchzulaufen (siehe [Lauftext](#lauftext)) |
 | `colors` | aus dem Theme | eigene Farben als `#rrggbb`: `accent`, `surface`, `raised`, `border`, `text`, `text_muted` |

@@ -1,15 +1,11 @@
 import { html, nothing, type TemplateResult } from 'lit';
+import { MAX_QUICK } from '../config';
 import type { FavoritesState } from '../controllers/favorites';
 import type { Favorite } from '../data/favorites';
 import type { Translate } from '../localize';
 import { hourglassIcon, playIcon } from './icons';
 
 export type Tab = 'player' | 'favorites';
-
-/** Höchstens so viele Kacheln im Schnellzugriff unter der Wiedergabe. */
-export const QUICK_COUNT = 6;
-/** Kacheln in der Reihe der mittleren Ansicht. */
-export const MEDIUM_COUNT = 4;
 
 /** Darstellung des Schnellzugriffs. */
 export interface QuickStyle {
@@ -121,7 +117,7 @@ export function quickFavoritesView(
   /** Fehlt, wenn der Reiter „Sonos Favoriten“ ausgeblendet ist. */
   onShowAll: (() => void) | undefined,
   style: QuickStyle = { row: false, small: false },
-  count = QUICK_COUNT,
+  count?: number,
 ): TemplateResult | typeof nothing {
   if (options.state.status !== 'ready' || !(options.quick ?? options.tiles).length) return nothing;
   return html`<section class="quick-favorites" aria-labelledby="quick-title">
@@ -145,23 +141,24 @@ export function quickFavoritesView(
 export function mediumFavoritesView(
   options: FavoritesOptions,
   row: boolean,
-  count = row ? QUICK_COUNT : MEDIUM_COUNT,
+  count?: number,
 ): TemplateResult | typeof nothing {
   if (options.state.status !== 'ready' || !(options.quick ?? options.tiles).length) return nothing;
   return html`<section class="medium-favorites" aria-label=${options.t('quick_favorites')}>
-    ${quickList(options, count, { row, small: true }, true)}
+    ${quickList(options, count, { row, small: true })}
   </section>`;
 }
 
-function quickList(options: FavoritesOptions, count: number, style: QuickStyle, four = false) {
+/** Ohne `count` zeigt das Raster eine Reihe: so viele Kacheln, wie in die Breite passen. */
+function quickList(options: FavoritesOptions, count: number | undefined, style: QuickStyle) {
   const classes = [
     'favorite-grid quick',
     style.row ? 'swipe hscroller' : '',
     style.small ? 'small' : '',
-    four && !style.row ? 'four' : '',
+    count || style.row ? '' : 'one-row',
   ];
   return html`<ul class=${classes.filter(Boolean).join(' ')}>
-    ${(options.quick ?? options.tiles).slice(0, count).map((info) => tile(options, info, true, style.small))}
+    ${(options.quick ?? options.tiles).slice(0, count ?? MAX_QUICK).map((info) => tile(options, info, true, style.small))}
   </ul>`;
 }
 
@@ -200,4 +197,18 @@ export function favoritesView(
     </p>
     ${content}
   </section>`;
+}
+
+/**
+ * Lässt von `one-row` nur die Kacheln der ersten Reihe stehen. Der Browser verteilt die Spalten,
+ * hier wird nur gezählt; ausgeblendete Kacheln sind auch mit der Tastatur nicht erreichbar.
+ */
+export function fitTiles(root: ParentNode): void {
+  for (const list of root.querySelectorAll<HTMLElement>('.one-row')) {
+    const columns = getComputedStyle(list).gridTemplateColumns;
+    // Ohne Layout, etwa ausgeblendet, steht hier noch die Regel statt der Spaltenbreiten.
+    if (!/^[\d.]+px/.test(columns)) continue;
+    const count = columns.split(' ').length;
+    [...list.children].forEach((item, index) => item.toggleAttribute('hidden', index >= count));
+  }
 }

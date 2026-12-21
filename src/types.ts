@@ -85,7 +85,7 @@ export interface CardConfig {
   quick_access_style?: 'grid' | 'row' | 'off';
   /** Kennungen der Favoriten im Schnellzugriff, in dieser Reihenfolge. Ohne Angabe die ersten. */
   quick_access_favorites?: string[];
-  /** Höchstens so viele Kacheln. Ohne Angabe 4 in der mittleren und 6 in der vollen Ansicht. */
+  /** Höchstens so viele Kacheln. Ohne Angabe eine Reihe, so viele, wie in die Breite passen. */
   quick_access_count?: number;
   /** `false`: Zu lange Namen und Titel enden mit „…“, statt durchzulaufen. Standard: an. */
   marquee?: boolean;

@@ -3,6 +3,7 @@ import { createMockHass } from '../dev/mock-hass';
 import { parseConfig } from '../src/config';
 import type { CardConfig } from '../src/types';
 import type { ZonataCard } from '../src/zonata-card';
+import { fitTiles } from '../src/views/favorites';
 import { fitHeight } from '../src/views/fit';
 import { mountCard } from './helpers';
 
@@ -180,7 +181,7 @@ describe('⋯-Menü der Kopfzeile', () => {
 });
 
 describe('Mittlere Ansicht', () => {
-  it('zeigt Kopfzeile mit Symbolen, Cover, Titel, Steuerung, Lautstärke und vier Favoriten', async () => {
+  it('zeigt Kopfzeile mit Symbolen, Cover, Titel, Steuerung, Lautstärke und Favoriten', async () => {
     const view = await mountCard(createMockHass(), { entities: ROOMS, layout: 'medium' });
     await settle(view.card);
     expect(view.text('.compact-title h2')).toBe('Wohnzimmer + Küche');
@@ -204,7 +205,7 @@ describe('Mittlere Ansicht', () => {
       'Gruppenlautstärke',
     );
     const tiles = view.all('.medium-favorites .favorite.small');
-    expect(tiles).toHaveLength(4);
+    expect(tiles).toHaveLength(8);
     // Der laufende Favorit trägt nur ein Zeichen, das Wort steht im Tooltip und für Bildschirmleser.
     expect(tiles[0]!.title).toBe('Ruhiger Abend (Playlists), Läuft');
     expect(tiles[0]!.getAttribute('aria-label')).toMatch(/^Ruhiger Abend .*, Läuft$/);
@@ -225,7 +226,7 @@ describe('Mittlere Ansicht', () => {
     });
     await settle(row.card);
     expect(row.find('.medium-favorites .swipe.hscroller')).not.toBeNull();
-    expect(row.all('.medium-favorites .favorite')).toHaveLength(6);
+    expect(row.all('.medium-favorites .favorite')).toHaveLength(8);
     const off = await mountCard(createMockHass(), {
       entities: ROOMS,
       layout: 'medium',
@@ -429,8 +430,8 @@ describe('Volle Ansicht auf schmalen Karten', () => {
   });
 
   it.each([
-    ['grid', '.quick-favorites .favorite-grid.small', 6],
-    ['row', '.quick-favorites .favorite-grid.swipe', 6],
+    ['grid', '.quick-favorites .favorite-grid.small', 8],
+    ['row', '.quick-favorites .favorite-grid.swipe', 8],
     ['off', '.quick-favorites', 0],
   ] as const)('Schnellzugriff „%s“', async (style, selector, tiles) => {
     const view = await mountCard(createMockHass(), {
@@ -444,6 +445,30 @@ describe('Volle Ansicht auf schmalen Karten', () => {
     expect(view.all('.quick-favorites .favorite')).toHaveLength(tiles);
   });
 
+  it('zeigt ohne feste Anzahl nur die Kacheln, die in die erste Reihe passen', async () => {
+    const shown = async (count?: number) => {
+      const view = await mountCard(createMockHass(), {
+        entities: ROOMS,
+        layout: 'medium',
+        ...(count && { quick_access_count: count }),
+      });
+      await settle(view.card);
+      const list = view.find<HTMLElement>('.medium-favorites ul')!;
+      // happy-dom verteilt keine Spalten, deshalb stehen die gemessenen Breiten hier fest.
+      return (columns: string) => {
+        list.style.gridTemplateColumns = columns;
+        fitTiles(view.card.renderRoot);
+        return view.all('.medium-favorites li:not([hidden])').length;
+      };
+    };
+    const auto = await shown();
+    expect(auto('66px 66px 66px 66px 66px')).toBe(5);
+    expect(auto('70px 70px')).toBe(2);
+    expect(auto('64px 64px 64px 64px 64px 64px 64px 64px 64px')).toBe(8);
+    const fixed = await shown(6);
+    expect(fixed('70px 70px')).toBe(6);
+  });
+
   it('zeigt ohne Angabe Favoriten nur in der mittleren Ansicht, „false“ nirgends', async () => {
     const tiles = async (extra: Partial<CardConfig>) => {
       const view = await mountCard(createMockHass(), { entities: ROOMS, ...extra });
@@ -451,7 +476,7 @@ describe('Volle Ansicht auf schmalen Karten', () => {
       return view.all('.favorite.quick').length;
     };
     expect(await tiles({ layout: 'full' })).toBe(0);
-    expect(await tiles({ layout: 'medium' })).toBe(4);
+    expect(await tiles({ layout: 'medium' })).toBe(8);
     expect(await tiles({ layout: 'medium', show_quick_access: false })).toBe(0);
     expect(() => parseConfig(config({ show_quick_access: 'ja' } as never))).toThrow(
       '"show_quick_access" must be true or false',
