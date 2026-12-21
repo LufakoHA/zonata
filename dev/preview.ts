@@ -104,6 +104,7 @@ function apply(): void {
     ...(data.get('model') === 'hide' && { show_model: false }),
     ...(data.get('favorite_images') === 'off' && { show_favorite_images: false }),
     ...(HEIGHTS[String(data.get('height'))] ?? { height: Number(data.get('height')) }),
+    ...(data.get('marquee') === 'off' && { marquee: false }),
     ...(data.get('names') === 'long' && { names: LONG_NAMES }),
     layout: data.get('layout') as CardConfig['layout'],
     ...(data.get('show_quick') !== 'default' && {

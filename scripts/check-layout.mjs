@@ -460,6 +460,66 @@ async function mediumHeights(browser, origin) {
   await page.close();
 }
 
+/**
+ * Lauftext: Nur zu lange Namen laufen, einmal durch und wieder von vorn, ohne beim Neuzeichnen von
+ * vorn zu beginnen. Abgeschaltet oder bei „weniger Bewegung“ stehen sie still.
+ */
+async function marquees(browser, origin) {
+  const running = (card, selector) =>
+    card.evaluate((element, at) => {
+      const line = element.shadowRoot.querySelector(`${at} .marquee`);
+      const [animation] = line.firstElementChild.getAnimations();
+      return { run: line.hasAttribute('data-run'), time: animation?.currentTime ?? 0 };
+    }, selector);
+  for (const [query, selector] of [
+    ['columns=6&rows=7', '.compact-title h2'],
+    ['columns=3&rows=3', '.compact-title h2'],
+    ['width=390&layout=full', '.player-head h2'],
+    ['width=1000', '.room-name'],
+  ]) {
+    const { page, card } = await open(browser, origin, `theme=dark&names=long&${query}`);
+    await page.waitForTimeout(300);
+    const first = await running(card, selector);
+    expectTrue(`${query}: ${selector} läuft nicht`, first.run && first.time > 0);
+    // Die Karte zeichnet jede Sekunde neu, der Lauftext darf dabei nicht neu beginnen.
+    await page.waitForTimeout(1500);
+    const later = await running(card, selector);
+    expectTrue(`${query}: Lauftext beginnt neu`, later.time - first.time > 1200);
+    const loop = await card.evaluate((element, at) => {
+      const text = element.shadowRoot.querySelector(`${at} .marquee`).firstElementChild;
+      const [animation] = text.getAnimations();
+      animation.pause();
+      const { duration } = animation.effect.getTiming();
+      const left = (time) => {
+        animation.currentTime = time;
+        return text.getBoundingClientRect().left;
+      };
+      const start = left(0);
+      return {
+        rest: left(duration * 0.19) - start,
+        way: start - left(duration * 0.9999),
+        width: text.getBoundingClientRect().width,
+      };
+    }, selector);
+    expectTrue(`${query}: keine Pause am Anfang`, Math.abs(loop.rest) < 0.5);
+    // Am Ende steht die Kopie genau dort, wo der Text beginnt.
+    expectTrue(`${query}: Sprung am Ende`, Math.abs(loop.way - loop.width - 48) < 2);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForTimeout(1200);
+    expectTrue(
+      `${query}: läuft trotz „weniger Bewegung“`,
+      !(await running(card, selector)).run && !(await running(card, selector)).time,
+    );
+    await page.close();
+  }
+  for (const query of ['columns=12&rows=7', 'columns=6&rows=7&names=long&marquee=off']) {
+    const { page, card } = await open(browser, origin, `theme=dark&${query}`);
+    await page.waitForTimeout(300);
+    expectTrue(`${query}: läuft unnötig`, !(await running(card, '.compact-title h2')).run);
+    await page.close();
+  }
+}
+
 /** Fenster der vollen Ansicht: höchstens Displayhöhe, scrollt innen, Seite bleibt stehen. */
 async function expanded(query, page, card) {
   await page.evaluate(() => {
@@ -530,6 +590,7 @@ try {
       tablets,
       mediumHeights,
       popovers,
+      marquees,
       previewSettings,
     ].map((check) => () => check(browser, origin)),
     ...SECTIONS.map(
@@ -537,7 +598,7 @@ try {
         () =>
           checkSections(open, browser, origin, layout, section, extra, expectTrue),
     ),
-  ].filter((_, index) => !only || index >= WIDTHS.length * 5 + 8);
+  ].filter((_, index) => !only || index >= WIDTHS.length * 5 + 9);
   await Promise.all(
     Array.from({ length: 4 }, async () => {
       while (tasks.length) await tasks.shift()();

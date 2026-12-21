@@ -4,6 +4,7 @@ import { groupName, type RoomGroup } from '../data/rooms';
 import type { Translate } from '../localize';
 import type { HomeAssistant } from '../types';
 import type { Tab } from './favorites';
+import { marqueeView } from './marquee';
 
 export interface PlayerOptions {
   hass: HomeAssistant;
@@ -48,7 +49,7 @@ export function playerView({
   return html`<section class="player" aria-label=${t('now_playing')} ?inert=${covered}>
     <header class="player-head">
       <div class="head-text">
-        <h2 title=${groupName(group)}>${groupName(group)}</h2>
+        <h2>${marqueeView(groupName(group))}</h2>
         ${count > 1 ? html`<span class="pill">${t('grouped', { count })}</span>` : nothing}
         <p class="muted">${status.filter(Boolean).join(' · ')}</p>
       </div>
@@ -68,13 +69,16 @@ export function playerView({
             <div class="cover">${cover(media.picture)}</div>
           </div>
           <div class="track">
-            <h3 title=${title}>${title}</h3>
+            <h3>${marqueeView(title)}</h3>
             ${
               media.artist || media.album
                 ? html`<p class="byline">
-                    ${media.artist ? html`<span class="artist">${media.artist}</span>` : nothing}
-                    ${media.artist && media.album ? html`<span aria-hidden="true">·</span>` : nothing}
-                    ${media.album ? html`<span class="muted">${media.album}</span>` : nothing}
+                    ${marqueeView(
+                      [media.artist, media.album].filter(Boolean).join(' · '),
+                      html`${media.artist ? html`<span class="artist">${media.artist}</span>` : nothing}
+                      ${media.artist && media.album ? html`<span aria-hidden="true">·</span>` : nothing}
+                      ${media.album ? html`<span class="muted">${media.album}</span>` : nothing}`,
+                    )}
                   </p>`
                 : nothing
             }

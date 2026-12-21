@@ -4,6 +4,7 @@ import { readMedia } from '../data/media';
 import { groupName, type RoomGroup } from '../data/rooms';
 import type { Translate } from '../localize';
 import type { HomeAssistant } from '../types';
+import { marqueeView } from './marquee';
 
 export interface RoomListOptions {
   hass: HomeAssistant;
@@ -44,7 +45,7 @@ function roomView(
   >
     <span class="thumb">${cover(media.picture)}</span>
     <span class="room-text">
-      <span class="room-name">${groupName(group)}</span>
+      <span class="room-name">${marqueeView(groupName(group))}</span>
       <span class="line">${nowPlaying}</span>
       <span class="line">
         ${[t(`state_${group.state}`), details].filter(Boolean).join(' · ')}

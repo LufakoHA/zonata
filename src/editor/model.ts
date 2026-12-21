@@ -14,6 +14,7 @@ export const ON_BY_DEFAULT = [
   'show_sleep_timer',
   'show_model',
   'show_favorite_images',
+  'marquee',
 ] as const;
 /** Höhe beim Umstellen von „automatisch“ auf Pixel. */
 const START_HEIGHT = 560;

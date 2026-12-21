@@ -165,6 +165,9 @@ export const de: Record<TextKey, string> = {
   ed_height_max: 'Höchstens',
   ed_height_px: 'Höhe in Pixeln',
   ed_show_model: 'Lautsprechermodell anzeigen',
+  ed_marquee: 'Lauftext für lange Namen',
+  ed_marquee_help:
+    'Namen und Titel, die nicht passen, laufen langsam durch. Aus: Sie enden mit „…“.',
   ed_custom_color: 'Eigene Farbe: {color}',
   ed_colors_hint: 'Ohne eigene Farbe richtet sich die Karte nach dem Theme.',
   ed_color_accent: 'Akzent',

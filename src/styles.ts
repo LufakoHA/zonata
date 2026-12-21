@@ -126,6 +126,66 @@ export const styles = css`
     color: var(--_muted);
   }
 
+  /*
+   * Lauftext (views/marquee.ts): Was nicht passt, läuft einmal durch, macht am Anfang Pause und
+   * beginnt von vorn. Der Text hinter dem Ende ist eine Kopie nur fürs Auge.
+   */
+  .marquee {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Ohne Lauftext darf der Name in der Liste umbrechen und der Titel zwei Zeilen füllen. */
+  .room-name .marquee:not([data-on]),
+  .track h3:not([data-single]) .marquee {
+    display: inline;
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .marquee[data-run] {
+    text-align: start;
+    text-overflow: clip;
+    mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+  }
+
+  .marquee[data-run] > span {
+    position: relative;
+    display: inline-block;
+    animation: marquee var(--_time) linear infinite;
+  }
+
+  .marquee[data-run] > span::after {
+    position: absolute;
+    left: 100%;
+    padding-inline-start: 48px;
+    content: attr(data-text);
+    content: attr(data-text) / '';
+  }
+
+  /* Die Kopie hat nur eine Farbe, sonst spränge sie am Ende des Durchlaufs. */
+  .marquee[data-run] .muted {
+    color: inherit;
+  }
+
+  @media (hover: hover) {
+    .marquee[data-run]:hover > span {
+      animation-play-state: paused;
+    }
+  }
+
+  @keyframes marquee {
+    0%,
+    20% {
+      transform: none;
+    }
+    100% {
+      transform: translateX(var(--_shift));
+    }
+  }
+
   .pill {
     display: inline-block;
     padding: 4px 10px;
@@ -285,6 +345,7 @@ export const styles = css`
   .room-text {
     flex: 1;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
     min-width: 0;
   }
@@ -556,6 +617,10 @@ export const styles = css`
     line-height: 1.2;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+  }
+
+  .track h3[data-single] {
+    display: block;
   }
 
   .byline {
@@ -2308,6 +2373,7 @@ export const styles = css`
 
   @media (prefers-reduced-motion: reduce) {
     .bars.playing i,
+    .marquee[data-run] > span,
     .toggle .icon,
     .volumes-button .icon,
     .switch-track,

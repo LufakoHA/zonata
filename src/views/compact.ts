@@ -14,6 +14,7 @@ import {
 } from './controls';
 import { expandIcon, moonIcon, soundIcon, speakerIcon } from './icons';
 import { iconButton, menuView, type HeadAction } from './menu';
+import { marqueeView } from './marquee';
 import type { RoomPopover } from './volume';
 
 export type CompactMode = 'medium' | 'mini';
@@ -67,7 +68,7 @@ export function compactView(options: CompactOptions): TemplateResult {
   return html`<section class=${`compact ${mode}`} aria-label=${t('now_playing')}>
     <header class="compact-head">
       <div class="compact-title">
-        <h2 title=${groupName(group)}>${groupName(group)}</h2>
+        <h2>${marqueeView(groupName(group))}</h2>
         <span class="pill" data-count=${options.count}><span>${options.active}</span></span>
       </div>
       <div class="icon-actions">
@@ -86,9 +87,9 @@ export function compactView(options: CompactOptions): TemplateResult {
           ${cover(media.picture)}
         </button>
         <div class="compact-track">
-          <h3>${title}</h3>
-          ${media.artist ? html`<p class="artist">${media.artist}</p>` : nothing}
-          ${!mini && media.album ? html`<p class="muted">${media.album}</p>` : nothing}
+          <h3>${marqueeView(title)}</h3>
+          ${media.artist ? html`<p class="artist">${marqueeView(media.artist)}</p>` : nothing}
+          ${!mini && media.album ? html`<p class="muted">${marqueeView(media.album)}</p>` : nothing}
         </div>
         ${mini ? playButton(playback, t, controls.playPause) : nothing}
       </div>

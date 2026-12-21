@@ -1,3 +1,5 @@
+import { isCut } from './marquee';
+
 /** Schmaler als so passt auch die engste Form der Ansicht nicht. */
 const MIN_WIDTH = { full: 300, medium: 170 };
 /** Größtes Cover der kompakten Ansichten, wenn die Karte höher ist als ihr Inhalt. */
@@ -68,7 +70,7 @@ function fitHead(compact: Element): void {
   const name = compact.querySelector('.compact-title h2');
   compact.removeAttribute('data-head');
   for (const step of ['count', 'name']) {
-    if (!name || name.scrollWidth <= name.clientWidth) break;
+    if (!name || !isCut(name)) break;
     compact.setAttribute('data-head', step);
   }
 }

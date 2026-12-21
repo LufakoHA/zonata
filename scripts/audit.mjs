@@ -93,10 +93,11 @@ function collectTexts(selectors) {
         range.selectNodeContents(node);
         const rect = range.getBoundingClientRect();
         // Der mit „…“ abgeschnittene Teil ist nicht zu sehen und zählt nicht.
-        const seen =
-          getComputedStyle(element).overflowX === 'visible'
-            ? rect.right
-            : Math.min(rect.right, element.getBoundingClientRect().right);
+        let seen = rect.right;
+        for (let at = element; at && at !== root; at = at.parentElement) {
+          if (getComputedStyle(at).overflowX !== 'visible')
+            seen = Math.min(seen, at.getBoundingClientRect().right);
+        }
         const box = new DOMRect(rect.left, rect.top, Math.max(0, seen - rect.left), rect.height);
         check(element, node.textContent, box);
       }

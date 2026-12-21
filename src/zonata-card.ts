@@ -52,6 +52,7 @@ import { roomListView } from './views/room-list';
 import { sleepView } from './views/sleep';
 import { soundView } from './views/sound';
 import { fitCompact, fitHeight } from './views/fit';
+import { updateMarquees } from './views/marquee';
 import { iconButton, menuView, type HeadAction } from './views/menu';
 import { scrollListener, updateFades } from './views/scroll-fade';
 import { toastView } from './views/toast';
@@ -361,10 +362,14 @@ export class ZonataCard extends LitElement {
   }
 
   private _fit(): void {
+    const marquee = this._config?.marquee !== false;
+    updateMarquees(this.renderRoot, marquee);
     for (const element of this._watched) {
       const fits = element.matches('.layout') ? fitHeight(element) : fitCompact(element);
       if (!element.closest('dialog')) this._checkSize(fits);
     }
+    // Das Anpassen ändert, wie viel Platz die Namen haben.
+    updateMarquees(this.renderRoot, marquee);
   }
 
   /** `auto`: Passt die Ansicht nicht in die Fläche, folgt die nächstkleinere statt abzuschneiden. */

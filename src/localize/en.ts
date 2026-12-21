@@ -161,6 +161,8 @@ export const en = {
   ed_height_max: 'At most',
   ed_height_px: 'Height in pixels',
   ed_show_model: 'Show speaker model',
+  ed_marquee: 'Scroll long names',
+  ed_marquee_help: 'Names and titles that do not fit scroll slowly. Off: they end with “…”.',
   ed_custom_color: 'Custom color: {color}',
   ed_colors_hint: 'Without a custom color, the card follows your theme.',
   ed_color_accent: 'Accent',

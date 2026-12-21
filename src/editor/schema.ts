@@ -113,6 +113,7 @@ export function groupSchema(group: Group, data: FormData, t: Translate): FormFie
         choice('height_mode', 'ed_height_', ['auto', 'fixed', 'max'], { mode: 'dropdown' }),
         ...(data['height_mode'] === 'auto' ? [] : [pixels('height_px', MIN_HEIGHT)]),
         toggle('show_model'),
+        toggle('marquee'),
       ];
     case 'colors':
       return COLORS.map((name) => ({

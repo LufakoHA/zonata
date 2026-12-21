@@ -15,6 +15,7 @@ Stand: Auftrag 8, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
 - **Meldungen:** kurze Bestätigungen und Fehler in der Karte.
 - **Kartenhöhe und Scrollen:** Die Karte springt nicht. Längere Inhalte scrollen in der Karte.
 - **Ansichten (voll, mittel, mini):** auf schmalen Karten eine kompakte Ansicht, die volle öffnet sich als Fenster.
+- **Lauftext:** zu lange Namen und Titel laufen langsam durch, statt abgeschnitten zu werden.
 - **Grafischer Editor:** alle Einstellungen in Home Assistant anklicken, ohne YAML.
 - **Vorschau:** die Karte ohne Home Assistant ansehen (für die Entwicklung).
 - **Test-Instanz:** die Karte mit einem Befehl in die eigene Test-Instanz ausrollen (für die Entwicklung).
@@ -200,7 +201,7 @@ Stand: Auftrag 8, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
   - Tipp auf das Räume-Symbol: Fenster „Räume & Gruppen“ mit allen Räumen, darunter „Gruppieren“ und „Alle Räume pausieren“. Ein Tipp auf einen Raum wählt ihn und schließt das Fenster.
   - Im Fenster der vollen Ansicht öffnen „Klang & EQ“, „Einschlaftimer“ und „Gruppieren“ ihr eigenes Fenster darüber; nach „Fertig“ ist die volle Ansicht wieder da.
 - **Volle Ansicht:** Ab 760 px Breite mit Raumliste links, etwa 560 px hoch. Darunter klappt die Liste über die Wiedergabe.
-- **Kopfzeile der vollen Ansicht:** Klang & EQ, Einschlaftimer und Gruppieren stehen nur als Symbol neben dem Namen und brechen nicht um, auch nicht bei fester Höhe. Der Name erscheint als Tooltip und wird vom Bildschirmleser vorgelesen. Unter 340 px Breite stehen sie im Menü „⋯“, unter 300 px heißt der Reiter kurz „Favoriten“. Ein zu langer Raumname endet mit „…“.
+- **Kopfzeile der vollen Ansicht:** Klang & EQ, Einschlaftimer und Gruppieren stehen nur als Symbol neben dem Namen und brechen nicht um, auch nicht bei fester Höhe. Der Name erscheint als Tooltip und wird vom Bildschirmleser vorgelesen. Unter 340 px Breite stehen sie im Menü „⋯“, unter 300 px heißt der Reiter kurz „Favoriten“. Ein zu langer Raumname läuft durch (siehe [Lauftext](#lauftext)).
 - **Schnellzugriff:**
   - `show_quick_access`: ohne Angabe nur in der mittleren Ansicht, `true` auch in der vollen, `false` nirgends.
   - Die Darstellung wählt `quick_access_style`:
@@ -222,7 +223,18 @@ Stand: Auftrag 8, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
   - Es erscheint die Mini-Ansicht, obwohl die mittlere gewünscht ist: Die Karte ist kleiner als 6 Spalten oder 4 Zeilen. Größer ziehen oder `layout: medium` setzen.
   - Am PC erscheint die mittlere Ansicht, obwohl die volle gewünscht ist: Die Karte ist schmaler als 600 px, etwa in einer Spalte des Sections-Layouts. `layout: full` setzen oder `layout_breakpoint` verkleinern.
   - Die Favoritenreihe fehlt in der mittleren Ansicht: Die Karte ist niedriger als etwa 390 px, oder der gewählte Raum ist kein Sonos-Player.
-  - Der Raumname ist in der mittleren Ansicht abgekürzt: Die Symbole brauchen den Platz. Den vollen Namen zeigen der Tooltip, das Räume-Fenster und die volle Ansicht.
+  - Der Raumname endet in der Kopfzeile mit „…“: Der Lauftext ist aus (siehe [Lauftext](#lauftext)). Den vollen Namen zeigen der Tooltip, das Räume-Fenster und die volle Ansicht.
+
+## Lauftext
+
+- **Wozu:** Lange Raum-, Gruppen- und Titelnamen ganz lesen, auch auf schmalen Karten.
+- **Aufruf:** automatisch, sobald ein Text nicht in seine Zeile passt. Er steht kurz still, läuft langsam einmal durch und beginnt von vorn. Passt der Text, steht er still. Liegt die Maus darauf, hält er an.
+- **Beispiele:** „Großes Wohnzimmer + Küche mit Essplatz“ läuft in der Kopfzeile einer Karte mit sechs Spalten; „Bad“ steht.
+- **Wo:** Raumname in der Kopfzeile, in der Raumliste und im Fenster „Räume & Gruppen“; Titel, Interpret und Album in der Wiedergabe. In der vollen Ansicht nutzt der Titel zuerst zwei Zeilen und läuft erst, wenn auch die nicht reichen. Die kleinen Zeilen der Raumliste (Titel, Zustand) enden weiter mit „…“.
+- **Einstellungen:** `marquee` (Standard `true`), im Editor unter „Darstellung“. Wünscht das Betriebssystem weniger Bewegung (iPhone: Bedienungshilfen → Bewegung → Bewegung reduzieren), läuft nichts.
+- **Aufbau:** `src/views/marquee.ts` misst nach jedem Zeichnen, die Bewegung ist eine CSS-Animation in `src/styles.ts`.
+- **Rechte und Grenzen:** nur Darstellung. Der volle Name steht immer als Tooltip und für Bildschirmleser bereit. Ohne Lauftext enden Namen mit „…“, in der Raumliste brechen sie um.
+- **Fehlerbilder:** Der Text läuft nicht, obwohl er zu lang ist: `marquee: false` ist gesetzt, oder das Gerät ist auf weniger Bewegung gestellt.
 
 ## Grafischer Editor
 
@@ -235,7 +247,7 @@ Stand: Auftrag 8, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
   - Favoriten: Bilder, Schnellzugriff (wo, Darstellung, Anzahl) und die Auswahl der Favoriten.
   - Klang: welche Regler und Schalter das Klang-Fenster zeigt.
   - Einschlaftimer: wählbare Zeiten.
-  - Darstellung: Ansicht, Schwelle, Höhe, Lautsprechermodell.
+  - Darstellung: Ansicht, Schwelle, Höhe, Lautsprechermodell, Lauftext.
   - Farben: Akzent, Hintergrund, Flächen, Rahmen, Text und Nebentext, jeweils nur wenn „Eigene Farbe“ an ist.
 - **Lautsprecher in Reihenfolge:** eine Zeile je Lautsprecher mit drei Symbolen.
   - Stift: Ein Textfeld für den Anzeigenamen erscheint in der Zeile. Enter oder ein Klick daneben übernimmt, Escape bricht ab. Ein leeres Feld stellt den Namen aus Home Assistant wieder her. Ist ein Anzeigename gesetzt, steht der HA-Name klein dahinter.
@@ -288,6 +300,7 @@ quick_access_style: grid
 | `quick_access_style` | `grid` | Schnellzugriff als Raster (`grid`), wischbare Reihe (`row`) oder aus (`off`) |
 | `quick_access_count` | 4 (mittel), 6 (voll) | höchste Zahl der Kacheln, 1 bis 24 |
 | `quick_access_favorites` | die ersten | Kennungen der Favoriten in gewünschter Reihenfolge, am einfachsten im Editor wählen |
+| `marquee` | `true` | `false`: zu lange Namen und Titel enden mit „…“, statt durchzulaufen (siehe [Lauftext](#lauftext)) |
 | `colors` | aus dem Theme | eigene Farben als `#rrggbb`: `accent`, `surface`, `raised`, `border`, `text`, `text_muted` |
 
 Die Farben kommen aus dem HA-Theme, `colors` geht vor. Eigene Werte setzt man im Theme über diese Variablen:
@@ -311,7 +324,7 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 - **Wozu:** Die Karte ohne Home Assistant und ohne Lautsprecher ansehen.
 - **Aufruf:** im Projektordner `npm run dev`, dann `http://127.0.0.1:5190/` im Browser öffnen. Beenden mit Strg+C.
 - **Beispiele:** `http://127.0.0.1:5190/?width=390&theme=light&lang=en` zeigt die helle Handy-Ansicht (mittel) auf Englisch, `…&layout=full` die volle Ansicht in Handy-Breite.
-- **Einstellungen:** Auswahlfelder für Breite, Farben, Sprache, Dienste, Modell (`show_model`), Favoriten (normal, viele mit 30 Einträgen, keine, Ladefehler; lädt die Seite neu), Favoritenbilder (`show_favorite_images`), Höhe (automatisch, fest 480 px, höchstens 560 px), Ansicht (`layout`: automatisch, voll, mittel, mini), Spalten, Zeilen und Abschnitt (stellen das Abschnitte-Layout nach), Raumnamen (kurz oder lang), Schnellzugriff (`quick_access_style`: Raster, Reihe, aus), Schnellzugriff zeigen (`show_quick_access`), Lage (besondere Zustände: kein Lautsprecher erreichbar, es läuft nichts, „Bad“ ist kein Sonos, ohne Klangeinstellungen, Gruppe zerfällt nach 8 Sekunden; lädt die Seite neu) und Editor (`editor=on`, zeigt den grafischen Editor mit einfachen Ersatzfeldern und die Konfiguration als Text). Die Auswahl steht in der Adresse und übersteht ein Neuladen. Namen in der Adresse: `width`, `theme` (`none`, `dark`, `light`, `nachtglas`), `lang`, `services`, `model`, `favorites`, `favorite_images`, `height` (`auto`, `fixed`, `max` oder eine Zahl), `layout`, `columns` (3 bis 12), `rows` (2 bis 12), `section` (`320`, `374`, `500`, `1016`), `names` (`short`, `long`), `quick`, `show_quick` (`default`, `on`, `off`), `scenario` (`normal`, `offline`, `idle`, `foreign`, `no_eq`, `dissolve`). `width` nimmt auch jede Zahl, etwa `width=720`. Steht ein Name doppelt in der Adresse, gilt der letzte. „Dienste“ stellt langsame Antworten, einen Lautsprecher ohne Reaktion und Fehler nach. Neu laden setzt alles zurück.
+- **Einstellungen:** Auswahlfelder für Breite, Farben, Sprache, Dienste, Modell (`show_model`), Favoriten (normal, viele mit 30 Einträgen, keine, Ladefehler; lädt die Seite neu), Favoritenbilder (`show_favorite_images`), Höhe (automatisch, fest 480 px, höchstens 560 px), Ansicht (`layout`: automatisch, voll, mittel, mini), Spalten, Zeilen und Abschnitt (stellen das Abschnitte-Layout nach), Raumnamen (kurz oder lang), Lauftext (`marquee`), Schnellzugriff (`quick_access_style`: Raster, Reihe, aus), Schnellzugriff zeigen (`show_quick_access`), Lage (besondere Zustände: kein Lautsprecher erreichbar, es läuft nichts, „Bad“ ist kein Sonos, ohne Klangeinstellungen, Gruppe zerfällt nach 8 Sekunden; lädt die Seite neu) und Editor (`editor=on`, zeigt den grafischen Editor mit einfachen Ersatzfeldern und die Konfiguration als Text). Die Auswahl steht in der Adresse und übersteht ein Neuladen. Namen in der Adresse: `width`, `theme` (`none`, `dark`, `light`, `nachtglas`), `lang`, `services`, `model`, `favorites`, `favorite_images`, `height` (`auto`, `fixed`, `max` oder eine Zahl), `layout`, `columns` (3 bis 12), `rows` (2 bis 12), `section` (`320`, `374`, `500`, `1016`), `names` (`short`, `long`), `marquee` (`on`, `off`), `quick`, `show_quick` (`default`, `on`, `off`), `scenario` (`normal`, `offline`, `idle`, `foreign`, `no_eq`, `dissolve`). `width` nimmt auch jede Zahl, etwa `width=720`. Steht ein Name doppelt in der Adresse, gilt der letzte. „Dienste“ stellt langsame Antworten, einen Lautsprecher ohne Reaktion und Fehler nach. Neu laden setzt alles zurück.
 - **Aufbau:** `dev/`, mit nachgestellten Daten aus `dev/mock-hass.ts`, besonderen Lagen aus `dev/scenarios.ts` und nachgestellten Diensten aus `dev/simulator.ts`.
 - **Rechte und Grenzen:** nur am eigenen Rechner erreichbar, keine Verbindung zu Home Assistant, kein Teil des Bundles.
 - **Fehlerbilder:** „Port 5190 is already in use“: Es läuft schon eine Vorschau.
