@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { missingTitle, readMedia } from '../data/media';
-import { groupName, type RoomGroup } from '../data/rooms';
+import { groupName, type PlayState, type RoomGroup } from '../data/rooms';
 import type { Translate } from '../localize';
 import type { HomeAssistant } from '../types';
 import { marqueeView } from './marquee';
@@ -9,11 +9,15 @@ import { marqueeView } from './marquee';
 export interface RoomListOptions {
   hass: HomeAssistant;
   groups: RoomGroup[];
-  selected: RoomGroup;
+  selected: RoomGroup | undefined;
   t: Translate;
   cover: (picture: string | undefined) => TemplateResult;
   onSelect: (group: RoomGroup) => void;
 }
+
+/** Balken, die sich bei laufender Musik bewegen. Der Zustand steht daneben als Text. */
+export const barsView = (state: PlayState): TemplateResult =>
+  html`<span class="bars ${state}" aria-hidden="true"><i></i><i></i><i></i></span>`;
 
 export function roomListView(options: RoomListOptions): TemplateResult {
   return html`<ul class="rooms scroller">
@@ -51,6 +55,6 @@ function roomView(
         ${[t(`state_${group.state}`), details].filter(Boolean).join(' · ')}
       </span>
     </span>
-    <span class="bars ${group.state}" aria-hidden="true"><i></i><i></i><i></i></span>
+    ${barsView(group.state)}
   </button>`;
 }

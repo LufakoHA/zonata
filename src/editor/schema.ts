@@ -5,8 +5,10 @@ import {
   MAX_SLEEP_MINUTES,
   MIN_HEIGHT,
   SOUND_CONTROLS,
+  STYLES,
 } from '../config';
 import type { TextKey, Translate } from '../localize';
+import type { CardKind } from '../types';
 import { colorField, customColorField, type FormData } from './model';
 
 /** Eintrag eines `ha-form`-Schemas, soweit der Editor ihn nutzt. */
@@ -19,16 +21,14 @@ export interface FormField {
   selector?: Record<string, unknown>;
 }
 
-export const GROUPS = [
-  'rooms',
-  'areas',
-  'favorites',
-  'sound',
-  'sleep',
-  'appearance',
-  'colors',
-] as const;
-export type Group = (typeof GROUPS)[number];
+export type Group =
+  'link' | 'rooms' | 'areas' | 'favorites' | 'sound' | 'sleep' | 'appearance' | 'colors';
+/** Gruppen im Editor je Karte. Die erste steht offen. */
+export const EDITOR_GROUPS: Record<CardKind, readonly Group[]> = {
+  main: ['rooms', 'areas', 'favorites', 'sound', 'sleep', 'appearance', 'colors', 'link'],
+  rooms: ['link', 'rooms', 'appearance', 'colors'],
+  favorites: ['link', 'favorites', 'appearance', 'colors'],
+};
 
 const SLEEP_CHOICES = [5, 10, 15, 20, 30, 45, 60, 90, 120];
 const toggle = (name: string): FormField => ({ name, selector: { boolean: {} } });
@@ -46,7 +46,12 @@ export const addPlayerSchema = (players: readonly string[]): FormField[] => [
 ];
 
 /** Felder einer Gruppe. Räume und Favoriten zeichnet der Editor selbst. */
-export function groupSchema(group: Group, data: FormData, t: Translate): FormField[] {
+export function groupSchema(
+  group: Group,
+  data: FormData,
+  t: Translate,
+  kind: CardKind = 'main',
+): FormField[] {
   const choice = (
     name: string,
     prefix: string,
@@ -62,9 +67,30 @@ export function groupSchema(group: Group, data: FormData, t: Translate): FormFie
       },
     },
   });
+  const title = { name: 'title', selector: { text: {} } };
+  const count = {
+    name: 'quick_access_count',
+    selector: { number: { min: 1, max: MAX_QUICK, step: 1, mode: 'box' } },
+  };
+  if (kind !== 'main' && group === 'appearance') {
+    return [
+      choice('style', 'ed_kind_', STYLES[kind], { mode: 'dropdown' }),
+      ...(kind === 'favorites' ? [title] : []),
+      ...(data['style'] === 'list'
+        ? [title, toggle('show_pause_all'), toggle('show_group'), toggle('show_model')]
+        : []),
+      toggle('marquee'),
+    ];
+  }
+  if (kind === 'rooms' && group === 'rooms') return [];
+  if (kind === 'favorites' && group === 'favorites') {
+    return [toggle('show_favorite_images'), count];
+  }
   switch (group) {
+    case 'link':
+      return [{ name: 'link', selector: { text: {} } }];
     case 'rooms':
-      return [{ name: 'title', selector: { text: {} } }];
+      return [title];
     case 'areas':
       return [
         toggle('show_rooms'),
@@ -78,10 +104,7 @@ export function groupSchema(group: Group, data: FormData, t: Translate): FormFie
         toggle('show_favorite_images'),
         choice('quick_show', 'ed_quick_show_', ['auto', 'on', 'off'], { mode: 'dropdown' }),
         choice('quick_access_style', 'ed_style_', ['grid', 'row', 'off'], { mode: 'dropdown' }),
-        {
-          name: 'quick_access_count',
-          selector: { number: { min: 1, max: MAX_QUICK, step: 1, mode: 'box' } },
-        },
+        count,
       ];
     case 'sound':
       return [choice('sound_controls', 'eq_', SOUND_CONTROLS, { multiple: true, mode: 'list' })];

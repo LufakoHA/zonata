@@ -22,6 +22,14 @@ const click = (selector) => (card) => card.locator(selector).first().click();
  * Fenstergröße eines Smartphones (422 × 844 px). Szenen mit 390 px Breite ohne `layout` zeigen
  * die mittlere Ansicht (ADR 0004); ältere Szenen bleiben mit `layout=full` bei der vollen.
  */
+/** Kacheln der Favoriten-Karte sind geladen. */
+const companionsReady = (card) =>
+  card.page().locator('zonata-favorites-card .favorite:visible').first().waitFor();
+const toEditor = (card) =>
+  card
+    .page()
+    .locator('#editor')
+    .evaluate((element) => element.scrollIntoView());
 const SCENES = [
   { name: 'b-breit', query: 'width=1280&theme=none' },
   { name: 'b-breit-nachtglas', query: 'width=1280&theme=nachtglas' },
@@ -364,6 +372,48 @@ const SCENES = [
     steps: [loaded, click('.more-button'), visible('.menu-popover')],
     page: true,
   },
+  {
+    name: 'p-begleit-chips',
+    query: 'theme=dark&width=374&layout=medium&companions=chips',
+    steps: [companionsReady],
+    page: true,
+  },
+  {
+    name: 'p-begleit-liste',
+    query: 'theme=light&width=374&layout=mini&companions=list&fav_style=row',
+    steps: [companionsReady],
+    page: true,
+  },
+  {
+    name: 'p-begleit-flach',
+    query: 'theme=dark&width=374&layout=medium&companions=chips&fav_rows=1&names=long',
+    steps: [companionsReady],
+    page: true,
+  },
+  {
+    name: 'p-begleit-zeilen',
+    query: 'theme=light&width=374&layout=medium&companions=list&rooms_rows=4&fav_rows=3',
+    steps: [companionsReady],
+    page: true,
+  },
+  {
+    name: 'p-begleit-voll',
+    query: 'theme=none&width=800&layout=full&companions=chips&fav_rows=2',
+    steps: [companionsReady],
+    page: true,
+  },
+  {
+    name: 'p-editor-raeume',
+    query: 'theme=dark&width=390&companions=chips&editor=rooms',
+    steps: [companionsReady, toEditor],
+    page: true,
+  },
+  {
+    name: 'p-editor-favoriten',
+    query: 'theme=light&width=390&companions=chips&editor=favorites',
+    steps: [companionsReady, toEditor],
+    page: true,
+  },
   { name: 'n-mittel-240', query: 'width=390&theme=light&height=240', steps: [loaded] },
 ];
 
@@ -519,7 +569,10 @@ async function capture(origin, scene) {
   if (overflow > 0) problems.push(`${scene.name}: ${overflow} px zu breit`);
   // Fenster liegen über der Karte, dafür braucht es ein Bild der ganzen Seite.
   await (scene.page ? page : card).screenshot({ path: `${target}${scene.name}.png` });
-  const audit = await auditTexts(page, 'zonata-card, zonata-card-editor');
+  const audit = await auditTexts(
+    page,
+    'zonata-card, zonata-rooms-card, zonata-favorites-card, [id=editor-form] > *',
+  );
   texts += audit.count;
   problems.push(...audit.problems.map((entry) => `${scene.name}: ${entry}`));
   await page.close();

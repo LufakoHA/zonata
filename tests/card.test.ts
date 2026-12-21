@@ -27,7 +27,11 @@ afterEach(() => document.body.replaceChildren());
 describe('Karte', () => {
   it('meldet sich bei Home Assistant an', () => {
     expect(customElements.get('zonata-card')).toBe(ZonataCard);
-    expect(window.customCards?.map((card) => card.type)).toEqual(['zonata-card']);
+    expect(window.customCards?.map((card) => card.type)).toEqual([
+      'zonata-card',
+      'zonata-rooms-card',
+      'zonata-favorites-card',
+    ]);
   });
 
   it('schlägt die gefundenen Player vor', () => {

@@ -172,11 +172,58 @@
         <select name="editor">
           <option value="off">Aus</option>
           <option value="on">Zeigen</option>
+          <option value="rooms">Raum-Karte</option>
+          <option value="favorites">Favoriten-Karte</option>
+        </select>
+      </label>
+      <label>
+        Begleitkarten
+        <select name="companions">
+          <option value="off">Aus</option>
+          <option value="chips">Räume als Leiste, Favoriten</option>
+          <option value="list">Räume als Liste, Favoriten</option>
+        </select>
+      </label>
+      <label>
+        Favoriten-Karte
+        <select name="fav_style">
+          <option value="grid">Raster</option>
+          <option value="row">Reihe</option>
+        </select>
+      </label>
+      <label>
+        Zeilen Raum-Karte
+        <select name="rooms_rows">
+          <option value="auto">Automatisch</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+          <option value="7">7</option>
+          <option value="8">8</option>
+        </select>
+      </label>
+      <label>
+        Zeilen Favoriten-Karte
+        <select name="fav_rows">
+          <option value="auto">Automatisch</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+          <option value="7">7</option>
+          <option value="8">8</option>
         </select>
       </label>
       <span>Nachgestellte Daten, keine Verbindung zu Home Assistant</span>
     </form>
+    <div id="rooms-stage" class="companion-stage" hidden></div>
     <main id="stage"></main>
+    <div id="favorites-stage" class="companion-stage" hidden></div>
     <section id="editor" aria-label="Editor" hidden>
       <div id="editor-form"></div>
       <pre id="editor-config"></pre>

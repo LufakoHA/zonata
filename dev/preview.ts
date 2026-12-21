@@ -1,4 +1,5 @@
 import '../src/zonata-card';
+import type { ZonataFavoritesCard, ZonataRoomsCard } from '../src/companions';
 import type { ZonataCard } from '../src/zonata-card';
 import type { CardConfig } from '../src/types';
 import type { ZonataCardEditor } from '../src/editor/editor';
@@ -38,6 +39,15 @@ const LONG_NAMES = {
   'media_player.buero': 'Arbeitszimmer im Dachgeschoss links',
 };
 
+/** Begleitkarten über und unter der Hauptkarte, verbunden über `link`. */
+const companions = [
+  { kind: 'rooms', card: document.createElement('zonata-rooms-card') as ZonataRoomsCard },
+  {
+    kind: 'favorites',
+    card: document.createElement('zonata-favorites-card') as ZonataFavoritesCard,
+  },
+] as const;
+
 const config = {
   type: 'custom:zonata-card',
   entities: ['wohnzimmer', 'kueche', 'bad', 'buero', 'roam', 'terrasse'].map(
@@ -65,18 +75,22 @@ const initial = {
   ...applyScenario(createMockHass(), String(new FormData(form).get('scenario'))),
   hassUrl: (path = '') => new URL(path, location.origin).href,
 };
-const editor = document.createElement('zonata-card-editor') as ZonataCardEditor;
+/** Welche Karte der Editor bearbeitet: die Hauptkarte oder eine Begleitkarte. */
+const edited =
+  companions.find(({ kind }) => kind === new FormData(form).get('editor'))?.card ?? card;
+const editor = document.createElement(`${edited.localName}-editor`) as ZonataCardEditor;
 const editorArea = document.querySelector<HTMLElement>('#editor')!;
 const editorConfig = document.querySelector<HTMLElement>('#editor-config')!;
 document.querySelector('#editor-form')!.append(editor);
 const simulator = new Simulator(initial, (hass) => {
   card.hass = hass;
+  for (const companion of companions) companion.card.hass = hass;
   editor.hass = hass;
 });
 
 /** Zeigt Karte, Editor und die Konfiguration als Text, so wie sie gespeichert würde. */
 function show(next: CardConfig): void {
-  card.setConfig(next);
+  edited.setConfig(next);
   editor.setConfig(next);
   editorConfig.textContent = JSON.stringify(next, null, 2);
 }
@@ -99,9 +113,33 @@ function apply(): void {
   simulator.setLanguage(String(data.get('lang')));
   simulator.mode = data.get('services') as ServiceMode;
   simulator.favorites = data.get('favorites') as FavoritesMode;
-  editorArea.hidden = data.get('editor') !== 'on';
-  show({
+  editorArea.hidden = data.get('editor') === 'off';
+  const linked = data.get('companions') !== 'off';
+  for (const { kind, card: companion } of companions) {
+    const area = document.querySelector<HTMLElement>(`#${kind}-stage`)!;
+    const lines = Number(data.get(kind === 'rooms' ? 'rooms_rows' : 'fav_rows')) || undefined;
+    area.hidden = !linked;
+    area.style.width = `${width}px`;
+    area.style.height = lines ? `${lines * 64 - 8}px` : '';
+    if (!linked) {
+      companion.remove();
+      continue;
+    }
+    const style = kind === 'rooms' ? data.get('companions') : data.get('fav_style');
+    const next: CardConfig = {
+      type: `custom:zonata-${kind}-card`,
+      link: 'vorschau',
+      style: String(style),
+      ...(kind === 'rooms' && style === 'list' && { show_pause_all: true, show_group: true }),
+      ...(lines && { grid_options: { rows: lines } }),
+    };
+    companion.setConfig(next);
+    if (!companion.isConnected) area.append(companion);
+    if (companion === edited) show(next);
+  }
+  const main: CardConfig = {
     ...config,
+    ...(linked && { link: 'vorschau' }),
     ...(data.get('model') === 'hide' && { show_model: false }),
     ...(data.get('favorite_images') === 'off' && { show_favorite_images: false }),
     ...(HEIGHTS[String(data.get('height'))] ?? { height: Number(data.get('height')) }),
@@ -112,7 +150,9 @@ function apply(): void {
       show_quick_access: data.get('show_quick') === 'on',
     }),
     quick_access_style: data.get('quick') as CardConfig['quick_access_style'],
-  });
+  };
+  if (edited === card) show(main);
+  else card.setConfig(main);
 }
 
 /** Safari erlaubt nur 100 Änderungen der Adresse in 10 Sekunden, daher gesammelt. */
@@ -126,7 +166,7 @@ form.addEventListener('change', (event) => {
   const save = () => history.replaceState(null, '', `?${query}`);
   clearTimeout(saving);
   // Favoriten lädt die Karte einmal, die Lage gilt ab dem Start: Beides braucht ein Neuladen.
-  if (['favorites', 'scenario'].includes((event.target as HTMLSelectElement).name)) {
+  if (['favorites', 'scenario', 'editor'].includes((event.target as HTMLSelectElement).name)) {
     save();
     location.reload();
   } else {

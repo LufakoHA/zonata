@@ -1,12 +1,13 @@
 import { html, LitElement, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
-import { COLORS, parseConfig } from '../config';
+import { COLORS, normalize, parseConfig } from '../config';
 import { FavoritesController } from '../controllers/favorites';
+import { mainConfig } from '../controllers/link';
 import { loadFavorites } from '../data/favorites';
 import { findSonosPlayers, playState, roomName } from '../data/rooms';
 import { translator, type TextKey, type Translate } from '../localize';
 import { editorStyles } from '../styles';
-import type { CardConfig, ColorName, HomeAssistant } from '../types';
+import type { CardConfig, CardKind, ColorName, HomeAssistant } from '../types';
 import { favoritesListView } from './favorites-list';
 import { loadHaForm } from './load-form';
 import {
@@ -20,7 +21,7 @@ import {
   type FormData,
 } from './model';
 import { roomsListView } from './rooms-list';
-import { addPlayerSchema, GROUPS, groupSchema, type FormField, type Group } from './schema';
+import { addPlayerSchema, EDITOR_GROUPS, groupSchema, type FormField, type Group } from './schema';
 
 /** Theme-Variablen, mit denen eine eigene Farbe startet. */
 const THEME_COLORS: Record<ColorName, string> = {
@@ -33,6 +34,7 @@ const THEME_COLORS: Record<ColorName, string> = {
 };
 /** Felder mit einem erklärenden Satz darunter. */
 const HELP: ReadonlySet<string> = new Set([
+  'link',
   'title',
   'show_rooms',
   'quick_show',
@@ -67,7 +69,8 @@ export class ZonataCardEditor extends LitElement {
   private readonly _favorites = new FavoritesController(this, (entityId) =>
     loadFavorites(this.hass!, entityId),
   );
-  private _open = new Set<Group>(['rooms']);
+  protected readonly kind: CardKind = 'main';
+  private _opened?: Set<Group>;
 
   constructor() {
     super();
@@ -77,7 +80,11 @@ export class ZonataCardEditor extends LitElement {
   /** Eine ungültige Konfiguration lehnt der Editor ab, dann zeigt Home Assistant das YAML. */
   setConfig(config: CardConfig): void {
     parseConfig(config);
-    this._config = config;
+    this._config = normalize(config);
+  }
+
+  private get _open(): Set<Group> {
+    return (this._opened ??= new Set([EDITOR_GROUPS[this.kind][0]!]));
   }
 
   override connectedCallback(): void {
@@ -102,7 +109,7 @@ export class ZonataCardEditor extends LitElement {
     if (!this._ready) return nothing;
     const data = toForm(config, this._themeColors());
     return html`<div class="editor">
-      ${GROUPS.map(
+      ${EDITOR_GROUPS[this.kind].map(
         (group) =>
           html`<details
             data-group=${group}
@@ -130,7 +137,7 @@ export class ZonataCardEditor extends LitElement {
       <ha-form
         .hass=${hass}
         .data=${data}
-        .schema=${groupSchema(group, data, t)}
+        .schema=${groupSchema(group, data, t, this.kind)}
         .computeLabel=${(field: FormField) => this._label(field.name, t)}
         .computeHelper=${(field: FormField) =>
           HELP.has(field.name) ? t(`ed_${field.name}_help` as TextKey) : undefined}
@@ -161,7 +168,11 @@ export class ZonataCardEditor extends LitElement {
         custom: config.names?.[id]?.trim() || undefined,
       })),
       editing: this._editing,
-      automatic: !config.entities?.length,
+      hint: config.entities?.length
+        ? 'ed_entities_help'
+        : this.kind === 'main'
+          ? 'ed_entities_auto'
+          : 'ed_entities_linked',
       t,
       onEdit: (id) => void this._rename(id),
       onName: (id, name, refocus) => void this._setName(id, name, refocus),
@@ -289,9 +300,11 @@ export class ZonataCardEditor extends LitElement {
     this.requestUpdate();
   }
 
-  /** Räume der Karte; ohne Auswahl alle Sonos-Lautsprecher, wie in der Karte. */
+  /** Räume der Karte; ohne Auswahl die der Hauptkarte oder alle Sonos-Lautsprecher. */
   private _players(config: CardConfig, hass: HomeAssistant): string[] {
-    return config.entities?.length ? config.entities : findSonosPlayers(hass);
+    if (config.entities?.length) return config.entities;
+    const linked = this.kind === 'main' ? undefined : mainConfig(config.link)?.entities;
+    return linked?.length ? linked : findSonosPlayers(hass);
   }
 
   /** Favoriten kennt nur ein Sonos-Player; andere Player haben keine. */
@@ -317,6 +330,18 @@ export class ZonataCardEditor extends LitElement {
   }
 }
 
-if (!customElements.get('zonata-card-editor')) {
-  customElements.define('zonata-card-editor', ZonataCardEditor);
+class RoomsCardEditor extends ZonataCardEditor {
+  protected override readonly kind = 'rooms';
+}
+
+class FavoritesCardEditor extends ZonataCardEditor {
+  protected override readonly kind = 'favorites';
+}
+
+for (const [name, editor] of [
+  ['zonata-card-editor', ZonataCardEditor],
+  ['zonata-rooms-card-editor', RoomsCardEditor],
+  ['zonata-favorites-card-editor', FavoritesCardEditor],
+] as const) {
+  if (!customElements.get(name)) customElements.define(name, editor);
 }

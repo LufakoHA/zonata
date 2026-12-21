@@ -1,6 +1,6 @@
 # Funktionen
 
-Stand: Auftrag 8, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft, seither je Änderung nachgetragen.
+Stand: Auftrag 9, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft, seither je Änderung nachgetragen.
 
 ## Überblick
 
@@ -15,6 +15,7 @@ Stand: Auftrag 8, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
 - **Meldungen:** kurze Bestätigungen und Fehler in der Karte.
 - **Kartenhöhe und Scrollen:** Die Karte springt nicht. Längere Inhalte scrollen in der Karte.
 - **Ansichten (voll, mittel, mini):** auf schmalen Karten eine kompakte Ansicht, die volle öffnet sich als Fenster.
+- **Begleitkarten:** Raumwahl und Favoriten als eigene kleine Karten, verbunden mit der Hauptkarte.
 - **Lauftext:** zu lange Namen und Titel laufen langsam durch, statt abgeschnitten zu werden.
 - **Grafischer Editor:** alle Einstellungen in Home Assistant anklicken, ohne YAML.
 - **Vorschau:** die Karte ohne Home Assistant ansehen (für die Entwicklung).
@@ -106,7 +107,7 @@ Stand: Auftrag 8, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
 - **Beispiele:**
   - Gewählt ist „Wohnzimmer + Küche“, Tipp auf „Beispielradio“: Die ganze Gruppe spielt den Sender, oben steht „„Beispielradio“ läuft in Wohnzimmer + Küche.“
   - Läuft gerade ein Sender oder eine Playlist mit dem Namen eines Favoriten, hat dessen Kachel einen Rahmen in Akzentfarbe und den Zusatz „Läuft“. Kleine Kacheln tragen stattdessen ein Play-Zeichen, beim Starten eine Sanduhr; das Wort steht im Tooltip und für Bildschirmleser.
-- **Einstellungen:** `show_favorite_images` (Standard `true`). `false` lädt keine Favoritenbilder, alle Kacheln zeigen dann den Platzhalter. `show_favorites: false` blendet den Reiter aus. Den Schnellzugriff steuern `show_quick_access`, `quick_access_style`, `quick_access_count` und `quick_access_favorites`, siehe [Konfiguration](#konfiguration).
+- **Einstellungen:** `show_favorite_images` (Standard `true`). `false` lädt keine Favoritenbilder, alle Kacheln zeigen dann den Platzhalter. `show_favorites: false` blendet Reiter und Schnellzugriff aus. Den Schnellzugriff steuern `show_quick_access`, `quick_access_style`, `quick_access_count` und `quick_access_favorites`, siehe [Konfiguration](#konfiguration).
 - **Aufbau:** `src/data/favorites.ts` fragt den Medienbrowser von Home Assistant (`media_player/browse_media`): erst die Favoriten, dann jeden Ordner (Playlists, Radio …). Der Ordnername steht als Art unter dem Titel. Abgespielt wird mit `media_player.play_media`, Art `favorite_item_id`, immer am Koordinator der Gruppe. `src/controllers/favorites.ts` hält die Liste, `src/views/favorites.ts` zeichnet. Zu den Bildern siehe [ADR 0002](adr/0002-favoritenbilder.md).
 - **Rechte und Grenzen:**
   - Reiter und Schnellzugriff gibt es nur, wenn der gewählte Raum ein Sonos-Player ist. In einer gemischten Gruppe zählt der Hauptraum (Koordinator).
@@ -225,6 +226,56 @@ Stand: Auftrag 8, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
   - Die Favoritenreihe fehlt in der mittleren Ansicht: Die Karte ist niedriger als etwa 390 px, oder der gewählte Raum ist kein Sonos-Player.
   - Der Raumname endet in der Kopfzeile mit „…“: Der Lauftext ist aus (siehe [Lauftext](#lauftext)). Den vollen Namen zeigen der Tooltip, das Räume-Fenster und die volle Ansicht.
 
+## Begleitkarten
+
+- **Wozu:** Raumwahl und Favoriten als eigene kleine Karten, frei im Dashboard angeordnet, etwa eine flache Raumleiste oben, darunter die Wiedergabe und die Favoriten.
+- **Aufruf:** „Karte hinzufügen“ und dann „Zonata for Sonos – Rooms“ oder „Zonata for Sonos – Favorites“. Als YAML: `custom:zonata-rooms-card` und `custom:zonata-favorites-card`. Eine weitere Ressource ist nicht nötig.
+- **Verbindung:** Karten mit demselben `link` teilen den gewählten Raum.
+  - Die Auswahl gilt nur auf diesem Gerät. Handy und iPad beeinflussen sich nicht.
+  - Nach dem Neuladen ist der zuletzt gewählte Raum wieder da.
+  - Zwei Hauptkarten mit verschiedenem `link` bleiben getrennt. Ohne `link` verhält sich jede Karte für sich.
+  - Trägt eine Hauptkarte auf der Seite schon einen `link`, schlägt die Kartenauswahl ihn vor.
+- **Raum-Karte** (`style`):
+  - `chips` (Standard): flache Leiste zum Wischen mit Cover und Name. Spielende Räume tragen Balken, der gewählte einen Rahmen.
+  - `list`: Liste mit Cover, Name, Titel und Zustand, oben „x aktiv“. `show_group: true` und `show_pause_all: true` ergänzen die Knöpfe „Gruppieren“ und „Alle Räume pausieren“.
+- **Favoriten-Karte** (`style`): `grid` (Standard) als Raster, `row` als wischbare Reihe. Die Zahl der Kacheln richtet sich nach Breite und Höhe, ohne feste Zeilenzahl sind es höchstens zwei Reihen. Ein Tipp spielt den Favoriten im gewählten Raum, der laufende trägt ein Play-Zeichen.
+- **Beispiel:**
+
+  ```yaml
+  - type: custom:zonata-rooms-card
+    link: handy
+  - type: custom:zonata-card
+    link: handy
+    layout: medium
+  - type: custom:zonata-favorites-card
+    link: handy
+  ```
+
+  Ein Tipp auf „Büro“ in der Leiste zeigt in der Hauptkarte das Büro, ein Tipp auf einen Favoriten spielt dort.
+- **Hauptkarte daneben:** Raumliste und Räume-Symbol entfallen, solange eine Raum-Karte verbunden ist, Reiter und Schnellzugriff neben einer Favoriten-Karte. „Gruppieren“ bleibt als eigenes Symbol. `show_rooms: true` und `show_favorites: true` zeigen trotzdem beides.
+- **Einstellungen:** im Editor oder als YAML.
+
+  | Schlüssel | Karte | Standard | Bedeutung |
+  | --- | --- | --- | --- |
+  | `link` | beide | – | Name der Verbindung, bis 50 Zeichen |
+  | `style` | beide | `chips`, `grid` | Darstellung |
+  | `entities` | Räume | wie Hauptkarte | Räume in Reihenfolge |
+  | `names`, `show_model` | Räume | wie Hauptkarte | Anzeigenamen, Modell in der Liste |
+  | `show_group`, `show_pause_all` | Räume, `list` | `false` | Knöpfe unter der Liste |
+  | `title` | Räume `list`, Favoriten | „Räume & Gruppen“, keine | Überschrift |
+  | `quick_access_favorites` | Favoriten | wie Hauptkarte | Auswahl und Reihenfolge |
+  | `quick_access_count` | Favoriten | so viele, wie passen | feste höchste Zahl, 1 bis 24 |
+  | `show_favorite_images` | Favoriten | wie Hauptkarte | `false` lädt keine Bilder |
+  | `marquee`, `colors` | beide | wie Hauptkarte | Lauftext, eigene Farben |
+
+  Kleinste Größe im Abschnitte-Layout (Spalten × Zeilen): Leiste und Favoriten 3 × 1, Liste 6 × 2, je Knopf darunter eine Zeile mehr.
+- **Aufbau:** `src/companions.ts` (beide Karten), `src/base-card.ts` (Gemeinsames mit der Hauptkarte), `src/controllers/link.ts` (Verbindung). Entscheidung in [ADR 0008](adr/0008-begleitkarten.md).
+- **Rechte und Grenzen:** Die Raumwahl ändert nichts in Home Assistant, sie steht im Speicher des Browsers. Verbunden sind Karten in derselben Dashboard-Ansicht.
+- **Fehlerbilder:**
+  - „Nicht verbunden“: Keine andere Karte in dieser Ansicht hat denselben `link`. Groß- und Kleinschreibung zählt. Die Karte arbeitet trotzdem, wählt den Raum aber nur für sich.
+  - „Dieser Raum ist kein Sonos-Lautsprecher“: Favoriten gibt es nur für Sonos. Wähle einen anderen Raum.
+  - Nach dem Neuladen ist wieder der erste spielende Raum gewählt: Der Browser löscht oder sperrt den Speicher, etwa im privaten Modus.
+
 ## Lauftext
 
 - **Wozu:** Lange Raum-, Gruppen- und Titelnamen ganz lesen, auch auf schmalen Karten.
@@ -285,8 +336,9 @@ quick_access_style: grid
 | `entities` | alle gefundenen Sonos-Player | Räume in der gewünschten Reihenfolge; eine leere Liste gilt wie keine Angabe |
 | `title` | „Räume & Gruppen“ | Überschrift der Raumliste |
 | `names` | Namen aus Home Assistant | eigene Anzeigenamen, je Player eine Zeile, etwa `media_player.kueche: Kochen` |
-| `show_rooms` | `true` | `false` blendet Raumliste und Räume-Symbol aus |
-| `show_favorites` | `true` | `false` blendet den Reiter „Sonos Favoriten“ aus |
+| `link` | – | Name der Verbindung mit [Begleitkarten](#begleitkarten), etwa `handy` |
+| `show_rooms` | `true`, mit verbundener Raum-Karte aus | `false` blendet Raumliste und Räume-Symbol aus, `true` zeigt sie auch neben einer Raum-Karte. `show_room_select` ist ein zweiter Name dafür |
+| `show_favorites` | `true`, mit verbundener Favoriten-Karte aus | `false` blendet den Reiter „Sonos Favoriten“ und den Schnellzugriff aus, `true` zeigt beides auch neben einer Favoriten-Karte |
 | `show_group`, `show_sound`, `show_sleep_timer` | `true` | `false` blendet den jeweiligen Knopf aus |
 | `sound_controls` | alle | Liste aus `bass`, `treble`, `loudness`, `night_mode`, `dialog_level` |
 | `show_model` | `true` | `false` blendet das Lautsprechermodell in Liste, Kopfzeile und Gruppenfenster aus |
@@ -324,7 +376,7 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 - **Wozu:** Die Karte ohne Home Assistant und ohne Lautsprecher ansehen.
 - **Aufruf:** im Projektordner `npm run dev`, dann `http://127.0.0.1:5190/` im Browser öffnen. Beenden mit Strg+C.
 - **Beispiele:** `http://127.0.0.1:5190/?width=390&theme=light&lang=en` zeigt die helle Handy-Ansicht (mittel) auf Englisch, `…&layout=full` die volle Ansicht in Handy-Breite.
-- **Einstellungen:** Auswahlfelder für Breite, Farben, Sprache, Dienste, Modell (`show_model`), Favoriten (normal, viele mit 30 Einträgen, keine, Ladefehler; lädt die Seite neu), Favoritenbilder (`show_favorite_images`), Höhe (automatisch, fest 480 px, höchstens 560 px), Ansicht (`layout`: automatisch, voll, mittel, mini), Spalten, Zeilen und Abschnitt (stellen das Abschnitte-Layout nach), Raumnamen (kurz oder lang), Lauftext (`marquee`), Schnellzugriff (`quick_access_style`: Raster, Reihe, aus), Schnellzugriff zeigen (`show_quick_access`), Lage (besondere Zustände: kein Lautsprecher erreichbar, es läuft nichts, spielt ohne Titel, „Bad“ ist kein Sonos, ohne Klangeinstellungen, Gruppe zerfällt nach 8 Sekunden; lädt die Seite neu) und Editor (`editor=on`, zeigt den grafischen Editor mit einfachen Ersatzfeldern und die Konfiguration als Text). Die Auswahl steht in der Adresse und übersteht ein Neuladen. Namen in der Adresse: `width`, `theme` (`none`, `dark`, `light`, `nachtglas`), `lang`, `services`, `model`, `favorites`, `favorite_images`, `height` (`auto`, `fixed`, `max` oder eine Zahl), `layout`, `columns` (3 bis 12), `rows` (2 bis 12), `section` (`320`, `374`, `500`, `1016`), `names` (`short`, `long`), `marquee` (`on`, `off`), `quick`, `show_quick` (`default`, `on`, `off`), `scenario` (`normal`, `offline`, `idle`, `untitled`, `foreign`, `no_eq`, `dissolve`). `width` nimmt auch jede Zahl, etwa `width=720`. Steht ein Name doppelt in der Adresse, gilt der letzte. „Dienste“ stellt langsame Antworten, einen Lautsprecher ohne Reaktion und Fehler nach. Neu laden setzt alles zurück.
+- **Einstellungen:** Auswahlfelder für Breite, Farben, Sprache, Dienste, Modell (`show_model`), Favoriten (normal, viele mit 30 Einträgen, keine, Ladefehler; lädt die Seite neu), Favoritenbilder (`show_favorite_images`), Begleitkarten (`companions`: Räume als Leiste oder Liste, dazu `fav_style`, `rooms_rows`, `fav_rows`), Editor (Haupt-, Raum- oder Favoriten-Karte), Höhe (automatisch, fest 480 px, höchstens 560 px), Ansicht (`layout`: automatisch, voll, mittel, mini), Spalten, Zeilen und Abschnitt (stellen das Abschnitte-Layout nach), Raumnamen (kurz oder lang), Lauftext (`marquee`), Schnellzugriff (`quick_access_style`: Raster, Reihe, aus), Schnellzugriff zeigen (`show_quick_access`), Lage (besondere Zustände: kein Lautsprecher erreichbar, es läuft nichts, spielt ohne Titel, „Bad“ ist kein Sonos, ohne Klangeinstellungen, Gruppe zerfällt nach 8 Sekunden; lädt die Seite neu) und Editor (`editor=on`, zeigt den grafischen Editor mit einfachen Ersatzfeldern und die Konfiguration als Text). Die Auswahl steht in der Adresse und übersteht ein Neuladen. Namen in der Adresse: `width`, `theme` (`none`, `dark`, `light`, `nachtglas`), `lang`, `services`, `model`, `favorites`, `favorite_images`, `height` (`auto`, `fixed`, `max` oder eine Zahl), `layout`, `columns` (3 bis 12), `rows` (2 bis 12), `section` (`320`, `374`, `500`, `1016`), `names` (`short`, `long`), `marquee` (`on`, `off`), `quick`, `show_quick` (`default`, `on`, `off`), `scenario` (`normal`, `offline`, `idle`, `untitled`, `foreign`, `no_eq`, `dissolve`). `width` nimmt auch jede Zahl, etwa `width=720`. Steht ein Name doppelt in der Adresse, gilt der letzte. „Dienste“ stellt langsame Antworten, einen Lautsprecher ohne Reaktion und Fehler nach. Neu laden setzt alles zurück.
 - **Aufbau:** `dev/`, mit nachgestellten Daten aus `dev/mock-hass.ts`, besonderen Lagen aus `dev/scenarios.ts` und nachgestellten Diensten aus `dev/simulator.ts`.
 - **Rechte und Grenzen:** nur am eigenen Rechner erreichbar, keine Verbindung zu Home Assistant, kein Teil des Bundles.
 - **Fehlerbilder:** „Port 5190 is already in use“: Es läuft schon eine Vorschau.
@@ -363,6 +415,8 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 | Pfeil-Symbol oder Tipp auf das Cover (mittlere und Mini-Ansicht) | volle Ansicht als Fenster öffnen |
 | X, Escape, Tipp daneben, nach unten wischen | volle Ansicht schließen |
 | „⋯“ in der Kopfzeile (schmale Karte) | Menü mit Räume, Klang & EQ, Timer, Gruppieren und voller Ansicht |
+| Chip oder Zeile in der Raum-Karte | Raum in allen verbundenen Karten wählen |
+| Kachel in der Favoriten-Karte | Favorit im gewählten Raum spielen |
 | Wischen in der Favoritenreihe (`quick_access_style: row`) | weitere Favoriten zeigen |
 | Mausrad, Wischen, Bild ab/auf in Liste oder Favoriten | in der Karte scrollen |
 | Play/Pause, Zurück, Weiter, Zufall, Wiederholen | steuert Raum oder Gruppe |

@@ -42,17 +42,30 @@ export interface HomeAssistant {
 export type SoundControl = 'bass' | 'treble' | 'loudness' | 'night_mode' | 'dialog_level';
 export type ColorName = 'accent' | 'surface' | 'raised' | 'border' | 'text' | 'text_muted';
 
+/** Hauptkarte oder eine der Begleitkarten. */
+export type CardKind = 'main' | 'rooms' | 'favorites';
+
 export interface CardConfig {
   type: string;
+  /** Verbindet Haupt- und Begleitkarten mit demselben Namen, siehe ADR 0008. */
+  link?: string;
+  /** Darstellung einer Begleitkarte: Räume `chips` oder `list`, Favoriten `grid` oder `row`. */
+  style?: string;
+  /** Raum-Karte als Liste: Knopf „Alle Räume pausieren“. Standard: aus. */
+  show_pause_all?: boolean;
+  /** Größe im Abschnitte-Layout. Das trägt Home Assistant ein. */
+  grid_options?: { rows?: number | 'auto'; columns?: number | 'full' };
   /** Überschrift der Raumliste. */
   title?: string;
   /** Sonos-Player in der gewünschten Reihenfolge. Ohne Angabe alle gefundenen. */
   entities?: string[];
   /** Eigene Namen je Player, etwa `media_player.wohnzimmer: Stube`. */
   names?: Record<string, string>;
-  /** `false` blendet Raumliste und Räume-Knopf aus. */
+  /** `false` blendet Raumliste und Räume-Knopf aus. Ohne Angabe auch, wenn eine Raum-Karte verbunden ist. */
   show_rooms?: boolean;
-  /** `false` blendet den Reiter „Sonos Favoriten“ aus. */
+  /** Zweiter Name für `show_rooms`. */
+  show_room_select?: boolean;
+  /** `false` blendet Reiter und Schnellzugriff der Favoriten aus. Ohne Angabe auch, wenn eine Favoriten-Karte verbunden ist. */
   show_favorites?: boolean;
   /** `false` blendet den Knopf „Gruppieren“ aus. */
   show_group?: boolean;

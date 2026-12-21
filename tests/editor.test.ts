@@ -13,7 +13,7 @@ import {
   toggleFavorite,
 } from '../src/editor/model';
 import { dropIndex } from '../src/editor/reorder';
-import { addPlayerSchema, GROUPS, groupSchema, type FormField } from '../src/editor/schema';
+import { addPlayerSchema, EDITOR_GROUPS, groupSchema, type FormField } from '../src/editor/schema';
 import { translator } from '../src/localize';
 import type { CardConfig, HomeAssistant } from '../src/types';
 import '../src/zonata-card';
@@ -160,9 +160,9 @@ describe('Formular und Konfiguration', () => {
       fields.flatMap((field) => (field.schema ? names(field.schema) : [field.name]));
     for (const language of ['de', 'en']) {
       const t = translator({ language } as HomeAssistant);
-      const fields = GROUPS.flatMap((group) => groupSchema(group, data, t)).concat(
-        addPlayerSchema([LIVING]),
-      );
+      const fields = EDITOR_GROUPS.main
+        .flatMap((group) => groupSchema(group, data, t))
+        .concat(addPlayerSchema([LIVING]));
       const all = names(fields);
       expect(new Set(all).size).toBe(all.length);
       expect(JSON.stringify(fields)).not.toContain('undefined');
@@ -366,7 +366,7 @@ describe('Editor im Ganzen', () => {
 
   it('zeigt jede Gruppe, auch die Farben im Raster ohne Namen', async () => {
     const { open } = await mountEditor(base({ colors: { accent: '#ff8800' } }));
-    for (const group of GROUPS) {
+    for (const group of EDITOR_GROUPS.main) {
       const fields = (await open(group)).querySelectorAll('ha-form label');
       expect(fields.length, group).toBeGreaterThan(0);
     }
@@ -434,6 +434,7 @@ describe('Wirkung in der Karte', () => {
     expect(view.card.style.getPropertyValue('--zonata-accent')).toBe('#ff8800');
     expect(view.card.style.getPropertyValue('--zonata-text-muted')).toBe('#aabbcc');
     view.card.setConfig(base());
+    await view.card.updateComplete;
     expect(view.card.style.getPropertyValue('--zonata-accent')).toBe('');
   });
 });

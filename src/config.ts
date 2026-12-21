@@ -1,6 +1,8 @@
-import type { CardConfig, ColorName, SoundControl } from './types';
+import type { CardConfig, CardKind, ColorName, SoundControl } from './types';
 
 const PLAYER_ID = /^media_player\.[a-z0-9_]+$/;
+export const isPlayerId = (id: unknown): id is string =>
+  typeof id === 'string' && PLAYER_ID.test(id);
 /** Die Sonos-Integration nimmt höchstens 86399 Sekunden. */
 export const MAX_SLEEP_MINUTES = 1439;
 export const SLEEP_MINUTES = [15, 30, 45, 60, 90];
@@ -9,6 +11,13 @@ export const MIN_HEIGHT = 240;
 export const MAX_HEIGHT = 2000;
 /** Unter dieser Kartenbreite zeigt `layout: auto` die mittlere Ansicht. */
 export const LAYOUT_BREAKPOINT = 600;
+/** Darstellungen der Begleitkarten, die erste ist der Standard. */
+export const STYLES: Record<CardKind, readonly string[]> = {
+  main: [],
+  rooms: ['chips', 'list'],
+  favorites: ['grid', 'row'],
+};
+export const MAX_LINK = 50;
 export const LAYOUTS = ['auto', 'full', 'medium', 'mini'] as const;
 export const QUICK_ACCESS_STYLES = ['grid', 'row', 'off'] as const;
 
@@ -35,6 +44,8 @@ const FLAGS = [
   'show_favorite_images',
   'show_quick_access',
   'show_rooms',
+  'show_room_select',
+  'show_pause_all',
   'show_favorites',
   'show_group',
   'show_sound',
@@ -54,8 +65,22 @@ const oneOf = (key: string, value: unknown, allowed: readonly string[]) => {
 const isPixels = (value: unknown) =>
   Number.isInteger(value) && (value as number) >= MIN_HEIGHT && (value as number) <= MAX_HEIGHT;
 
+/** Art der Karte laut `type`. */
+export function cardKind(config: CardConfig): CardKind {
+  const [, kind] = /-(rooms|favorites)-card$/.exec(config.type) ?? [];
+  return (kind as CardKind | undefined) ?? 'main';
+}
+
+/** `show_room_select` ist ein zweiter Name für `show_rooms`. */
+export function normalize(config: CardConfig): CardConfig {
+  if (config?.show_room_select === undefined) return config;
+  const { show_room_select: show, ...rest } = config;
+  return { show_rooms: show, ...rest };
+}
+
 /** Prüft die Konfiguration. Eine Ausnahme zeigt Home Assistant als Fehlerkarte an. */
-export function parseConfig(config: CardConfig): CardConfig {
+export function parseConfig(source: CardConfig): CardConfig {
+  const config = normalize(source);
   if (!config || typeof config !== 'object') throw new Error('Invalid configuration');
   const { entities, title } = config;
   if (title !== undefined && typeof title !== 'string') throw new Error('"title" must be a text');
@@ -64,6 +89,12 @@ export function parseConfig(config: CardConfig): CardConfig {
       throw new Error(`"${key}" must be true or false`);
     }
   }
+  const { link, style } = config;
+  if (link !== undefined && (typeof link !== 'string' || !link.trim() || link.length > MAX_LINK)) {
+    throw new Error(`"link" must be a name with up to ${MAX_LINK} characters`);
+  }
+  const styles = STYLES[cardKind(config)];
+  if (styles.length) oneOf('style', style, styles);
   const minutes = config.sleep_timer_minutes;
   if (
     minutes !== undefined &&
@@ -135,7 +166,7 @@ export function parseConfig(config: CardConfig): CardConfig {
   if (entities === undefined) return { ...config };
   if (!Array.isArray(entities)) throw new Error('"entities" must be a list of media players');
   for (const id of entities) {
-    if (typeof id !== 'string' || !PLAYER_ID.test(id)) {
+    if (!isPlayerId(id)) {
       throw new Error(`"entities": "${String(id)}" is not a media player`);
     }
   }

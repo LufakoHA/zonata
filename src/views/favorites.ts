@@ -114,8 +114,7 @@ function tile(
 /** Schnellzugriff unter der Wiedergabe. Ohne Favoriten entfällt er ganz. */
 export function quickFavoritesView(
   options: FavoritesOptions,
-  /** Fehlt, wenn der Reiter „Sonos Favoriten“ ausgeblendet ist. */
-  onShowAll: (() => void) | undefined,
+  onShowAll: () => void,
   style: QuickStyle = { row: false, small: false },
   count?: number,
 ): TemplateResult | typeof nothing {
@@ -124,13 +123,7 @@ export function quickFavoritesView(
     <div class="quick-inner">
       <div class="section-head">
         <h3 id="quick-title">${options.t('quick_favorites')}</h3>
-        ${
-          onShowAll
-            ? html`<button type="button" class="link" @click=${onShowAll}>
-                ${options.t('show_all')}
-              </button>`
-            : nothing
-        }
+        <button type="button" class="link" @click=${onShowAll}>${options.t('show_all')}</button>
       </div>
       ${quickList(options, count, style)}
     </div>
@@ -162,10 +155,12 @@ function quickList(options: FavoritesOptions, count: number | undefined, style: 
   </ul>`;
 }
 
-/** Reiter mit allen Favoriten, Lade-, Leer- und Fehlerzustand. */
-export function favoritesView(
+/** Alle Favoriten als Liste oder als Kacheln (`quick`), sonst Lade-, Leer- oder Fehlerzustand. */
+export function favoritesContent(
   options: FavoritesOptions,
   onRetry: (() => void) | undefined,
+  quick?: QuickStyle,
+  count?: number,
 ): TemplateResult {
   const { state, t } = options;
   const notice = (text: string, retry = false) =>
@@ -177,15 +172,22 @@ export function favoritesView(
           : nothing
       }
     </div>`;
-  let content: TemplateResult;
-  if (!onRetry && state.status !== 'ready') content = notice(t('favorites_no_player'));
-  else if (state.status === 'error') content = notice(t('favorites_error'), true);
-  else if (state.status !== 'ready') content = notice(t('favorites_loading'));
-  else if (!options.tiles.length) content = notice(t('favorites_empty'), true);
-  else
-    content = html`<ul class="favorite-grid">
-      ${options.tiles.map((info) => tile(options, info, false))}
-    </ul>`;
+  if (!onRetry && state.status !== 'ready') return notice(t('favorites_no_player'));
+  if (state.status === 'error') return notice(t('favorites_error'), true);
+  if (state.status !== 'ready') return notice(t('favorites_loading'));
+  if (!(options.quick ?? options.tiles).length) return notice(t('favorites_empty'), true);
+  if (quick) return quickList(options, count, quick);
+  return html`<ul class="favorite-grid">
+    ${options.tiles.map((info) => tile(options, info, false))}
+  </ul>`;
+}
+
+/** Reiter mit allen Favoriten. */
+export function favoritesView(
+  options: FavoritesOptions,
+  onRetry: (() => void) | undefined,
+): TemplateResult {
+  const { t } = options;
   return html`<section class="favorites" aria-labelledby="favorites-title">
     <h3 id="favorites-title">${t('tab_favorites')}</h3>
     <p class="muted">
@@ -195,20 +197,27 @@ export function favoritesView(
           : t('favorites_room_unavailable', { room: options.room })
       }
     </p>
-    ${content}
+    ${favoritesContent({ ...options, quick: undefined }, onRetry)}
   </section>`;
 }
 
 /**
- * Lässt von `one-row` nur die Kacheln der ersten Reihe stehen. Der Browser verteilt die Spalten,
+ * Lässt von `one-row` nur die Kacheln der ersten Reihen stehen (`fill`: bis zur Höhe der Liste). Der Browser verteilt die Spalten,
  * hier wird nur gezählt; ausgeblendete Kacheln sind auch mit der Tastatur nicht erreichbar.
  */
-export function fitTiles(root: ParentNode): void {
+export function fitTiles(root: ParentNode, rows: number | 'fill' = 1): void {
   for (const list of root.querySelectorAll<HTMLElement>('.one-row')) {
     const columns = getComputedStyle(list).gridTemplateColumns;
     // Ohne Layout, etwa ausgeblendet, steht hier noch die Regel statt der Spaltenbreiten.
     if (!/^[\d.]+px/.test(columns)) continue;
-    const count = columns.split(' ').length;
+    let lines = rows;
+    if (lines === 'fill') {
+      const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
+      // Kacheln sind quadratisch, die Spaltenbreite ist also auch ihre Höhe.
+      const line = parseFloat(columns) + gap;
+      lines = Math.max(1, Math.floor((list.clientHeight + gap + 1) / line));
+    }
+    const count = columns.split(' ').length * lines;
     [...list.children].forEach((item, index) => item.toggleAttribute('hidden', index >= count));
   }
 }

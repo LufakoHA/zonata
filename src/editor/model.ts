@@ -1,12 +1,20 @@
-import { COLORS, LAYOUT_BREAKPOINT, parseConfig, SLEEP_MINUTES, SOUND_CONTROLS } from '../config';
+import {
+  cardKind,
+  COLORS,
+  LAYOUT_BREAKPOINT,
+  parseConfig,
+  SLEEP_MINUTES,
+  SOUND_CONTROLS,
+  STYLES,
+} from '../config';
 import type { CardConfig, ColorName, SoundControl } from '../types';
 
 /** Felder, wie `ha-form` sie bekommt und zurückgibt. */
 export type FormData = Record<string, unknown>;
 type Rgb = [number, number, number];
 
-/** Schalter, die ohne Angabe an sind. */
-export const ON_BY_DEFAULT = [
+/** Schalter im Editor. */
+export const TOGGLES = [
   'show_rooms',
   'show_favorites',
   'show_group',
@@ -15,7 +23,12 @@ export const ON_BY_DEFAULT = [
   'show_model',
   'show_favorite_images',
   'marquee',
+  'show_pause_all',
 ] as const;
+type Toggle = (typeof TOGGLES)[number];
+/** Ohne Angabe ist alles an, nur die Knöpfe unter der Raum-Karte nicht. */
+const onByDefault = (config: CardConfig, key: Toggle) =>
+  key !== 'show_pause_all' && !(key === 'show_group' && cardKind(config) === 'rooms');
 /** Höhe beim Umstellen von „automatisch“ auf Pixel. */
 const START_HEIGHT = 560;
 
@@ -36,6 +49,8 @@ export function toForm(
 ): FormData {
   const data: FormData = {
     title: config.title ?? '',
+    link: config.link ?? '',
+    style: config.style ?? STYLES[cardKind(config)][0],
     sound_controls: config.sound_controls ?? [...SOUND_CONTROLS],
     sleep_timer_minutes: (config.sleep_timer_minutes ?? SLEEP_MINUTES).map(String),
     layout: config.layout ?? 'auto',
@@ -47,7 +62,7 @@ export function toForm(
     quick_access_style: config.quick_access_style ?? 'grid',
     quick_access_count: config.quick_access_count,
   };
-  for (const key of ON_BY_DEFAULT) data[key] = config[key] !== false;
+  for (const key of TOGGLES) data[key] = config[key] ?? onByDefault(config, key);
   for (const name of COLORS) {
     const color = config.colors?.[name];
     data[customColorField(name)] = color !== undefined;
@@ -92,12 +107,18 @@ export function applyForm(
       const name = key.slice('color:'.length) as ColorName;
       const color = toHex(entry);
       if (color && value[customColorField(name)]) set('colors', { ...colors, [name]: color });
-    } else if ((ON_BY_DEFAULT as readonly string[]).includes(key)) {
-      set(key as (typeof ON_BY_DEFAULT)[number], Boolean(entry), true);
+    } else if ((TOGGLES as readonly string[]).includes(key)) {
+      set(key as Toggle, Boolean(entry), onByDefault(config, key as Toggle));
     } else {
       switch (key) {
         case 'title':
           set('title', String(entry ?? ''), '');
+          break;
+        case 'link':
+          set('link', String(entry ?? '').trim(), '');
+          break;
+        case 'style':
+          set('style', entry as string, STYLES[cardKind(config)][0]);
           break;
         case 'sound_controls': {
           const chosen = (entry as SoundControl[]) ?? [];

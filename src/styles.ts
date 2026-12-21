@@ -1499,8 +1499,9 @@ export const styles = css`
     height: 14px;
   }
 
-  /* Eine wischbare Reihe statt des Rasters. */
-  .favorite-grid.swipe {
+  /* Eine wischbare Reihe statt des Rasters, auch für die Räume. */
+  .favorite-grid.swipe,
+  .chips {
     --_start: 0px;
     --_end: 0px;
     display: flex;
@@ -1508,6 +1509,7 @@ export const styles = css`
     overflow: auto hidden;
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
+    scroll-padding-inline: 8px;
     scrollbar-width: none;
     mask-image: linear-gradient(
       to right,
@@ -1518,15 +1520,15 @@ export const styles = css`
     );
   }
 
-  .favorite-grid.swipe::-webkit-scrollbar {
+  .hscroller::-webkit-scrollbar {
     display: none;
   }
 
-  .favorite-grid.swipe[data-fade-start] {
+  .hscroller[data-fade-start] {
     --_start: 32px;
   }
 
-  .favorite-grid.swipe[data-fade-end] {
+  .hscroller[data-fade-end] {
     --_end: 32px;
   }
 
@@ -2094,6 +2096,178 @@ export const styles = css`
     .mini[data-fit='tight'] .compact-body {
       padding-block: 0;
     }
+  }
+
+  /* Begleitkarten: Räume als Leiste oder Liste, Favoriten als Kacheln */
+
+  .companion {
+    --_fade: 32px;
+    justify-content: center;
+  }
+
+  .companion > .message {
+    padding: 12px;
+    font-size: 14px;
+  }
+
+  .companion > .toast-area {
+    top: 0;
+    margin: 0 6px;
+  }
+
+  .companion .toast {
+    margin-top: 6px;
+    padding: 6px 14px;
+    font-size: 13px;
+  }
+
+  .companion-head {
+    display: flex;
+    flex: none;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px 8px;
+  }
+
+  .companion-head h2 {
+    font-size: 15px;
+  }
+
+  .companion > .rooms {
+    gap: 4px;
+    padding: 4px 8px 8px;
+  }
+
+  .companion .room {
+    padding: 8px;
+  }
+
+  .companion .rooms-actions {
+    padding: 8px 12px;
+  }
+
+  @container zonata (max-width: 239.98px) {
+    .companion .rooms-actions .secondary {
+      padding: 4px;
+      font-size: 12px;
+    }
+  }
+
+  .link-hint {
+    padding: 4px 16px 8px;
+    font-size: 13px;
+  }
+
+  .chips {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    align-items: center;
+    padding: 5px 8px;
+    list-style: none;
+  }
+
+  .chips > li {
+    flex: none;
+  }
+
+  .chips > .link-hint {
+    max-width: 260px;
+    padding: 0;
+    font-size: 12px;
+  }
+
+  .chip {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 5px 12px 5px 6px;
+    background: var(--_raised);
+    border-color: var(--_border);
+    border-radius: 999px;
+  }
+
+  .chip[aria-current='true'] {
+    border-color: var(--_accent);
+    box-shadow: inset 0 0 0 1px var(--_accent);
+  }
+
+  .chip:hover {
+    border-color: var(--_muted);
+  }
+
+  .chip:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .chip-cover {
+    width: 32px;
+    height: 32px;
+    overflow: hidden;
+    border-radius: 50%;
+  }
+
+  .chip-cover .icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .chip-name {
+    max-width: 150px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .favorites-card .favorite-grid.quick {
+    --_tile: 56px;
+    gap: 8px;
+  }
+
+  .companion > .favorite-grid {
+    flex: 1 1 auto;
+    align-content: center;
+    min-height: 0;
+    padding: 8px;
+  }
+
+  .companion > .companion-head + .favorite-grid {
+    padding-top: 0;
+  }
+
+  .companion > .swipe {
+    flex: none;
+  }
+
+  .companion > .favorite-grid.swipe > li {
+    flex-basis: 80px;
+  }
+
+  .companion > .favorites-notice {
+    margin: 8px;
+    padding: 12px;
+  }
+
+  /* Eine Zeile im Raster (56 px): nur die Kacheln, so hoch wie ein Finger. */
+  :host([data-flat]) .favorites-card > :is(.companion-head, .link-hint) {
+    display: none;
+  }
+
+  :host([data-flat]) .companion > .favorite-grid {
+    padding: 5px 8px;
+  }
+
+  :host([data-flat]) .companion > .favorite-grid {
+    --_tile: 44px;
+  }
+
+  :host([data-flat]) .favorite-art {
+    height: 42px;
+    aspect-ratio: auto;
+  }
+
+  :host([data-flat]) .companion > .favorite-grid.swipe > li {
+    flex-basis: 44px;
   }
 
   /* Raumliste als Fenster */

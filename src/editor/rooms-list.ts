@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import type { Translate } from '../localize';
+import type { TextKey, Translate } from '../localize';
 import { closeIcon, dragIcon, pencilIcon } from '../views/icons';
 import { startDrag } from './reorder';
 
@@ -16,8 +16,8 @@ export interface RoomsListOptions {
   rooms: readonly RoomRow[];
   /** Zeile, deren Anzeigename gerade bearbeitet wird. */
   editing: string | undefined;
-  /** Die Räume stehen nicht in der Konfiguration, es sind alle gefundenen. */
-  automatic: boolean;
+  /** Woher die Räume kommen. */
+  hint: TextKey;
   t: Translate;
   onEdit: (id: string) => void;
   /** `undefined`: abgebrochen. `refocus`: Der Fokus kehrt zum Stift zurück. */
@@ -31,7 +31,7 @@ export function roomsListView(options: RoomsListOptions): TemplateResult {
   const { rooms, editing, t } = options;
   return html`<fieldset class="rooms">
     <legend>${t('ed_entities')}</legend>
-    <p class="hint">${t(options.automatic ? 'ed_entities_auto' : 'ed_entities_help')}</p>
+    <p class="hint">${t(options.hint)}</p>
     <ul>
       ${repeat(
         rooms,

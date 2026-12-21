@@ -12,7 +12,7 @@ import {
   transportView,
   type ControlActions,
 } from './controls';
-import { expandIcon, moonIcon, soundIcon, speakerIcon } from './icons';
+import { expandIcon, groupIcon, moonIcon, soundIcon, speakerIcon } from './icons';
 import { iconButton, menuView, type HeadAction } from './menu';
 import { marqueeView } from './marquee';
 import type { RoomPopover } from './volume';
@@ -37,6 +37,7 @@ export interface CompactOptions {
   favorites: TemplateResult | typeof nothing;
   /** Fehlt ein Eintrag, entfällt der Knopf. */
   open: {
+    group: (() => void) | undefined;
     rooms: (() => void) | undefined;
     sound: (() => void) | undefined;
     sleep: (() => void) | undefined;
@@ -60,6 +61,7 @@ export function compactView(options: CompactOptions): TemplateResult {
   ): HeadAction[] => (onClick ? [{ className, label, icon, onClick }] : []);
   const actions = [
     ...action('rooms-button', t('rooms_open'), speakerIcon, open.rooms),
+    ...action('group-button', t('group'), groupIcon, open.group),
     ...action('sound-button', t('sound'), soundIcon, open.sound),
     ...action('sleep-button', t('sleep'), moonIcon, open.sleep),
     ...action('expand-button', t('expand'), expandIcon, open.expand),

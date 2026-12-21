@@ -21,6 +21,25 @@ body {
   padding: 16px;
 }
 
+/* Begleitkarten stehen wie in einem Abschnitt über und unter der Hauptkarte. */
+.companion-stage {
+  box-sizing: content-box;
+  max-width: calc(100% - 32px);
+  padding: 0 16px;
+}
+
+#rooms-stage {
+  padding-top: 16px;
+}
+
+#favorites-stage {
+  padding-bottom: 16px;
+}
+
+.companion-stage:not([hidden]) ~ #stage {
+  padding-block: 8px;
+}
+
 #editor:not([hidden]) {
   display: grid;
   grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
