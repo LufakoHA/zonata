@@ -1,6 +1,6 @@
 # Funktionen
 
-Stand: Auftrag 5, Handy-Ansicht.
+Stand: Auftrag 5, Handy-Ansicht und Ausrollen in die Test-Instanz.
 
 ## Überblick
 
@@ -16,6 +16,7 @@ Stand: Auftrag 5, Handy-Ansicht.
 - **Kartenhöhe und Scrollen:** Die Karte springt nicht. Längere Inhalte scrollen in der Karte.
 - **Ansichten (voll, mittel, mini):** auf schmalen Karten eine kompakte Ansicht, die volle öffnet sich als Fenster.
 - **Vorschau:** die Karte ohne Home Assistant ansehen (für die Entwicklung).
+- **Test-Instanz:** die Karte mit einem Befehl in die eigene Test-Instanz ausrollen (für die Entwicklung).
 
 Geplant, noch nicht vorhanden: grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md).
 
@@ -257,6 +258,29 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 - **Rechte und Grenzen:** nur am eigenen Rechner erreichbar, keine Verbindung zu Home Assistant, kein Teil des Bundles.
 - **Fehlerbilder:** „Port 5190 is already in use“: Es läuft schon eine Vorschau.
 
+## Test-Instanz
+
+- **Wozu:** Die Karte in der eigenen Home-Assistant-Test-Instanz ausprobieren (Editor, Themes, Sections), ohne von Hand zu kopieren. Der echte Home Assistant bleibt unberührt.
+- **Aufruf:** im Projektordner `npm run deploy:test` (in PowerShell bei gesperrter Skriptausführung `npm.cmd run deploy:test`).
+- **Ablauf:**
+  1. `.env` lesen und prüfen (`HA_TEST_URL`, `HA_TEST_TOKEN`).
+  2. Per WebSocket an der Test-Instanz anmelden. Ist dort die Sonos-Integration eingerichtet, ist es nicht die Test-Instanz: Abbruch ohne Änderung.
+  3. Prüfen, ob die Samba-Freigabe `\\<Host aus HA_TEST_URL>\config` erreichbar ist.
+  4. Bauen wie mit `npm run build` (Typen, Bundle-Prüfung).
+  5. `dist/zonata-card.js` nach `config/www/` kopieren; fehlt `www`, wird es angelegt.
+  6. Die Dashboard-Ressource `/local/zonata-card.js?v=…` um eins hochzählen oder mit `?v=1` anlegen.
+- **Beispiele:** Ausgabe bei Erfolg: „Anmelden an der Test-Instanz …“, „Bauen …“, „zonata-card.js nach config/www kopiert.“, „Ressource aktualisiert: /local/zonata-card.js?v=5“, „Fertig. Im Browser die Seite neu laden (Strg+F5).“
+- **Einstellungen:** `.env` im Projektordner (Vorlage `.env.example`): `HA_TEST_URL` (nur Protokoll, Host und Port, etwa `http://ha-test.example:8123`) und `HA_TEST_TOKEN` (langlebiges Token eines Administratorkontos der Test-Instanz). Voraussetzungen: Samba-Add-on auf der Test-Instanz, Freigabe einmal im Explorer geöffnet und angemeldet (Windows merkt sich die Anmeldung), Dashboards im UI-Modus (Standard). Zeitgrenze je Schritt 60 Sekunden, weil die Test-Instanz langsam ist.
+- **Aufbau:** `scripts/deploy-test.mjs` (Aufruf), `scripts/deploy-lib.mjs` (Ablauf), Tests mit nachgestelltem WebSocket und Dateisystem in `tests/deploy.test.ts`. Kein zusätzliches Paket: Node bringt WebSocket mit.
+- **Rechte und Grenzen:** schreibend, nur auf der Test-Instanz: eine Datei in `config/www/` und die Ressource der Karte. Spricht nur die Adresse aus `.env` an. Adresse und Token erscheinen in keiner Ausgabe; der Token steht nur in der Anmeldenachricht, nie in einer Adresse. Das Samba-Passwort kennt das Skript nicht, es nutzt die Anmeldung von Windows.
+- **Fehlerbilder:**
+  - „.env fehlt …“: `.env.example` nach `.env` kopieren und ausfüllen.
+  - „Die Samba-Freigabe „config“ der Test-Instanz ist nicht erreichbar …“: Samba-Add-on starten und `\\<Host>\config` einmal im Explorer öffnen.
+  - „Anmeldung abgelehnt …“: Token ungültig oder abgelaufen; neues Token anlegen.
+  - „Keine Verbindung zur Test-Instanz …“ oder „antwortet nicht“: VM aus, Adresse falsch oder Instanz überlastet.
+  - „Home Assistant meldet: …“ beim Anlegen der Ressource: Dashboards im YAML-Modus oder Konto ohne Administratorrechte.
+  - „Hinweis: Der Ordner www war neu …“: Home Assistant einmal neu starten, sonst liefert `/local/` die Datei nicht aus.
+
 ## Schnellreferenz
 
 | Aufruf | Wirkung |
@@ -288,5 +312,6 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 | `npm run dev` | Vorschau starten |
 | `npm run check` | alle Prüfungen außer Gitleaks |
 | `npm run check:secrets` | Gitleaks über alle Commits |
+| `npm run deploy:test` | Karte bauen und in die Test-Instanz ausrollen |
 | `npm run screenshots` | Bilder nach `screenshots/`, mit `-- b-` nur die eines Pakets |
 | `npm run check:layout` | prüft in Chrome Kartenhöhe, Ansichten am Handy, Fenster und Schnellzugriff |
