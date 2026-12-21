@@ -13,7 +13,9 @@ export function applyScenario(hass: HomeAssistant, scenario: string): HomeAssist
   switch (scenario) {
     // So meldet Home Assistant einen Lautsprecher ohne Strom: nur noch der Name bleibt.
     case 'offline':
-      return players(hass).reduce((now, id) => bare(now, id, 'unavailable'), hass);
+      return Object.keys(hass.entities ?? {})
+        .filter((id) => hass.entities?.[id]?.platform === 'sonos' && hass.states[id])
+        .reduce((now, id) => bare(now, id, 'unavailable'), hass);
     case 'idle':
       return players(hass).reduce(
         (now, id) =>

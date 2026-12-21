@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createMockHass, withState } from '../dev/mock-hass';
 import { applyScenario } from '../dev/scenarios';
 import type { CardConfig } from '../src/types';
@@ -9,7 +9,10 @@ const KITCHEN = 'media_player.kueche';
 const BATH = 'media_player.bad';
 const ROAM = 'media_player.roam';
 
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  vi.useRealTimers();
+  document.body.replaceChildren();
+});
 
 /** Karte in einer besonderen Lage, mit geladenen Favoriten. */
 async function mount(scenario: string, config: Partial<CardConfig> = {}) {
@@ -83,5 +86,85 @@ describe('Player, die nicht von Sonos sind', () => {
     expect(asked).toEqual([]);
     await mountCard(hass, { entities: [BATH, LIVING] });
     expect(asked[0]).toBe(LIVING);
+  });
+});
+
+describe('Lautsprecher nicht erreichbar', () => {
+  it.each(['full', 'medium', 'mini'] as const)(
+    'zeigt in „%s“ keinen toten Knopf',
+    async (layout) => {
+      const view = await mount('offline', { entities: [LIVING], layout });
+      expect(view.text('.layout, .compact')).toContain('Nicht verfügbar');
+      expect(view.find('.sound-button')).toBeNull();
+      expect(view.find('.sleep-button')).toBeNull();
+      expect(view.find('.volume')).toBeNull();
+      expect(view.find('.glow')).toBeNull();
+      for (const button of view.all('.play, .step'))
+        expect((button as HTMLButtonElement).disabled).toBe(true);
+    },
+  );
+
+  it('behält „Klang“, solange ein Raum der Gruppe erreichbar ist', async () => {
+    const view = await mount('normal', { entities: [LIVING, KITCHEN] });
+    expect(view.find('.sound-button')).not.toBeNull();
+  });
+});
+
+describe('Es läuft nichts', () => {
+  it('sagt das und zeigt weder leere Zeilen noch einen Schein', async () => {
+    const view = await mount('idle', { entities: [LIVING] });
+    expect(view.text('.track h3')).toBe('Es läuft nichts');
+    expect(view.find('.byline')).toBeNull();
+    expect(view.find('.glow')).toBeNull();
+    expect(view.find('.volume.single')).not.toBeNull();
+  });
+});
+
+describe('Keine Klangeinstellungen', () => {
+  it('blenden nur den Knopf „Klang“ aus', async () => {
+    const view = await mount('no_eq', { entities: [LIVING] });
+    expect(view.find('.sound-button')).toBeNull();
+    expect(view.find('.sleep-button')).not.toBeNull();
+  });
+});
+
+describe('Die Gruppe zerfällt', () => {
+  const entities = [LIVING, KITCHEN];
+  const alone = { attributes: { group_members: [LIVING] } };
+
+  it('während das Popover offen ist: Der Fokus geht auf den verbliebenen Regler', async () => {
+    const view = await mountCard(createMockHass(), { entities });
+    await view.click('.volumes-button');
+    view.find('.room-volumes input')!.focus();
+    await view.change(LIVING, alone);
+    expect(view.find('.volume-popover')).toBeNull();
+    expect(view.card.shadowRoot!.activeElement).toBe(view.find('.volume input'));
+  });
+
+  it('beim Ziehen im Popover: Danach gilt wieder, was der Lautsprecher meldet', async () => {
+    vi.useFakeTimers();
+    const view = await mountCard(createMockHass(), { entities });
+    await view.click('.volumes-button');
+    await view.drag('.room-volumes li input', 80);
+    await view.change(LIVING, alone);
+    // Kein „change“ mehr: Der gezogene Regler ist weg.
+    await view.pass(12_000);
+    await view.change(LIVING, { attributes: { volume_level: 0.11 } });
+    expect(view.find<HTMLInputElement>('.volume input')!.value).toBe('11');
+  });
+
+  it('im Fenster „Gruppieren“ und in der vollen Ansicht als Fenster', async () => {
+    const grouping = await mountCard(createMockHass(), { entities });
+    await grouping.click('.group-button');
+    await grouping.change(LIVING, alone);
+    expect(grouping.find<HTMLDialogElement>('dialog.sub')!.open).toBe(true);
+    expect(grouping.all('dialog.sub input:checked')).toHaveLength(1);
+
+    const expanded = await mountCard(createMockHass(), { entities, layout: 'medium' });
+    await expanded.click('.expand-button');
+    await expanded.click('dialog.expanded .volumes-button');
+    await expanded.change(LIVING, alone);
+    expect(expanded.find('.volume-popover')).toBeNull();
+    expect(expanded.find<HTMLDialogElement>('dialog.expanded')!.open).toBe(true);
   });
 });

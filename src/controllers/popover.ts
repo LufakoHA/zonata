@@ -67,8 +67,10 @@ export class PopoverController implements ReactiveController {
     const element = this._host.shadowRoot?.querySelector<HTMLElement>(this._selector) ?? undefined;
     if (!element) {
       // Der Regler ist verschwunden, etwa weil die Gruppe aufgelöst wurde.
+      const vanished = this._shown !== undefined;
       this.open = false;
       this._release();
+      if (vanished) this._keepFocus();
       return;
     }
     if (element !== this._shown) {
@@ -83,6 +85,15 @@ export class PopoverController implements ReactiveController {
       this._place();
       element.focus({ preventScroll: true });
     } else this._place();
+  }
+
+  /** Mit dem Popover verschwand der Fokus. Er geht auf den Regler, der an seine Stelle tritt. */
+  private _keepFocus(): void {
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const root = this._host.shadowRoot;
+    (root?.querySelector('dialog[open]') ?? root)
+      ?.querySelector<HTMLElement>('.volume input')
+      ?.focus({ preventScroll: true });
   }
 
   hostDisconnected(): void {

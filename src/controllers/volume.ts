@@ -3,6 +3,8 @@ import { groupLevel, scaleLevels, type Level } from '../data/volume';
 
 /** Mindestabstand zwischen zwei Aufrufen für denselben Raum. */
 const INTERVAL_MS = 200;
+/** So lange ohne Bewegung gilt ein Regler noch als gezogen. */
+const IDLE_MS = 4000;
 /** So lange zählt nach dem letzten Aufruf der gewählte Wert, damit Zwischenstände nicht flackern. */
 const SETTLE_MS = 1500;
 const RECHECK_MS = 500;
@@ -34,6 +36,7 @@ export class VolumeController implements ReactiveController {
   private readonly remembered = new Map<string, number>();
   private gesture: Gesture | undefined;
   private dragging = false;
+  private idleTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     private readonly host: ReactiveControllerHost,
@@ -52,6 +55,7 @@ export class VolumeController implements ReactiveController {
     }
     this.gesture = undefined;
     this.dragging = false;
+    clearTimeout(this.idleTimer);
   }
 
   /** Dieselben Räume mit den Werten, die angezeigt werden sollen. */
@@ -68,7 +72,7 @@ export class VolumeController implements ReactiveController {
 
   dragRoom(entityId: string, level: number): void {
     this.gesture = undefined;
-    this.dragging = true;
+    this.hold();
     this.push(entityId, level);
     this.host.requestUpdate();
   }
@@ -78,15 +82,26 @@ export class VolumeController implements ReactiveController {
     if (this.gesture?.key !== key) this.gesture = { key, base: this.startLevels(rooms), target };
     const { base } = this.gesture;
     this.gesture.target = target;
-    this.dragging = true;
+    this.hold();
     if (target === 0) for (const room of base) this.remembered.set(room.entityId, room.level);
     for (const [entityId, level] of scaleLevels(base, target)) this.push(entityId, level);
     this.host.requestUpdate();
   }
 
+  /**
+   * Verschwindet ein Regler während des Ziehens (Gruppe aufgelöst), meldet der Browser kein Ende.
+   * Ohne Bewegung gilt das Ziehen deshalb nach einer Weile als beendet, sonst bliebe der Wert stehen.
+   */
+  private hold(): void {
+    this.dragging = true;
+    clearTimeout(this.idleTimer);
+    this.idleTimer = setTimeout(() => this.commit(), IDLE_MS);
+  }
+
   /** Ende des Ziehens. Wird von mehreren Ereignissen ausgelöst und wirkt nur einmal. */
   commit(): void {
     if (!this.dragging) return;
+    clearTimeout(this.idleTimer);
     this.dragging = false;
     for (const entityId of this.channels.keys()) this.settleLater(entityId, SETTLE_MS);
   }

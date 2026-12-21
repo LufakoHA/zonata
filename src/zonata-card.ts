@@ -27,7 +27,7 @@ import {
   type RoomOptions,
 } from './data/rooms';
 import './editor/editor';
-import { eqEntityIds, hasEq, readRoomEq, type EqSwitch } from './data/eq';
+import { canAdjust, eqEntityIds, readRoomEq, type EqSwitch } from './data/eq';
 import { canGroup, groupCandidates, type GroupCandidate } from './data/grouping';
 import { readLevel, readVolumes, type RoomVolume } from './data/volume';
 import { translator, type Translate } from './localize';
@@ -820,7 +820,9 @@ export class ZonataCard extends LitElement {
 
   private _hasSound(hass: HomeAssistant, group: RoomGroup): boolean {
     const { show_sound: show, sound_controls: controls } = this._config ?? {};
-    return show !== false && group.members.some((room) => hasEq(readRoomEq(hass, room, controls)));
+    return (
+      show !== false && group.members.some((room) => canAdjust(readRoomEq(hass, room, controls)))
+    );
   }
 
   private _canGroup(candidates: GroupCandidate[]): boolean {

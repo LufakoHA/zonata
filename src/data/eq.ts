@@ -99,8 +99,9 @@ export function readRoomEq(
   return { room, numbers, switches };
 }
 
-export function hasEq(eq: RoomEq): boolean {
-  return eq.numbers.length > 0 || eq.switches.length > 0;
+/** Mindestens eine Einstellung lässt sich gerade ändern. Ohne Strom meldet der Lautsprecher keine. */
+export function canAdjust(eq: RoomEq): boolean {
+  return [...eq.numbers, ...eq.switches].some((entry) => entry.available);
 }
 
 /** Zahl mit Vorzeichen, wie am Gerät: „+2“, „0“, „−3“. */

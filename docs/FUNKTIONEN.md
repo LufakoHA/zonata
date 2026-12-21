@@ -74,7 +74,7 @@ Stand: Auftrag 6, flachere volle Ansicht, Einzelregler am Gruppenregler und graf
   - **Runden:** Ein leiser Raum fällt erst auf 0, wenn die ganze Gruppe auf 0 steht.
 - **Einstellungen:** keine.
 - **Aufbau:** `src/data/volume.ts` rechnet, `src/controllers/volume.ts` sendet, `src/views/volume.ts` zeichnet, `src/controllers/popover.ts` öffnet und platziert das Feld der Einzelregler. Dienste: `media_player.volume_set` je Raum, `media_player.volume_mute` für alle betroffenen Räume zusammen. Beim Ziehen geht je Raum höchstens alle 0,2 Sekunden ein Aufruf hinaus, der letzte Wert immer.
-- **Rechte und Grenzen:** schreibend, ohne Rückfrage. Der Stumm-Knopf der Gruppe schaltet alle stumm. Sind schon alle stumm, schaltet er alle ein. Nicht erreichbare Räume haben keinen Regler.
+- **Rechte und Grenzen:** schreibend, ohne Rückfrage. Der Stumm-Knopf der Gruppe schaltet alle stumm. Sind schon alle stumm, schaltet er alle ein. Nicht erreichbare Räume haben keinen Regler. Zerfällt die Gruppe, während die Einzelregler offen sind, schließt das Feld und der Regler des verbliebenen Raums übernimmt.
 - **Fehlerbilder:**
   - Der Regler springt nach etwa fünf Sekunden zurück: Der Lautsprecher hat den Wert nicht übernommen. Nach einem Fehler springt er sofort zurück.
   - Kein Pfeil neben dem Regler: Der gewählte Raum ist nicht gruppiert, oder nur ein Raum der Gruppe ist erreichbar.
@@ -123,7 +123,7 @@ Stand: Auftrag 6, flachere volle Ansicht, Einzelregler am Gruppenregler und graf
 ## Klang & EQ
 
 - **Wozu:** Klang der Lautsprecher anpassen, ohne die Sonos-App zu öffnen.
-- **Aufruf:** Knopf „Klang & EQ“ in der Kopfzeile. Er erscheint nur, wenn mindestens ein Raum der Auswahl Klangeinstellungen hat. Schließen mit „Fertig“, Escape oder Klick neben das Fenster.
+- **Aufruf:** Knopf „Klang & EQ“ in der Kopfzeile. Er erscheint nur, wenn mindestens ein Raum der Auswahl erreichbar ist und Klangeinstellungen hat. Schließen mit „Fertig“, Escape oder Klick neben das Fenster.
 - **Beispiele:**
   - Bad allein: Fenster „Einstellungen für Bad“ mit Bass, Höhen und Loudness.
   - Gruppe „Wohnzimmer + Küche“ mit Soundbar im Wohnzimmer: je Raum ein Abschnitt. Beim Wohnzimmer stehen zusätzlich Nachtmodus und Sprachverbesserung, bei der Küche nicht.
@@ -136,7 +136,7 @@ Stand: Auftrag 6, flachere volle Ansicht, Einzelregler am Gruppenregler und graf
   - Grenzen der Regler kommen aus der Entität (`min`, `max`, `step`), meist −10 bis +10.
   - In Home Assistant deaktivierte Entitäten sieht die Karte nicht. Balance, Subwoofer, Surround, Crossfade und die Stufe der Sprachverbesserung zeigt die Karte bewusst nicht.
 - **Fehlerbilder:**
-  - Knopf fehlt: Home Assistant meldet für keinen Raum der Auswahl Klang-Entitäten, oder sie sind deaktiviert.
+  - Knopf fehlt: Der Lautsprecher ist nicht erreichbar, Home Assistant meldet für keinen Raum der Auswahl Klang-Entitäten, oder sie sind deaktiviert.
   - Regler oder Schalter gesperrt: Die Entität ist gerade nicht verfügbar.
   - „Keine Rückmeldung vom Lautsprecher.“: Der Schalter springt nach fünf Sekunden auf den echten Zustand zurück.
 
