@@ -134,6 +134,29 @@ async function essentials(query, root) {
   expectTrue(`${query}: Cover nur ${width} px`, width >= smallest);
 }
 
+/**
+ * Sichtbare Abstände: Balken → Play-Knopf und Play-Knopf → Lautstärke. Der zweite darf nicht
+ * kleiner sein als der erste. In der mittleren Ansicht zählt das Symbol, dort fehlt der Rahmen.
+ */
+async function spacing(query, root) {
+  const gap = await root.evaluate((element) => {
+    const scope = element.shadowRoot ?? element;
+    const box = (selector) => scope.querySelector(selector).getBoundingClientRect();
+    const slider = box('.progress .slider');
+    const play = box('.round.play');
+    const volume = scope.querySelector('.compact-volume') ? '.volume .mute .icon' : '.volume';
+    return {
+      above: play.top - (slider.top + slider.height / 2 + 3),
+      below: box(volume).top - play.bottom,
+    };
+  });
+  const text = `${gap.above.toFixed(1)} px über, ${gap.below.toFixed(1)} px unter den Knöpfen`;
+  expectTrue(
+    `${query}: Abstände ungleich (${text})`,
+    gap.below >= gap.above - 1 && gap.below <= gap.above + 6,
+  );
+}
+
 /** Feste Höhen, die Klein-Handys und Raster vorgeben. */
 async function fixedHeights(browser, origin) {
   for (const [width, value] of [
@@ -150,6 +173,7 @@ async function fixedHeights(browser, origin) {
     const { page, card } = await open(browser, origin, query);
     expectClose(query, await height(card), value);
     await essentials(query, card);
+    await spacing(query, card);
     await page.close();
   }
 }
@@ -188,6 +212,7 @@ async function popovers(browser, origin) {
     if (inWindow) {
       await card.locator('.expand-button').click();
       await essentials(`${query} (Fenster)`, dialog);
+      await spacing(`${query} (Fenster)`, dialog);
     }
     const arrow = (inWindow ? dialog : card).locator('.volumes-button').first();
     const popover = card.locator('.volume-popover');

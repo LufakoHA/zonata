@@ -576,6 +576,11 @@ export const styles = css`
     min-width: 0;
   }
 
+  /* So weit von den Knöpfen weg wie der Balken darüber (check:layout prüft das). */
+  .deck > .volume {
+    margin-top: 22px;
+  }
+
   .progress,
   .transport {
     width: 100%;
@@ -585,8 +590,9 @@ export const styles = css`
   .times {
     display: flex;
     justify-content: space-between;
-    margin-top: -8px;
+    margin-top: -12px;
     font-size: 12px;
+    line-height: 16px;
     font-variant-numeric: tabular-nums;
     color: var(--_muted);
   }
@@ -1543,6 +1549,10 @@ export const styles = css`
     margin-top: 0;
   }
 
+  .medium .volume {
+    margin-top: 8px;
+  }
+
   .compact .round.play {
     width: 52px;
     height: 52px;
@@ -1871,6 +1881,14 @@ export const styles = css`
   [data-tight] .deck {
     grid-column: 1 / -1;
     gap: 2px;
+  }
+
+  [data-tight] .times {
+    margin-top: -14px;
+  }
+
+  [data-tight] .deck > .volume {
+    margin-top: 20px;
   }
 
   [data-tight] .deck .round.play {

@@ -36,7 +36,7 @@ Stand: Auftrag 6, flachere volle Ansicht, Einzelregler am Gruppenregler und graf
 ## Wiedergabeansicht
 
 - **Wozu:** Zeigt, was im gewählten Raum läuft.
-- **Aufruf:** immer sichtbar. Ist der Platz neben der Raumliste mindestens 460 px breit, steht das Cover links, Titel und Bedienung stehen rechts. Das gilt für jede Karte mit Raumliste links und ab 460 px Breite auch ohne sie. Schmaler, etwa im Fenster am Handy, steht das Cover oben.
+- **Aufruf:** immer sichtbar. Ist der Platz neben der Raumliste mindestens 460 px breit, steht das Cover links, Titel und Bedienung stehen rechts. Das gilt für jede Karte mit Raumliste links und ab 460 px Breite auch ohne sie. Schmaler, etwa im Fenster am Handy, steht das Cover oben. Unter den Knöpfen ist überall mindestens so viel Luft wie darüber; reicht bei fester Höhe der Platz nicht, wird das Cover kleiner.
 - **Wenig Höhe:** Zuerst wird das Cover kleiner, bis 96 px. Reicht das nicht, rückt es als Vorschaubild (150, 96 oder 56 px) neben den Titel und die Abstände werden enger. So bleiben Name, Titel, Fortschritt, Knöpfe und Lautstärke ab etwa 430 px Kartenhöhe ohne Scrollen sichtbar.
 - **Beispiele:** Bei Radio steht der Sender als kleine Marke unter dem Titel. Läuft nichts, steht dort „Es läuft nichts“.
 - **Einstellungen:** Farben, siehe unten.
