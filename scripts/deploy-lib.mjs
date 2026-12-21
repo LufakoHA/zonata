@@ -136,7 +136,10 @@ export function openSession(settings, { WebSocket, timeoutMs = TIMEOUT_MS }) {
       },
     };
     socket.addEventListener('error', () =>
-      fail('Keine Verbindung zur Test-Instanz. Läuft die VM, stimmt HA_TEST_URL in .env?'),
+      fail(
+        'Keine Verbindung zur Test-Instanz. Läuft die VM, stimmen Host und Port in HA_TEST_URL ' +
+          '(.env)? Es gilt die Adresse, unter der die Test-Instanz im Browser erscheint.',
+      ),
     );
     socket.addEventListener('close', () => {
       if (!ready || pending.size) fail('Die Test-Instanz hat die Verbindung beendet.');
