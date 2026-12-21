@@ -285,6 +285,14 @@ describe('Räume im Editor', () => {
     expect(dropIndex(boxes, 0, 900)).toBe(3);
     expect(dropIndex(boxes, 3, -120)).toBe(1);
     expect(dropIndex(boxes, 2, -900)).toBe(0);
+    // Zeilen mit Anzeigenamen sind höher. Genau auf eine Zeile gezogen, zählt deren Platz.
+    const uneven = [
+      { top: 0, height: 60 },
+      { top: 60, height: 56 },
+      { top: 116, height: 56 },
+    ];
+    expect(dropIndex(uneven, 0, 114)).toBe(2);
+    expect(dropIndex(uneven, 2, -114)).toBe(0);
   });
 });
 

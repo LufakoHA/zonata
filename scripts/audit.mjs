@@ -91,7 +91,14 @@ function collectTexts(selectors) {
         if (node.nodeType !== 3 || !node.textContent.trim()) continue;
         const range = document.createRange();
         range.selectNodeContents(node);
-        check(element, node.textContent, range.getBoundingClientRect());
+        const rect = range.getBoundingClientRect();
+        // Der mit „…“ abgeschnittene Teil ist nicht zu sehen und zählt nicht.
+        const seen =
+          getComputedStyle(element).overflowX === 'visible'
+            ? rect.right
+            : Math.min(rect.right, element.getBoundingClientRect().right);
+        const box = new DOMRect(rect.left, rect.top, Math.max(0, seen - rect.left), rect.height);
+        check(element, node.textContent, box);
       }
     }
   };

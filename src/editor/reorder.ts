@@ -1,14 +1,18 @@
-/** Wohin die gezogene Zeile fällt: Es zählt, über welche Zeilenmitten ihre eigene Mitte gewandert ist. */
+/**
+ * Wohin die gezogene Zeile fällt: Es zählt, über welche Zeilenmitten ihre vordere Kante gewandert
+ * ist. Genau auf eine Zeile gezogen, nimmt sie deren Platz ein.
+ */
 export function dropIndex(
   boxes: readonly { top: number; height: number }[],
   from: number,
   dy: number,
 ): number {
   const middle = (index: number) => boxes[index]!.top + boxes[index]!.height / 2;
-  const moved = middle(from) + dy;
+  const { top, height } = boxes[from]!;
+  const upper = top + dy;
   let to = from;
-  while (to < boxes.length - 1 && moved > middle(to + 1)) to++;
-  while (to > 0 && moved < middle(to - 1)) to--;
+  while (to < boxes.length - 1 && upper + height > middle(to + 1)) to++;
+  while (to > 0 && upper < middle(to - 1)) to--;
   return to;
 }
 
