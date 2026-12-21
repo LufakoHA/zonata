@@ -19,6 +19,7 @@ Stand: Auftrag 9, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
 - **Lauftext:** zu lange Namen und Titel laufen langsam durch, statt abgeschnitten zu werden.
 - **Grafischer Editor:** alle Einstellungen in Home Assistant anklicken, ohne YAML.
 - **Version und Aktualisierung:** welche Fassung geladen ist, steht in der Browser-Konsole.
+- **Prüfungen auf GitHub und Release:** automatische Prüfung jedes Stands, Release mit fertiger Datei für HACS.
 - **Vorschau:** die Karte ohne Home Assistant ansehen (für die Entwicklung).
 - **Test-Instanz:** die Karte mit einem Befehl in die eigene Test-Instanz ausrollen (für die Entwicklung).
 
@@ -389,6 +390,22 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 - **Beispiel:** Nach einem Update steht noch die alte Version da: Der Browser hat die Datei zwischengespeichert. Strg+F5, in der HA-App „Frontend-Cache zurücksetzen“. Bei manueller Installation die Ressource auf `?v=` + nächste Zahl ändern.
 - **Aufbau:** `vite.config.ts` setzt Version (aus `package.json`) und Git-Hash beim Bauen ein. Änderungen stehen in `CHANGELOG.md`, Lizenzen der gebündelten Pakete in `THIRD-PARTY-NOTICES.md`.
 - **Rechte und Grenzen:** nur lesend, eine Zeile in der Konsole, keine Zustände oder Einstellungen.
+
+## Prüfungen auf GitHub und Release
+
+- **Wozu:** Jeder Stand auf GitHub wird automatisch geprüft. Ein Release bekommt die fertige Datei `zonata-card.js`, die HACS installiert.
+- **Aufruf:**
+  - Push auf `main`, jeder Pull Request oder „Run workflow“ im Reiter „Actions“: Workflow „CI“.
+  - Release auf GitHub veröffentlichen (Tag `v` + Version aus `package.json`, etwa `v1.0.0`): Workflow „Release“.
+- **Beispiele:**
+  - Push mit einem Formatierungsfehler: „CI“ wird rot, im Schritt `npm run lint` steht die Datei.
+  - Release `v1.0.0` veröffentlicht: Nach etwa zwei Minuten hängt `zonata-card.js` am Release. Heißt der Tag anders als die Version in `package.json`, bricht der Workflow ab und hängt nichts an.
+- **Einstellungen:** `.github/workflows/ci.yml` und `release.yml`, `hacs.json` (Name, Dateiname, älteste HA-Version).
+- **Aufbau:** „CI“ führt Linter samt Formatierung, Tests, Typprüfung mit Bundle-Prüfung und `check:history` aus, dazu die HACS-Prüfung (`hacs/action`, Kategorie Plugin). „Release“ baut und lädt die Datei mit `gh release upload` hoch. Alle Actions sind per Commit-Hash festgelegt.
+- **Rechte und Grenzen:** Lesend, nur der Release-Job darf Releases dieses Repos beschreiben. Keine Secrets nötig, es gilt das automatische `GITHUB_TOKEN`. Gitleaks und die Wortliste `.private-words` laufen nur lokal (Commit-Hook, `npm run check:secrets`), auf GitHub prüft `check:history` ohne Wortliste.
+- **Fehlerbilder:**
+  - HACS-Prüfung rot mit „topics“ oder „description“: Im Repo fehlen Beschreibung oder Themen (Einstellungen der Startseite des Repos).
+  - Release ohne Datei: Workflow „Release“ im Reiter „Actions“ ansehen; häufigster Grund ist ein Tag, der nicht zur Version passt.
 
 ## Vorschau
 
