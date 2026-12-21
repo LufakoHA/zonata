@@ -1,6 +1,8 @@
 import '../src/zonata-card';
 import type { ZonataCard } from '../src/zonata-card';
 import type { CardConfig } from '../src/types';
+import type { ZonataCardEditor } from '../src/editor/editor';
+import './mock-form';
 import { createMockHass } from './mock-hass';
 import { readSettings } from './settings';
 import { Simulator, type FavoritesMode, type ServiceMode } from './simulator';
@@ -55,7 +57,24 @@ const initial = {
   ...createMockHass(),
   hassUrl: (path = '') => new URL(path, location.origin).href,
 };
-const simulator = new Simulator(initial, (hass) => (card.hass = hass));
+const editor = document.createElement('zonata-card-editor') as ZonataCardEditor;
+const editorArea = document.querySelector<HTMLElement>('#editor')!;
+const editorConfig = document.querySelector<HTMLElement>('#editor-config')!;
+document.querySelector('#editor-form')!.append(editor);
+const simulator = new Simulator(initial, (hass) => {
+  card.hass = hass;
+  editor.hass = hass;
+});
+
+/** Zeigt Karte, Editor und die Konfiguration als Text, so wie sie gespeichert würde. */
+function show(next: CardConfig): void {
+  card.setConfig(next);
+  editor.setConfig(next);
+  editorConfig.textContent = JSON.stringify(next, null, 2);
+}
+editor.addEventListener('config-changed', (event) =>
+  show((event as CustomEvent<{ config: CardConfig }>).detail.config),
+);
 
 function apply(): void {
   const data = new FormData(form);
@@ -65,10 +84,11 @@ function apply(): void {
   simulator.setLanguage(String(data.get('lang')));
   simulator.mode = data.get('services') as ServiceMode;
   simulator.favorites = data.get('favorites') as FavoritesMode;
-  card.setConfig({
+  editorArea.hidden = data.get('editor') !== 'on';
+  show({
     ...config,
-    show_model: data.get('model') !== 'hide',
-    show_favorite_images: data.get('favorite_images') !== 'off',
+    ...(data.get('model') === 'hide' && { show_model: false }),
+    ...(data.get('favorite_images') === 'off' && { show_favorite_images: false }),
     ...(HEIGHTS[String(data.get('height'))] ?? { height: Number(data.get('height')) }),
     layout: data.get('layout') as CardConfig['layout'],
     ...(data.get('show_quick') !== 'default' && {

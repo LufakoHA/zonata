@@ -2,6 +2,7 @@ import type { HomeAssistant } from '../types';
 import { de } from './de';
 import { en, type TextKey } from './en';
 
+export type { TextKey };
 export type Translate = (key: TextKey, values?: Record<string, string | number>) => string;
 
 /** Deutsch bei deutscher HA-Sprache, sonst Englisch. */

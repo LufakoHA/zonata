@@ -32,7 +32,7 @@ export interface CompactOptions {
   favorites: TemplateResult | typeof nothing;
   /** Fehlt ein Eintrag, entfällt der Knopf. */
   open: {
-    rooms: () => void;
+    rooms: (() => void) | undefined;
     sound: (() => void) | undefined;
     sleep: (() => void) | undefined;
     expand: () => void;
@@ -72,7 +72,7 @@ export function compactView(options: CompactOptions): TemplateResult {
         <span class="pill">${options.active}</span>
       </div>
       <div class="icon-actions">
-        ${iconButton('rooms-button', t('rooms_open'), speakerIcon, open.rooms)}
+        ${open.rooms ? iconButton('rooms-button', t('rooms_open'), speakerIcon, open.rooms) : nothing}
         ${open.sound ? iconButton('sound-button', t('sound'), soundIcon, open.sound) : nothing}
         ${open.sleep ? iconButton('sleep-button', t('sleep'), moonIcon, open.sleep) : nothing}
         ${iconButton('expand-button', t('expand'), expandIcon, open.expand)}

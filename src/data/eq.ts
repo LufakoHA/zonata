@@ -1,4 +1,4 @@
-import type { HomeAssistant } from '../types';
+import type { HomeAssistant, SoundControl } from '../types';
 import type { Room } from './rooms';
 
 /** Regler der Sonos-Integration, erkannt am `translation_key`. Reihenfolge = Anzeige. */
@@ -58,15 +58,19 @@ export function eqEntityIds(hass: HomeAssistant, playerIds: string[]): string[] 
  * Klangeinstellungen eines Raums: Entitäten am selben Gerät wie der Player, von der Sonos-
  * Integration, mit bekanntem `translation_key`. Was Home Assistant nicht kennt, fehlt hier.
  */
-export function readRoomEq(hass: HomeAssistant, room: Room): RoomEq {
+export function readRoomEq(
+  hass: HomeAssistant,
+  room: Room,
+  shown?: readonly SoundControl[],
+): RoomEq {
   const deviceId = hass.entities?.[room.entityId]?.device_id;
   const entries = deviceId
     ? Object.values(hass.entities ?? {}).filter(
         (entry) => entry?.device_id === deviceId && entry.platform === 'sonos',
       )
     : [];
-  const find = (domain: string, key: string) =>
-    entries.find(
+  const find = (domain: string, key: SoundControl) =>
+    (shown?.includes(key) === false ? [] : entries).find(
       (entry) =>
         entry?.translation_key === key &&
         entry.entity_id.startsWith(`${domain}.`) &&

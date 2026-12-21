@@ -1,4 +1,4 @@
-import type { CardConfig } from './types';
+import type { CardConfig, ColorName, SoundControl } from './types';
 
 const PLAYER_ID = /^media_player\.[a-z0-9_]+$/;
 /** Die Sonos-Integration nimmt höchstens 86399 Sekunden. */
@@ -11,6 +11,38 @@ export const MAX_HEIGHT = 2000;
 export const LAYOUT_BREAKPOINT = 600;
 export const LAYOUTS = ['auto', 'full', 'medium', 'mini'] as const;
 export const QUICK_ACCESS_STYLES = ['grid', 'row', 'off'] as const;
+
+/** Grenze für `quick_access_count`. */
+export const MAX_QUICK = 24;
+export const SOUND_CONTROLS: readonly SoundControl[] = [
+  'bass',
+  'treble',
+  'loudness',
+  'night_mode',
+  'dialog_level',
+];
+export const COLORS: readonly ColorName[] = [
+  'accent',
+  'surface',
+  'raised',
+  'border',
+  'text',
+  'text_muted',
+];
+/** Einstellungen, die an oder aus sind. */
+const FLAGS = [
+  'show_model',
+  'show_favorite_images',
+  'show_quick_access',
+  'show_rooms',
+  'show_favorites',
+  'show_group',
+  'show_sound',
+  'show_sleep_timer',
+] as const;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const oneOf = (key: string, value: unknown, allowed: readonly string[]) => {
   if (value !== undefined && !allowed.includes(value as string)) {
@@ -26,7 +58,7 @@ export function parseConfig(config: CardConfig): CardConfig {
   if (!config || typeof config !== 'object') throw new Error('Invalid configuration');
   const { entities, title } = config;
   if (title !== undefined && typeof title !== 'string') throw new Error('"title" must be a text');
-  for (const key of ['show_model', 'show_favorite_images', 'show_quick_access'] as const) {
+  for (const key of FLAGS) {
     if (config[key] !== undefined && typeof config[key] !== 'boolean') {
       throw new Error(`"${key}" must be true or false`);
     }
@@ -61,6 +93,43 @@ export function parseConfig(config: CardConfig): CardConfig {
     (!Number.isInteger(breakpoint) || breakpoint < 200 || breakpoint > MAX_HEIGHT)
   ) {
     throw new Error(`"layout_breakpoint" must be whole pixels from 200 to ${MAX_HEIGHT}`);
+  }
+  const count = config.quick_access_count;
+  if (count !== undefined && (!Number.isInteger(count) || count < 1 || count > MAX_QUICK)) {
+    throw new Error(`"quick_access_count" must be a whole number from 1 to ${MAX_QUICK}`);
+  }
+  const favorites = config.quick_access_favorites;
+  if (
+    favorites !== undefined &&
+    (!Array.isArray(favorites) || !favorites.every((id) => typeof id === 'string' && id))
+  ) {
+    throw new Error('"quick_access_favorites" must be a list of favorite ids');
+  }
+  const controls = config.sound_controls;
+  if (
+    controls !== undefined &&
+    (!Array.isArray(controls) || !controls.every((key) => SOUND_CONTROLS.includes(key)))
+  ) {
+    throw new Error(`"sound_controls" must be a list of: ${SOUND_CONTROLS.join(', ')}`);
+  }
+  const { names, colors } = config;
+  if (
+    names !== undefined &&
+    (!isRecord(names) || !Object.values(names).every((name) => typeof name === 'string'))
+  ) {
+    throw new Error('"names" must list one text per media player');
+  }
+  if (colors !== undefined) {
+    if (!isRecord(colors)) throw new Error('"colors" must list one color per name');
+    for (const [key, value] of Object.entries(colors)) {
+      if (!COLORS.includes(key as ColorName)) {
+        throw new Error(`"colors" only knows: ${COLORS.join(', ')}`);
+      }
+      // Nur feste Farbwerte: So kommt über die Einstellung kein anderes CSS in die Karte.
+      if (typeof value !== 'string' || !/^#[0-9a-f]{6}$/i.test(value)) {
+        throw new Error(`"colors": "${key}" must look like "#rrggbb"`);
+      }
+    }
   }
   if (entities === undefined) return { ...config };
   if (!Array.isArray(entities)) throw new Error('"entities" must be a list of media players');

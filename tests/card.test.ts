@@ -32,7 +32,21 @@ describe('Karte', () => {
 
   it('schlägt die gefundenen Player vor', () => {
     expect(ZonataCard.getStubConfig(createMockHass()).entities).toHaveLength(6);
-    expect(ZonataCard.getStubConfig({ ...createMockHass(), entities: {} })).toEqual({});
+    expect(ZonataCard.getStubConfig({ ...createMockHass(), states: {}, entities: {} })).toEqual({});
+  });
+
+  it('schlägt ohne Sonos andere erreichbare Player vor, mit Sonos nur diese', () => {
+    const hass = createMockHass();
+    const foreign = 'media_player.fernseher';
+    expect(ZonataCard.getStubConfig(hass).entities).not.toContain(foreign);
+    const entities = { [foreign]: hass.entities![foreign] };
+    const states = {
+      [foreign]: hass.states[foreign],
+      'media_player.terrasse': hass.states['media_player.terrasse'],
+    };
+    expect(ZonataCard.getStubConfig({ ...hass, entities, states })).toEqual({
+      entities: [foreign],
+    });
   });
 
   it('zeigt Raumliste, Zähler und den ersten spielenden Raum', async () => {

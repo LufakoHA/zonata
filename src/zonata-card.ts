@@ -1,5 +1,5 @@
 import { html, LitElement, nothing, type PropertyValues, type TemplateResult } from 'lit';
-import { LAYOUT_BREAKPOINT, parseConfig, SLEEP_MINUTES } from './config';
+import { COLORS, LAYOUT_BREAKPOINT, parseConfig, SLEEP_MINUTES } from './config';
 import { ConfirmController } from './controllers/confirm';
 import { FavoritesController } from './controllers/favorites';
 import { PopoverController } from './controllers/popover';
@@ -21,9 +21,11 @@ import {
   groupMemberIds,
   groupName,
   selectGroup,
+  suggestPlayers,
   type RoomGroup,
   type RoomOptions,
 } from './data/rooms';
+import './editor/editor';
 import { eqEntityIds, hasEq, readRoomEq, type EqSwitch } from './data/eq';
 import { canGroup, groupCandidates, type GroupCandidate } from './data/grouping';
 import { readLevel, readVolumes, type RoomVolume } from './data/volume';
@@ -60,6 +62,13 @@ const NARROW = 760;
 const SWIPE_CLOSE = 80;
 /** Abstand über `layout_breakpoint`, ab dem eine kompakte Karte wieder voll wird. */
 const HYSTERESIS = 20;
+
+interface GridOptions {
+  columns: number | 'full';
+  min_columns: number;
+  min_rows: number;
+  rows?: number;
+}
 
 type Dialog = 'group' | 'sound' | 'sleep' | 'rooms';
 
@@ -174,14 +183,25 @@ export class ZonataCard extends LitElement {
     this._expanded = false;
   }
 
-  /** Vorbelegung beim Hinzufügen der Karte: alle gefundenen Sonos-Player. */
+  /** Vorbelegung beim Hinzufügen der Karte: alle Sonos-Player, sonst andere Player. */
   static getStubConfig(hass: HomeAssistant): Partial<CardConfig> {
-    const entities = findSonosPlayers(hass);
+    const entities = suggestPlayers(hass);
     return entities.length ? { entities } : {};
+  }
+
+  /** Grafischer Editor. `editor.ts` meldet das Element an. */
+  static getConfigElement(): HTMLElement {
+    return document.createElement('zonata-card-editor');
   }
 
   setConfig(config: CardConfig): void {
     this._config = parseConfig(config);
+    for (const name of COLORS) {
+      const property = `--zonata-${name.replace('_', '-')}`;
+      const color = this._config.colors?.[name];
+      if (color) this.style.setProperty(property, color);
+      else this.style.removeProperty(property);
+    }
     if (this._width) this._measure(this._width);
   }
 
@@ -191,15 +211,19 @@ export class ZonataCard extends LitElement {
     const limit = typeof height === 'number' ? height : this._config?.max_height;
     if (limit) return Math.ceil(limit / 50);
     const mode = this._mode();
-    return mode === 'mini' ? 4 : mode === 'medium' ? 8 : 10;
+    return mode === 'mini' ? 4 : mode === 'medium' ? 8 : 12;
   }
 
-  /** Ohne "rows" bestimmt der Inhalt die Höhe. Eine Zeile im Sections-Layout: 56 px plus 8 px Abstand. */
-  getGridOptions() {
-    const height = this._config?.height;
-    return typeof height === 'number'
-      ? { columns: 'full', min_columns: 6, rows: Math.ceil((height + 8) / 64) }
-      : { columns: 'full', min_columns: 6 };
+  /**
+   * Größe im Sections-Layout. Ohne `rows` bestimmt der Inhalt die Höhe. Eine Zeile hat 56 px plus
+   * 8 px Abstand; `min_rows` ist die kleinste Höhe, bei der die Bedienung noch hineinpasst.
+   */
+  getGridOptions(): GridOptions {
+    const { height, layout = 'auto' } = this._config ?? {};
+    const rows = typeof height === 'number' ? { rows: Math.ceil((height + 8) / 64) } : {};
+    if (layout === 'mini') return { columns: 12, min_columns: 6, min_rows: 4, ...rows };
+    if (layout === 'medium') return { columns: 12, min_columns: 6, min_rows: 5, ...rows };
+    return { columns: 'full', min_columns: layout === 'full' ? 9 : 6, min_rows: 7, ...rows };
   }
 
   /** HA meldet jede Änderung im Haus. Neu gezeichnet wird nur, wenn eigene Player betroffen sind. */
@@ -362,7 +386,7 @@ export class ZonataCard extends LitElement {
   /** Mittlere oder Mini-Ansicht; die volle Ansicht öffnet sich darüber als Fenster. */
   private _renderCompact(view: ViewContext, mode: CompactMode): TemplateResult {
     const { hass, t, selected, playback, elapsed, volumes } = view;
-    const sound = selected.members.some((room) => hasEq(readRoomEq(hass, room)));
+    const sound = this._hasSound(hass, selected);
     const quick = this._config?.quick_access_style ?? 'grid';
     const toast = this._toast.toast;
     return html`<ha-card
@@ -394,10 +418,10 @@ export class ZonataCard extends LitElement {
         }),
         favorites:
           mode === 'medium' && quick !== 'off' && this._config?.show_quick_access !== false
-            ? mediumFavoritesView(view.favorites, quick === 'row')
+            ? mediumFavoritesView(view.favorites, quick === 'row', this._config?.quick_access_count)
             : nothing,
         open: {
-          rooms: () => (this._dialog = 'rooms'),
+          rooms: this._showRooms ? () => (this._dialog = 'rooms') : undefined,
           sound: sound ? () => (this._dialog = 'sound') : undefined,
           sleep: this._canSleep(selected) ? () => (this._dialog = 'sleep') : undefined,
           expand: () => (this._expanded = true),
@@ -433,36 +457,43 @@ export class ZonataCard extends LitElement {
     const { hass, t, groups, selected, title, active, playback, elapsed, volumes } = view;
     const toggleText = t(this._listOpen ? 'hide_rooms' : 'show_rooms');
     const quick = this._config?.quick_access_style ?? 'grid';
-    return html`<div class="layout">
-      <aside class="sidebar" aria-label=${t('rooms')} @keydown=${this._onListKey}>
-        <button
-          type="button"
-          class="toggle"
-          aria-expanded=${this._listOpen ? 'true' : 'false'}
-          aria-controls="list"
-          aria-label=${`${title}, ${active}: ${toggleText} (${groupName(selected)})`}
-          @click=${() => (this._listOpen = !this._listOpen)}
-        >
-          <span class="label">${title}</span>
-          <span class="pill">${active}</span>
-          ${chevronIcon}
-        </button>
-        <div class="list-head">
-          <h2>${title}</h2>
-          <span class="pill">${active}</span>
-        </div>
-        <div id="list" class=${this._listOpen ? 'list open' : 'list'}>
-          ${roomListView({
-            hass,
-            groups,
-            selected,
-            t,
-            cover: view.cover,
-            onSelect: (group) => void this._select(group.coordinator.entityId),
-          })}
-          <div class="list-foot">${this._pauseAllButton(view)}</div>
-        </div>
-      </aside>
+    const favoritesTab = this._config?.show_favorites !== false;
+    const tab = favoritesTab ? this._tab : 'player';
+    const sidebar = html`<aside
+      class="sidebar"
+      aria-label=${t('rooms')}
+      @keydown=${this._onListKey}
+    >
+      <button
+        type="button"
+        class="toggle"
+        aria-expanded=${this._listOpen ? 'true' : 'false'}
+        aria-controls="list"
+        aria-label=${`${title}, ${active}: ${toggleText} (${groupName(selected)})`}
+        @click=${() => (this._listOpen = !this._listOpen)}
+      >
+        <span class="label">${title}</span>
+        <span class="pill">${active}</span>
+        ${chevronIcon}
+      </button>
+      <div class="list-head">
+        <h2>${title}</h2>
+        <span class="pill">${active}</span>
+      </div>
+      <div id="list" class=${this._listOpen ? 'list open' : 'list'}>
+        ${roomListView({
+          hass,
+          groups,
+          selected,
+          t,
+          cover: view.cover,
+          onSelect: (group) => void this._select(group.coordinator.entityId),
+        })}
+        <div class="list-foot">${this._pauseAllButton(view)}</div>
+      </div>
+    </aside>`;
+    return html`<div class=${this._showRooms ? 'layout' : 'layout no-rooms'}>
+      ${this._showRooms ? sidebar : nothing}
       ${playerView({
         hass,
         group: selected,
@@ -485,15 +516,17 @@ export class ZonataCard extends LitElement {
           },
           popover: this._popover(true),
         }),
-        tab: this._tab,
-        tabs: tabsView(this._tab, t, (tab) => this._showTab(tab)),
+        tab,
+        tabs: favoritesTab ? tabsView(tab, t, (next) => this._showTab(next)) : nothing,
         quick:
           quick === 'off' || !this._config?.show_quick_access
             ? nothing
-            : quickFavoritesView(view.favorites, () => this._showTab('favorites'), {
-                row: quick === 'row',
-                small: this._narrow,
-              }),
+            : quickFavoritesView(
+                view.favorites,
+                favoritesTab ? () => this._showTab('favorites') : undefined,
+                { row: quick === 'row', small: this._narrow },
+                this._config.quick_access_count,
+              ),
         covered: this._listOpen && this._narrow,
         favorites: () => {
           const browseId = this._browsePlayer(hass);
@@ -567,7 +600,7 @@ export class ZonataCard extends LitElement {
         })}
         <div class="rooms-actions">
           ${
-            canGroup(candidates)
+            this._canGroup(candidates)
               ? html`<button
                   type="button"
                   class="secondary group-button"
@@ -696,16 +729,22 @@ export class ZonataCard extends LitElement {
     const state = this._favorites.state;
     const coordinator = group.coordinator.entityId;
     const showImages = this._config?.show_favorite_images !== false;
+    const tiles =
+      state.status === 'ready'
+        ? state.items.map((favorite) => ({
+            favorite,
+            picture: favoritePicture(hass, favorite, showImages),
+            playing: isFavoritePlaying(hass, coordinator, favorite),
+          }))
+        : [];
+    const chosen = this._config?.quick_access_favorites;
     return {
       state,
-      tiles:
-        state.status === 'ready'
-          ? state.items.map((favorite) => ({
-              favorite,
-              picture: favoritePicture(hass, favorite, showImages),
-              playing: isFavoritePlaying(hass, coordinator, favorite),
-            }))
-          : [],
+      tiles,
+      // Was es in Sonos nicht mehr gibt, fällt still weg.
+      quick: chosen?.length
+        ? chosen.flatMap((id) => tiles.find((entry) => entry.favorite.id === id) ?? [])
+        : undefined,
       room: groupName(group),
       available: group.state !== 'unavailable',
       starting: this._starting,
@@ -761,11 +800,22 @@ export class ZonataCard extends LitElement {
     }
   }
 
+  private _hasSound(hass: HomeAssistant, group: RoomGroup): boolean {
+    const { show_sound: show, sound_controls: controls } = this._config ?? {};
+    return show !== false && group.members.some((room) => hasEq(readRoomEq(hass, room, controls)));
+  }
+
+  private _canGroup(candidates: GroupCandidate[]): boolean {
+    return this._config?.show_group !== false && canGroup(candidates);
+  }
+
   /** Der Timer gehört zur Sonos-Integration und wirkt auf die ganze Gruppe. */
   private _canSleep(group: RoomGroup): boolean {
     const coordinator = group.coordinator.entityId;
     return (
-      this.hass?.entities?.[coordinator]?.platform === 'sonos' && group.state !== 'unavailable'
+      this._config?.show_sleep_timer !== false &&
+      this.hass?.entities?.[coordinator]?.platform === 'sonos' &&
+      group.state !== 'unavailable'
     );
   }
 
@@ -780,7 +830,7 @@ export class ZonataCard extends LitElement {
     close?: () => void,
   ): TemplateResult {
     const hass = this.hass!;
-    const sound = group.members.some((room) => hasEq(readRoomEq(hass, room)));
+    const sound = this._hasSound(hass, group);
     const button = (className: string, label: string, icon: TemplateResult, open: Dialog) =>
       html`<button
         type="button"
@@ -794,7 +844,7 @@ export class ZonataCard extends LitElement {
     return html`<div class="head-actions">
       ${sound ? button('sound-button', t('sound'), soundIcon, 'sound') : nothing}
       ${this._canSleep(group) ? button('sleep-button', t('sleep'), moonIcon, 'sleep') : nothing}
-      ${canGroup(candidates) ? button('group-button', t('group'), groupIcon, 'group') : nothing}
+      ${this._canGroup(candidates) ? button('group-button', t('group'), groupIcon, 'group') : nothing}
       ${
         close
           ? html`<button
@@ -813,7 +863,7 @@ export class ZonataCard extends LitElement {
 
   private _soundDialog(hass: HomeAssistant, group: RoomGroup, t: Translate): TemplateResult {
     const rooms = group.members.map((room) => {
-      const eq = readRoomEq(hass, room);
+      const eq = readRoomEq(hass, room, this._config?.sound_controls);
       const shown = this._eqLevels.shown(
         eq.numbers.map((entry) => ({ ...entry, level: entry.value, muted: false })),
       );
@@ -1042,7 +1092,11 @@ export class ZonataCard extends LitElement {
   }
 
   private get _roomOptions(): RoomOptions {
-    return { showModel: this._config?.show_model !== false };
+    return { showModel: this._config?.show_model !== false, names: this._config?.names };
+  }
+
+  private get _showRooms(): boolean {
+    return this._config?.show_rooms !== false;
   }
 
   private _playerIds(hass: HomeAssistant): string[] {

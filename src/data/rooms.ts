@@ -28,6 +28,20 @@ export function findSonosPlayers(hass: HomeAssistant): string[] {
     .sort((a, b) => roomName(hass, a).localeCompare(roomName(hass, b)));
 }
 
+/**
+ * Vorbelegung einer neuen Karte: die Sonos-Player, sonst erreichbare andere Player, damit die
+ * Kartenauswahl auch ohne Sonos etwas zeigt.
+ */
+export function suggestPlayers(hass: HomeAssistant): string[] {
+  const sonos = findSonosPlayers(hass);
+  if (sonos.length) return sonos;
+  return Object.keys(hass.states)
+    .filter((id) => id.startsWith('media_player.') && !hass.entities?.[id]?.hidden)
+    .filter((id) => playState(hass.states[id]?.state) !== 'unavailable')
+    .sort((a, b) => roomName(hass, a).localeCompare(roomName(hass, b)))
+    .slice(0, 6);
+}
+
 export function groupMemberIds(hass: HomeAssistant, entityId: string): string[] {
   const members = hass.states[entityId]?.attributes['group_members'];
   if (!Array.isArray(members)) return [entityId];
@@ -38,6 +52,8 @@ export function groupMemberIds(hass: HomeAssistant, entityId: string): string[] 
 export interface RoomOptions {
   /** `false` blendet das Modell überall aus. */
   showModel?: boolean;
+  /** Eigene Namen aus der Konfiguration. */
+  names?: Record<string, string> | undefined;
 }
 
 /** Fasst Räume zu Gruppen zusammen. Jeder Raum kommt genau einmal vor. */
@@ -86,7 +102,7 @@ export function visibleModel(model: string | null | undefined, name: string): st
 
 function toRoom(hass: HomeAssistant, entityId: string, options: RoomOptions): Room {
   const deviceId = hass.entities?.[entityId]?.device_id;
-  const name = roomName(hass, entityId);
+  const name = options.names?.[entityId]?.trim() || roomName(hass, entityId);
   const model =
     options.showModel === false || !deviceId
       ? undefined
@@ -99,7 +115,7 @@ function toRoom(hass: HomeAssistant, entityId: string, options: RoomOptions): Ro
   };
 }
 
-function roomName(hass: HomeAssistant, entityId: string): string {
+export function roomName(hass: HomeAssistant, entityId: string): string {
   const name = hass.states[entityId]?.attributes['friendly_name'];
   return typeof name === 'string' && name ? name : entityId.replace('media_player.', '');
 }

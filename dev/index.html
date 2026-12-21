@@ -99,9 +99,20 @@
           <option value="off">Nie</option>
         </select>
       </label>
+      <label>
+        Editor
+        <select name="editor">
+          <option value="off">Aus</option>
+          <option value="on">Zeigen</option>
+        </select>
+      </label>
       <span>Nachgestellte Daten, keine Verbindung zu Home Assistant</span>
     </form>
     <main id="stage"></main>
+    <section id="editor" aria-label="Editor" hidden>
+      <div id="editor-form"></div>
+      <pre id="editor-config"></pre>
+    </section>
     <script type="module" src="./preview.ts"></script>
   </body>
 </html>

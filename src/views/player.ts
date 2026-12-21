@@ -15,7 +15,8 @@ export interface PlayerOptions {
   controls: TemplateResult;
   volume: TemplateResult | typeof nothing;
   tab: Tab;
-  tabs: TemplateResult;
+  /** Entfällt, wenn der Reiter „Sonos Favoriten“ ausgeblendet ist. */
+  tabs: TemplateResult | typeof nothing;
   /** Schnellzugriff unter der Wiedergabe. */
   quick: TemplateResult | typeof nothing;
   /** Inhalt des Reiters „Sonos Favoriten“. */

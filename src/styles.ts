@@ -1699,7 +1699,7 @@ export const styles = css`
     }
 
     /* Ohne vorgegebene Höhe Platz für fünf Räume in der Liste; eine begrenzte Höhe gilt trotzdem. */
-    .layout::after {
+    .layout:not(.no-rooms)::after {
       width: 0;
       height: 560px;
       content: '';
@@ -1887,5 +1887,190 @@ export const styles = css`
       transition: none;
       animation: none;
     }
+  }
+`;
+
+/** Editor: Farben nur aus dem HA-Theme, er steht in den Dialogen von Home Assistant. */
+export const editorStyles = css`
+  :host {
+    display: block;
+    --_text: var(--primary-text-color, #212121);
+    --_muted: var(--secondary-text-color, #727272);
+    --_border: var(--divider-color, #e0e0e0);
+    --_accent: var(--primary-color, #03a9f4);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  .editor {
+    display: grid;
+    gap: 8px;
+    color: var(--_text);
+  }
+
+  details {
+    min-width: 0;
+    border: 1px solid var(--_border);
+    border-radius: 12px;
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 0 16px;
+    font-weight: 500;
+    list-style: none;
+    cursor: pointer;
+    border-radius: 12px;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary::after {
+    width: 8px;
+    height: 8px;
+    content: '';
+    border: solid var(--_muted);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  details[open] > summary::after {
+    transform: rotate(-135deg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--_accent);
+    outline-offset: 2px;
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 8px 16px 16px;
+  }
+
+  .hint,
+  small {
+    color: var(--_muted);
+  }
+
+  .hint,
+  .notice {
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .favorites {
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+  }
+
+  .favorites legend {
+    padding: 0;
+    font-weight: 500;
+  }
+
+  .favorites .notice {
+    margin-top: 8px;
+  }
+
+  .favorites ul {
+    padding: 0;
+    margin: 8px 0;
+    list-style: none;
+  }
+
+  .favorites li {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    border-bottom: 1px solid var(--_border);
+  }
+
+  .favorites label {
+    display: flex;
+    flex: 1;
+    gap: 12px;
+    align-items: center;
+    min-width: 0;
+    min-height: 44px;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+
+  .favorites input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--_accent);
+  }
+
+  .favorites small {
+    display: block;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    background: none;
+    border: 1px solid transparent;
+  }
+
+  button:disabled {
+    cursor: default;
+    opacity: 0.35;
+  }
+
+  .move {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .move.up {
+    transform: rotate(180deg);
+  }
+
+  .reset {
+    min-height: 44px;
+    padding: 0 16px;
+    border-color: var(--_border);
+    border-radius: 22px;
+  }
+
+  .icon {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
   }
 `;

@@ -76,7 +76,7 @@ describe('Ansicht nach Kartenbreite', () => {
     expect(view.card.getCardSize()).toBe(8);
     await setWidth(view.card, 800);
     expect(view.find('.layout')).not.toBeNull();
-    expect(view.card.getCardSize()).toBe(10);
+    expect(view.card.getCardSize()).toBe(12);
   });
 
   it('schaltet erst 20 px über der Schwelle zurück, damit nichts hin und her springt', async () => {

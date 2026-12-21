@@ -21,6 +21,24 @@ body {
   padding: 16px;
 }
 
+#editor:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+  gap: 24px;
+  padding: 16px;
+  color: var(--primary-text-color, #fff);
+}
+
+@media (width < 700px) {
+  #editor:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+#editor-config {
+  overflow: auto;
+}
+
 /* Werte der HA-Standardthemen und von Nachtglas, nur für die Vorschau */
 [data-theme='dark'] {
   --primary-background-color: #111111;

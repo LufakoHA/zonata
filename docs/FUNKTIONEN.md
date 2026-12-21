@@ -1,6 +1,6 @@
 # Funktionen
 
-Stand: Auftrag 6, flachere volle Ansicht und Einzelregler am Gruppenregler.
+Stand: Auftrag 6, flachere volle Ansicht, Einzelregler am Gruppenregler und grafischer Editor.
 
 ## Überblick
 
@@ -15,10 +15,10 @@ Stand: Auftrag 6, flachere volle Ansicht und Einzelregler am Gruppenregler.
 - **Meldungen:** kurze Bestätigungen und Fehler in der Karte.
 - **Kartenhöhe und Scrollen:** Die Karte springt nicht. Längere Inhalte scrollen in der Karte.
 - **Ansichten (voll, mittel, mini):** auf schmalen Karten eine kompakte Ansicht, die volle öffnet sich als Fenster.
+- **Grafischer Editor:** alle Einstellungen in Home Assistant anklicken, ohne YAML.
 - **Vorschau:** die Karte ohne Home Assistant ansehen (für die Entwicklung).
 - **Test-Instanz:** die Karte mit einem Befehl in die eigene Test-Instanz ausrollen (für die Entwicklung).
 
-Geplant, noch nicht vorhanden: grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md).
 
 ## Raumliste
 
@@ -214,6 +214,31 @@ Geplant, noch nicht vorhanden: grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md)
   - Am PC erscheint die mittlere Ansicht, obwohl die volle gewünscht ist: Die Karte ist schmaler als 600 px, etwa in einer Spalte des Sections-Layouts. `layout: full` setzen oder `layout_breakpoint` verkleinern.
   - Der Raumname ist in der mittleren Ansicht abgekürzt: Die Symbole brauchen den Platz. Den vollen Namen zeigen das Räume-Fenster und die volle Ansicht.
 
+## Grafischer Editor
+
+- **Wozu:** Die Karte hinzufügen und einstellen, ohne YAML zu schreiben.
+- **Aufruf:** Dashboard bearbeiten → Karte hinzufügen → „Zonata for Sonos“. Bei einer vorhandenen Karte: Dashboard bearbeiten → Bearbeiten.
+- **Neue Karte:** Alle Sonos-Lautsprecher sind schon eingetragen. Ohne Sonos schlägt die Karte bis zu sechs andere erreichbare Player vor, damit die Vorschau etwas zeigt.
+- **Gruppen:**
+  - Räume: Lautsprecher und ihre Reihenfolge, Überschrift, Anzeigenamen.
+  - Bereiche ein- und ausblenden: Raumliste, Reiter „Sonos Favoriten“, die Knöpfe Gruppieren, Klang & EQ und Einschlaftimer.
+  - Favoriten: Bilder, Schnellzugriff (wo, Darstellung, Anzahl) und die Auswahl der Favoriten.
+  - Klang: welche Regler und Schalter das Klang-Fenster zeigt.
+  - Einschlaftimer: wählbare Zeiten.
+  - Darstellung: Ansicht, Schwelle, Höhe, Lautsprechermodell.
+  - Farben: Akzent, Hintergrund, Flächen, Rahmen, Text und Nebentext, jeweils nur wenn „Eigene Farbe“ an ist.
+- **Beispiele:**
+  - Haken bei „Laufrunde“ und „Beispielradio“, dann „Beispielradio“ mit dem Pfeil nach oben: Der Schnellzugriff zeigt genau diese zwei, das Radio zuerst.
+  - „Eigene Farbe: Akzent“ einschalten: Das Farbfeld beginnt mit der Farbe des Themes. Ausschalten stellt das Theme wieder her.
+- **Einstellungen:** Alle Schlüssel stehen unter [Konfiguration](#konfiguration).
+- **Aufbau:** `src/editor/`: `editor.ts` zeichnet, `schema.ts` beschreibt die Felder für `ha-form`, `model.ts` übersetzt zwischen Formular und Konfiguration. Siehe [ADR 0006](adr/0006-editor.md).
+- **Rechte und Grenzen:** ändert nur die Konfiguration dieser Karte. Geändert wird nur das bediente Feld, alles andere bleibt, auch unbekannte Schlüssel. Steht ein geändertes Feld wieder auf dem Standard, entfällt sein Schlüssel. Kommentare im YAML bewahrt Home Assistant nicht. Favoriten speichert die Karte über ihre Kennung: Umbenennen in Sonos schadet nicht, nach Löschen und neu Anlegen muss man neu wählen.
+- **Fehlerbilder:**
+  - Home Assistant zeigt nur das YAML: Die Konfiguration enthält einen ungültigen Wert, die Meldung nennt ihn.
+  - Eine Zahl wirkt nicht: Sie liegt außerhalb der erlaubten Grenzen und wird nicht übernommen.
+  - „Favoriten lassen sich nur über einen erreichbaren Sonos-Lautsprecher laden“: Kein Sonos-Lautsprecher der Karte ist erreichbar. Die Auswahl bleibt erhalten.
+  - „In Sonos nicht mehr vorhanden“: Der Favorit wurde gelöscht. Die Karte überspringt ihn, der Haken lässt sich entfernen.
+
 ## Konfiguration
 
 ```yaml
@@ -230,6 +255,11 @@ quick_access_style: grid
 |---|---|---|
 | `entities` | alle gefundenen Sonos-Player | Räume in der gewünschten Reihenfolge |
 | `title` | „Räume & Gruppen“ | Überschrift der Raumliste |
+| `names` | Namen aus Home Assistant | eigene Anzeigenamen, je Player eine Zeile, etwa `media_player.kueche: Kochen` |
+| `show_rooms` | `true` | `false` blendet Raumliste und Räume-Symbol aus |
+| `show_favorites` | `true` | `false` blendet den Reiter „Sonos Favoriten“ aus |
+| `show_group`, `show_sound`, `show_sleep_timer` | `true` | `false` blendet den jeweiligen Knopf aus |
+| `sound_controls` | alle | Liste aus `bass`, `treble`, `loudness`, `night_mode`, `dialog_level` |
 | `show_model` | `true` | `false` blendet das Lautsprechermodell in Liste, Kopfzeile und Gruppenfenster aus |
 | `show_favorite_images` | `true` | `false` lädt keine Favoritenbilder (siehe [Favoriten](#favoriten)) |
 | `sleep_timer_minutes` | `[15, 30, 45, 60, 90]` | wählbare Zeiten des [Einschlaftimers](#einschlaftimer) in Minuten |
@@ -239,8 +269,11 @@ quick_access_style: grid
 | `layout_breakpoint` | `600` | Kartenbreite in Pixeln (200 bis 2000), unter der `auto` die mittlere Ansicht zeigt |
 | `show_quick_access` | nur mittlere Ansicht | `true` zeigt den Schnellzugriff auch in der vollen Ansicht, `false` nirgends |
 | `quick_access_style` | `grid` | Schnellzugriff als Raster (`grid`), wischbare Reihe (`row`) oder aus (`off`) |
+| `quick_access_count` | 4 (mittel), 6 (voll) | höchste Zahl der Kacheln, 1 bis 24 |
+| `quick_access_favorites` | die ersten | Kennungen der Favoriten in gewünschter Reihenfolge, am einfachsten im Editor wählen |
+| `colors` | aus dem Theme | eigene Farben als `#rrggbb`: `accent`, `surface`, `raised`, `border`, `text`, `text_muted` |
 
-Die Farben kommen aus dem HA-Theme. Eigene Werte setzt man im Theme über diese Variablen:
+Die Farben kommen aus dem HA-Theme, `colors` geht vor. Eigene Werte setzt man im Theme über diese Variablen:
 
 | Variable | Standard (Theme, dann Vorlage) | Wirkung |
 |---|---|---|
@@ -261,7 +294,7 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 - **Wozu:** Die Karte ohne Home Assistant und ohne Lautsprecher ansehen.
 - **Aufruf:** im Projektordner `npm run dev`, dann `http://127.0.0.1:5190/` im Browser öffnen. Beenden mit Strg+C.
 - **Beispiele:** `http://127.0.0.1:5190/?width=390&theme=light&lang=en` zeigt die helle Handy-Ansicht (mittel) auf Englisch, `…&layout=full` die volle Ansicht in Handy-Breite.
-- **Einstellungen:** Auswahlfelder für Breite, Farben, Sprache, Dienste, Modell (`show_model`), Favoriten (normal, viele mit 30 Einträgen, keine, Ladefehler; lädt die Seite neu), Favoritenbilder (`show_favorite_images`), Höhe (automatisch, fest 480 px, höchstens 560 px), Ansicht (`layout`: automatisch, voll, mittel, mini) Schnellzugriff (`quick_access_style`: Raster, Reihe, aus) und Schnellzugriff zeigen (`show_quick_access`). Die Auswahl steht in der Adresse und übersteht ein Neuladen. Namen in der Adresse: `width`, `theme` (`none`, `dark`, `light`, `nachtglas`), `lang`, `services`, `model`, `favorites`, `favorite_images`, `height` (`auto`, `fixed`, `max` oder eine Zahl), `layout`, `quick`, `show_quick` (`default`, `on`, `off`). `width` nimmt auch jede Zahl, etwa `width=720`. Steht ein Name doppelt in der Adresse, gilt der letzte. „Dienste“ stellt langsame Antworten, einen Lautsprecher ohne Reaktion und Fehler nach. Neu laden setzt alles zurück.
+- **Einstellungen:** Auswahlfelder für Breite, Farben, Sprache, Dienste, Modell (`show_model`), Favoriten (normal, viele mit 30 Einträgen, keine, Ladefehler; lädt die Seite neu), Favoritenbilder (`show_favorite_images`), Höhe (automatisch, fest 480 px, höchstens 560 px), Ansicht (`layout`: automatisch, voll, mittel, mini) Schnellzugriff (`quick_access_style`: Raster, Reihe, aus) Schnellzugriff zeigen (`show_quick_access`) und Editor (`editor=on`, zeigt den grafischen Editor mit einfachen Ersatzfeldern und die Konfiguration als Text). Die Auswahl steht in der Adresse und übersteht ein Neuladen. Namen in der Adresse: `width`, `theme` (`none`, `dark`, `light`, `nachtglas`), `lang`, `services`, `model`, `favorites`, `favorite_images`, `height` (`auto`, `fixed`, `max` oder eine Zahl), `layout`, `quick`, `show_quick` (`default`, `on`, `off`). `width` nimmt auch jede Zahl, etwa `width=720`. Steht ein Name doppelt in der Adresse, gilt der letzte. „Dienste“ stellt langsame Antworten, einen Lautsprecher ohne Reaktion und Fehler nach. Neu laden setzt alles zurück.
 - **Aufbau:** `dev/`, mit nachgestellten Daten aus `dev/mock-hass.ts` und nachgestellten Diensten aus `dev/simulator.ts`.
 - **Rechte und Grenzen:** nur am eigenen Rechner erreichbar, keine Verbindung zu Home Assistant, kein Teil des Bundles.
 - **Fehlerbilder:** „Port 5190 is already in use“: Es läuft schon eine Vorschau.
@@ -285,7 +318,7 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
   - „.env fehlt …“: `.env.example` nach `.env` kopieren und ausfüllen.
   - „Die Samba-Freigabe „config“ der Test-Instanz ist nicht erreichbar …“: Samba-Add-on starten und `\\<Host>\config` einmal im Explorer öffnen.
   - „Anmeldung abgelehnt …“: Token ungültig oder abgelaufen; neues Token anlegen.
-  - „Keine Verbindung zur Test-Instanz …“ oder „antwortet nicht“: VM aus, Adresse falsch oder Instanz überlastet.
+  - „Keine Verbindung zur Test-Instanz …“ oder „antwortet nicht“: VM aus, Adresse oder Port in `.env` falsch (neue Installationen können auf Port 80 laufen) oder Instanz überlastet.
   - „Home Assistant meldet: …“ beim Anlegen der Ressource: Dashboards im YAML-Modus oder Konto ohne Administratorrechte.
   - „Hinweis: Der Ordner www war neu …“: Home Assistant einmal neu starten, sonst liefert `/local/` die Datei nicht aus.
 

@@ -271,7 +271,44 @@ const SCENES = [
     page: true,
     phone: { width: 375, height: 667 },
   },
+  // Editor (Paket H) in der Vorschau, mit einfachem Ersatz für ha-form.
+  {
+    name: 'l-editor-favoriten',
+    query: 'width=390&theme=dark&editor=on',
+    steps: [loaded, editorGroup('favorites'), pickFavorites],
+    page: true,
+  },
+  {
+    name: 'l-editor-favoriten-handy',
+    query: 'width=390&theme=light&editor=on&lang=en',
+    steps: [loaded, editorGroup('favorites'), pickFavorites],
+    page: true,
+    phone: true,
+  },
+  { name: 'l-ohne-bereiche', query: 'width=800&theme=dark&editor=on', steps: [loaded, hideAreas] },
 ];
+
+function editorGroup(name) {
+  return (card) => card.page().locator(`zonata-card-editor [data-group="${name}"] summary`).click();
+}
+
+/** Zwei Favoriten anhaken, den zweiten nach oben schieben. */
+async function pickFavorites(card) {
+  const rows = card.page().locator('zonata-card-editor .favorites');
+  for (const name of ['Stadtfunk Jazz', 'Laufrunde']) await rows.getByLabel(name).first().check();
+  await rows.getByRole('button', { name: /Laufrunde.*(nach oben|up)/ }).click();
+  await card.locator('.favorite.quick').nth(1).waitFor();
+  if ((await card.locator('.favorite.quick').count()) !== 2) throw new Error('Auswahl wirkt nicht');
+  await rows.scrollIntoViewIfNeeded();
+}
+
+/** Raumliste und Reiter abschalten. */
+async function hideAreas(card) {
+  await editorGroup('areas')(card);
+  for (const name of ['show_rooms', 'show_favorites']) {
+    await card.page().locator(`zonata-card-editor input[name="${name}"]`).uncheck();
+  }
+}
 
 async function volumes(card) {
   await card.locator('.volumes-button').first().click();

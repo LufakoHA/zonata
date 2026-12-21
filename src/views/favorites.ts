@@ -27,6 +27,8 @@ export interface FavoriteTileInfo {
 export interface FavoritesOptions {
   state: FavoritesState;
   tiles: FavoriteTileInfo[];
+  /** Eigene Auswahl für den Schnellzugriff in ihrer Reihenfolge, sonst die ersten. */
+  quick?: FavoriteTileInfo[] | undefined;
   /** Name des Raums oder der Gruppe, in dem gespielt wird. */
   room: string;
   /** `false`, wenn der Raum nicht erreichbar ist. */
@@ -109,17 +111,25 @@ function tile(
 /** Schnellzugriff unter der Wiedergabe. Ohne Favoriten entfällt er ganz. */
 export function quickFavoritesView(
   options: FavoritesOptions,
-  onShowAll: () => void,
+  /** Fehlt, wenn der Reiter „Sonos Favoriten“ ausgeblendet ist. */
+  onShowAll: (() => void) | undefined,
   style: QuickStyle = { row: false, small: false },
+  count = QUICK_COUNT,
 ): TemplateResult | typeof nothing {
-  if (options.state.status !== 'ready' || !options.tiles.length) return nothing;
+  if (options.state.status !== 'ready' || !(options.quick ?? options.tiles).length) return nothing;
   return html`<section class="quick-favorites" aria-labelledby="quick-title">
     <div class="quick-inner">
       <div class="section-head">
         <h3 id="quick-title">${options.t('quick_favorites')}</h3>
-        <button type="button" class="link" @click=${onShowAll}>${options.t('show_all')}</button>
+        ${
+          onShowAll
+            ? html`<button type="button" class="link" @click=${onShowAll}>
+                ${options.t('show_all')}
+              </button>`
+            : nothing
+        }
       </div>
-      ${quickList(options, QUICK_COUNT, style)}
+      ${quickList(options, count, style)}
     </div>
   </section>`;
 }
@@ -128,22 +138,23 @@ export function quickFavoritesView(
 export function mediumFavoritesView(
   options: FavoritesOptions,
   row: boolean,
+  count = row ? QUICK_COUNT : MEDIUM_COUNT,
 ): TemplateResult | typeof nothing {
-  if (options.state.status !== 'ready' || !options.tiles.length) return nothing;
+  if (options.state.status !== 'ready' || !(options.quick ?? options.tiles).length) return nothing;
   return html`<section class="medium-favorites" aria-label=${options.t('quick_favorites')}>
-    ${quickList(options, row ? QUICK_COUNT : MEDIUM_COUNT, { row, small: true })}
+    ${quickList(options, count, { row, small: true }, true)}
   </section>`;
 }
 
-function quickList(options: FavoritesOptions, count: number, style: QuickStyle) {
+function quickList(options: FavoritesOptions, count: number, style: QuickStyle, four = false) {
   const classes = [
     'favorite-grid quick',
     style.row ? 'swipe hscroller' : '',
     style.small ? 'small' : '',
-    count === MEDIUM_COUNT && !style.row ? 'four' : '',
+    four && !style.row ? 'four' : '',
   ];
   return html`<ul class=${classes.filter(Boolean).join(' ')}>
-    ${options.tiles.slice(0, count).map((info) => tile(options, info, true, style.small))}
+    ${(options.quick ?? options.tiles).slice(0, count).map((info) => tile(options, info, true, style.small))}
   </ul>`;
 }
 
