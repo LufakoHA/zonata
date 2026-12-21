@@ -444,6 +444,18 @@ const SCENES = [
     steps: [visible('.medium-favorites .favorite')],
   },
   {
+    name: 'p-bildformate-reihe',
+    query:
+      'theme=dark&section=500&columns=12&layout=medium&companions=chips&fav_style=row&fav_rows=2&favorites=formats&fav_names=on',
+    steps: [companionsReady],
+    page: true,
+  },
+  {
+    name: 'p-bildformate-raster',
+    query: 'theme=light&width=390&layout=full&show_quick=on&favorites=formats&fav_names=on',
+    steps: [visible('.favorite.quick')],
+  },
+  {
     name: 'p-namen-ohne-bild',
     query: 'theme=light&section=374&columns=12&layout=medium&favorite_images=off',
     steps: [visible('.medium-favorites .favorite')],

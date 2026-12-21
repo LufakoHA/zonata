@@ -268,3 +268,119 @@ export async function checkFavoriteNames(open, browser, origin, report) {
   report(`${query}: Notensymbol trotz Namen`, icon === 'none');
   await page.close();
 }
+
+/**
+ * Läuft im Browser: Jede Kachel zeigt ihr Bild quadratisch und gleich groß wie die anderen der Liste,
+ * auch bei Quer- und Hochformat oder sehr großen Bildern. Namen sind nicht breiter als die Kachel.
+ */
+function inspectTiles() {
+  const found = [];
+  const hosts = ['zonata-card', 'zonata-favorites-card']
+    .map((tag) => document.querySelector(tag))
+    .filter(Boolean);
+  let lists = 0;
+  for (const host of hosts) {
+    for (const list of host.shadowRoot.querySelectorAll('.favorite-grid')) {
+      const tiles = [...list.querySelectorAll('.favorite')].filter((tile) => tile.offsetParent);
+      if (!tiles.length) continue;
+      lists += 1;
+      const sizes = [];
+      for (const tile of tiles) {
+        const box = tile.getBoundingClientRect();
+        const art = tile.querySelector('.favorite-art').getBoundingClientRect();
+        const name = tile.querySelector('.favorite-title').textContent.trim();
+        const flat = host.hasAttribute('data-flat');
+        if (!flat && Math.abs(art.width - art.height) > 1)
+          found.push(`${name}: Bild ${Math.round(art.width)} × ${Math.round(art.height)} px`);
+        if (art.width > box.width + 0.5 || art.height > box.height + 0.5)
+          found.push(`${name}: Bild ragt aus der Kachel`);
+        const picture = tile.querySelector('.favorite-art img')?.getBoundingClientRect();
+        if (picture && (picture.width > art.width + 0.5 || picture.height > art.height + 0.5))
+          found.push(`${name}: Bild größer als sein Feld`);
+        const caption = tile.querySelector('.favorite-caption');
+        if (caption?.offsetParent && caption.getBoundingClientRect().width > box.width + 0.5)
+          found.push(`${name}: Name breiter als die Kachel`);
+        if (caption?.offsetParent && caption.getBoundingClientRect().height > 26)
+          found.push(`${name}: Name mehrzeilig`);
+        sizes.push([Math.round(box.width), Math.round(art.width), Math.round(art.height)]);
+      }
+      const [first] = sizes;
+      for (const size of sizes.slice(1))
+        if (size.some((value, index) => Math.abs(value - first[index]) > 1))
+          found.push(`Kacheln ungleich: ${JSON.stringify(sizes)}`);
+    }
+  }
+  if (!lists) found.push('keine Kacheln');
+  return [...new Set(found)];
+}
+
+/** Bilder im Quer- und Hochformat und sehr große Bilder in allen Kachel-Ansichten, mit und ohne Namen. */
+export async function checkTileFormats(open, browser, origin, report) {
+  const update = (page, values) =>
+    page.evaluate(async (entries) => {
+      const form = document.querySelector('#controls');
+      for (const [key, value] of Object.entries(entries)) form.elements[key].value = String(value);
+      form.elements.columns.dispatchEvent(new Event('change', { bubbles: true }));
+      for (let frame = 0; frame < 5; frame++) await new Promise(requestAnimationFrame);
+    }, values);
+  const waitImages = (page) =>
+    page.waitForFunction(() =>
+      ['zonata-card', 'zonata-favorites-card']
+        .map((tag) => document.querySelector(tag)?.shadowRoot)
+        .filter(Boolean)
+        .flatMap((root) => [...root.querySelectorAll('.favorite-art img')])
+        .every((image) => image.complete),
+    );
+  for (const names of ['on', 'off']) {
+    // Favoriten-Karte als Reihe und Raster im Abschnitte-Layout.
+    for (const section of [500, 374]) {
+      const query = `theme=dark&layout=medium&section=${section}&columns=12&companions=chips&favorites=formats&fav_names=${names}`;
+      const { page } = await open(browser, origin, query);
+      await page.locator('zonata-favorites-card .favorite:visible').first().waitFor();
+      for (const [columns, rows, style] of [
+        [12, 'auto', 'row'],
+        [12, 2, 'row'],
+        [12, 1, 'row'],
+        [12, 'auto', 'grid'],
+        [12, 3, 'grid'],
+        [6, 'auto', 'row'],
+        [6, 4, 'grid'],
+        [3, 'auto', 'row'],
+      ]) {
+        await update(page, { columns, fav_rows: rows, fav_style: style });
+        await waitImages(page);
+        const found = await page.evaluate(inspectTiles);
+        report(
+          `Bildformate ${query}, ${columns} × ${rows} ${style}: ${found.join('; ')}`,
+          !found.length,
+        );
+      }
+      await page.close();
+    }
+    // Schnellzugriff der Hauptkarte und Reiter „Sonos Favoriten“.
+    for (const [width, layout, quick] of [
+      [390, 'full', 'grid'],
+      [390, 'full', 'row'],
+      [800, 'full', 'grid'],
+      [390, 'medium', 'grid'],
+      [390, 'medium', 'row'],
+      [800, 'medium', 'row'],
+    ]) {
+      const show = layout === 'full' ? '&show_quick=on' : '';
+      const query = `width=${width}&theme=dark&layout=${layout}&quick=${quick}${show}&favorites=formats&fav_names=${names}`;
+      const { page, card } = await open(browser, origin, query);
+      await card.locator('.favorite.quick').first().waitFor();
+      await waitImages(page);
+      let found = await page.evaluate(inspectTiles);
+      report(`Bildformate ${query}: ${found.join('; ')}`, !found.length);
+      if (layout === 'full' && quick === 'grid') {
+        await card.getByRole('tab', { name: 'Sonos Favoriten' }).click();
+        await card.locator('.favorites .favorite').first().waitFor();
+        await waitImages(page);
+        found = await page.evaluate(inspectTiles);
+        report(`Bildformate ${query}, Reiter Favoriten: ${found.join('; ')}`, !found.length);
+      }
+      await page.close();
+    }
+  }
+}

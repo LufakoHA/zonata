@@ -1527,6 +1527,9 @@ export const styles = css`
   /* show_names: eine Zeile unter der Kachel, mit Lauftext oder „…“. */
   .favorite-caption {
     display: block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
     padding: 3px 4px 4px;
     font-size: 11px;
     font-weight: 600;
@@ -1571,8 +1574,10 @@ export const styles = css`
     --_end: 32px;
   }
 
+  /* min-width: 0, sonst macht ein langer Name unter der Kachel (show_names) sie breiter. */
   .favorite-grid.swipe > li {
     flex: 0 0 150px;
+    min-width: 0;
     scroll-snap-align: start;
   }
 

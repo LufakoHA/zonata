@@ -152,11 +152,29 @@ export const MANY_FOLDER = folder(
   ]),
 );
 
-/** Antwort auf `media_player/browse_media` für die Favoriten. */
-export function browseFavorites(message: Record<string, unknown>, many = false): unknown {
+/**
+ * Ordner für die Vorschau „Bildformate“: Bilder, die nicht quadratisch sind, und ein sehr großes.
+ * Kacheln schneiden sie quadratisch zu, mit und ohne Namen darunter.
+ */
+export const FORMATS_FOLDER = folder('Bildformate', 'object.container.playlistContainer.formats', [
+  ['Weihnachten Top 100 – die größten Hits', cover('#b91c1c', '#15803d', [1200, 400])],
+  ['Hochformat', cover('#1d4ed8', '#a78bfa', [300, 900])],
+  ['Sehr großes Bild', cover('#b45309', '#fde047', [4000, 4000])],
+]);
+
+/** Antwort auf `media_player/browse_media` für die Favoriten (`many`: 30 Einträge, `formats`: Bildformate zuerst). */
+export function browseFavorites(
+  message: Record<string, unknown>,
+  mode: 'normal' | 'many' | 'formats' | boolean = 'normal',
+): unknown {
   const type = message['media_content_type'];
   const id = message['media_content_id'];
-  const folders = many ? [...FAVORITE_FOLDERS, MANY_FOLDER] : FAVORITE_FOLDERS;
+  const folders =
+    mode === 'many' || mode === true
+      ? [...FAVORITE_FOLDERS, MANY_FOLDER]
+      : mode === 'formats'
+        ? [FORMATS_FOLDER, ...FAVORITE_FOLDERS]
+        : FAVORITE_FOLDERS;
   if (type === 'favorites') {
     return {
       title: 'Favorites',

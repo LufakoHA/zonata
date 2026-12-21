@@ -1,11 +1,18 @@
 import type { HomeAssistant } from '../src/types';
-import { browseFavorites, FAVORITE_FOLDERS, MANY_FOLDER, PLAYLIST, withState } from './mock-hass';
+import {
+  browseFavorites,
+  FAVORITE_FOLDERS,
+  FORMATS_FOLDER,
+  MANY_FOLDER,
+  PLAYLIST,
+  withState,
+} from './mock-hass';
 
 /** Verhalten der nachgestellten Dienste. „silent“: Aufruf gelingt, der Lautsprecher tut nichts. */
 export type ServiceMode = 'normal' | 'slow' | 'silent' | 'error';
 
 /** Antwort des Medienbrowsers auf die Frage nach den Favoriten. */
-export type FavoritesMode = 'normal' | 'many' | 'empty' | 'error';
+export type FavoritesMode = 'normal' | 'many' | 'formats' | 'empty' | 'error';
 
 const DELAY_MS: Record<ServiceMode, number> = { normal: 150, slow: 2500, silent: 150, error: 150 };
 
@@ -36,7 +43,9 @@ export class Simulator {
         if (this.favorites === 'error') {
           throw { code: 'browse_media_failed', message: 'Zeitüberschreitung (simuliert)' };
         }
-        if (this.favorites === 'many') return browseFavorites(message, true) as T;
+        if (this.favorites === 'many' || this.favorites === 'formats') {
+          return browseFavorites(message, this.favorites) as T;
+        }
         const answer = await initial.callWS<T & { children?: unknown[] }>(message);
         return this.favorites === 'empty' ? { ...answer, children: [] } : answer;
       },
@@ -91,7 +100,7 @@ export class Simulator {
 
   /** Radio ohne Länge, alles andere wie eine Playlist mit dem ersten Titel. */
   private playFavorite(entityId: string, favoriteId: string): void {
-    const folder = [...FAVORITE_FOLDERS, MANY_FOLDER].find((entry) =>
+    const folder = [...FAVORITE_FOLDERS, MANY_FOLDER, FORMATS_FOLDER].find((entry) =>
       entry.items.some((item) => item.media_content_id === favoriteId),
     );
     const item = folder?.items.find((entry) => entry.media_content_id === favoriteId);

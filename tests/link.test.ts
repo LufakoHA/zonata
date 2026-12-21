@@ -7,6 +7,7 @@ import { parseConfig } from '../src/config';
 import { LINK_GRACE_MS, resetLinks } from '../src/controllers/link';
 import { ZonataCardEditor } from '../src/editor/editor';
 import { applyForm, toForm } from '../src/editor/model';
+import { styles } from '../src/styles';
 import type { CardConfig, HomeAssistant } from '../src/types';
 import '../src/zonata-card';
 
@@ -321,6 +322,19 @@ describe('Namen unter Favoriten', () => {
     expect(captions[0]!.getAttribute('aria-hidden')).toBe('true');
     const card = await main({ show_names: true, link: 'dritte' });
     expect(card.all('.medium-favorites .favorite-caption').length).toBeGreaterThan(0);
+  });
+
+  // Fehler 22.12.: In der Reihe machte ein langer Name die Kachel so breit wie den Namen, das Bild wurde riesig.
+  it('lässt lange Namen die Kachel in der Reihe nicht verbreitern', () => {
+    const rule = (selector: string) =>
+      new RegExp(`${selector.replace(/[.>]/g, (char) => `\\${char}`)}\\s*\\{([^}]*)\\}`).exec(
+        styles.cssText,
+      )?.[1] ?? '';
+    expect(rule('.favorite-grid.swipe > li')).toMatch(/min-width:\s*0/);
+    const caption = rule('.favorite-caption');
+    expect(caption).toMatch(/overflow:\s*hidden/);
+    expect(caption).toMatch(/max-width:\s*100%/);
+    expect(rule('.marquee')).toMatch(/white-space:\s*nowrap/);
   });
 
   it('übernimmt show_names von der Hauptkarte', async () => {
