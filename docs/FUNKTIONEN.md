@@ -1,6 +1,6 @@
 # Funktionen
 
-Stand: Auftrag 6, flachere volle Ansicht, Einzelregler am Gruppenregler und grafischer Editor.
+Stand: Auftrag 7 (Paket I, Feinschliff), 21.12.2026. Vollständig gegen den Code geprüft.
 
 ## Überblick
 
@@ -26,7 +26,7 @@ Stand: Auftrag 6, flachere volle Ansicht, Einzelregler am Gruppenregler und graf
 - **Aufruf:** Ab 760 px Breite der vollen Ansicht steht die Liste links. Darunter öffnet sie ein Tipp auf „Räume & Gruppen“; sie liegt dann über der Wiedergabe, ohne die Karte zu verlängern. Ein Tipp auf einen Raum, ein erneuter Tipp auf „Räume & Gruppen“ oder Escape schließt sie. Ein Tipp auf einen Raum wählt ihn aus.
 - **Beispiele:** Spielen Wohnzimmer und Küche als Gruppe und das Bad allein, steht oben „2 aktiv“ und die Gruppe erscheint als „Wohnzimmer + Küche“.
 - **Modell:** Neben dem Zustand steht das Lautsprechermodell, etwa „Pausiert · Era 100“. Heißt der Raum so wie das Modell (Raum „Roam“ mit einer Roam), entfällt es, ohne Rücksicht auf Groß- und Kleinschreibung. `show_model: false` blendet es überall aus.
-- **Einstellungen:** `entities`, `title`, `show_model`, siehe [Konfiguration](#konfiguration).
+- **Einstellungen:** `entities`, `names`, `title`, `show_model`, `show_rooms` (`false` blendet Liste und Räume-Symbol aus), siehe [Konfiguration](#konfiguration).
 - **Aufbau:** `src/data/rooms.ts` liest Register und `group_members`, `src/views/room-list.ts` zeichnet. Der erste Eintrag in `group_members` ist der Koordinator. Siehe [KONZEPT.md](KONZEPT.md).
 - **Rechte und Grenzen:** nur lesend. Beim Öffnen ist der erste spielende Raum gewählt. Die Auswahl gilt, bis die Seite neu geladen wird. Ist nur ein Teil einer Gruppe konfiguriert, zeigt die Karte trotzdem die ganze Gruppe.
 - **Fehlerbilder:**
@@ -39,7 +39,7 @@ Stand: Auftrag 6, flachere volle Ansicht, Einzelregler am Gruppenregler und graf
 - **Aufruf:** immer sichtbar. Ist der Platz neben der Raumliste mindestens 460 px breit, steht das Cover links, Titel und Bedienung stehen rechts. Das gilt für jede Karte mit Raumliste links und ab rund 465 px Breite auch ohne sie. Schmaler, etwa im Fenster am Handy, steht das Cover oben. Unter den Knöpfen ist überall mindestens so viel Luft wie darüber; reicht bei fester Höhe der Platz nicht, wird das Cover kleiner.
 - **Wenig Höhe:** Zuerst wird das Cover kleiner, bis 96 px. Reicht das nicht, rückt es als Vorschaubild (150, 96 oder 56 px) neben den Titel und die Abstände werden enger. So bleiben Name, Titel, Fortschritt, Knöpfe und Lautstärke ab etwa 430 px Kartenhöhe ohne Scrollen sichtbar.
 - **Beispiele:** Bei Radio steht der Sender als kleine Marke unter dem Titel. Läuft nichts, steht dort „Es läuft nichts“.
-- **Einstellungen:** Farben, siehe unten.
+- **Einstellungen:** `colors`, `height`, `max_height` und Theme-Variablen, siehe [Konfiguration](#konfiguration).
 - **Aufbau:** `src/data/media.ts` liest die Attribute des Koordinators, `src/views/player.ts` zeichnet, `src/views/fit.ts` wählt bei wenig Höhe die enge Form. Siehe [ADR 0005](adr/0005-flache-volle-ansicht.md). Der Schein ist das weichgezeichnete Cover; ohne Cover gibt es keinen.
 - **Rechte und Grenzen:** nur lesend. Musikdienste wie Spotify nennt Home Assistant meist nicht, daher fehlt diese Angabe.
 - **Fehlerbilder:** Statt des Covers ein Notensymbol: Es gibt kein Cover, oder es lässt sich nicht laden.
@@ -88,7 +88,7 @@ Stand: Auftrag 6, flachere volle Ansicht, Einzelregler am Gruppenregler und graf
   - „Wohnzimmer + Küche“ ist gewählt, Haken bei „Bad“: Das Bad spielt mit. Was dort lief, endet.
   - „Alle auswählen“: Alle erreichbaren Räume kommen dazu.
   - „Gruppierung aufheben“: Alle Räume außer dem Hauptraum verlassen die Gruppe. Andere Gruppen im Haus bleiben bestehen.
-- **Einstellungen:** Zur Wahl stehen die Räume aus `entities`, siehe [Konfiguration](#konfiguration).
+- **Einstellungen:** Zur Wahl stehen die Räume aus `entities`. `show_group: false` blendet den Knopf aus. Siehe [Konfiguration](#konfiguration).
 - **Aufbau:** `src/data/grouping.ts`, `src/views/grouping.ts`, gemeinsames Fenster in `src/views/dialog.ts`. Dienste: `media_player.join` an den Hauptraum (Koordinator), `media_player.unjoin` an die Räume, die gehen.
 - **Rechte und Grenzen:** schreibend, ohne Rückfrage. Der Hauptraum lässt sich nicht abwählen. Gehört ein Raum zu einer anderen Gruppe, steht das dabei; ein Haken holt nur ihn herüber. Während eine Änderung läuft, nimmt das Fenster keine zweite an. Die Regler im Fenster ändern nur den jeweiligen Raum.
 - **Fehlerbilder:**
@@ -105,7 +105,7 @@ Stand: Auftrag 6, flachere volle Ansicht, Einzelregler am Gruppenregler und graf
 - **Beispiele:**
   - Gewählt ist „Wohnzimmer + Küche“, Tipp auf „Beispielradio“: Die ganze Gruppe spielt den Sender, oben steht „„Beispielradio“ läuft in Wohnzimmer + Küche.“
   - Läuft gerade ein Sender oder eine Playlist mit dem Namen eines Favoriten, hat dessen Kachel einen Rahmen in Akzentfarbe und den Zusatz „Läuft“.
-- **Einstellungen:** `show_favorite_images` (Standard `true`). `false` lädt keine Favoritenbilder, alle Kacheln zeigen dann den Platzhalter.
+- **Einstellungen:** `show_favorite_images` (Standard `true`). `false` lädt keine Favoritenbilder, alle Kacheln zeigen dann den Platzhalter. `show_favorites: false` blendet den Reiter aus. Den Schnellzugriff steuern `show_quick_access`, `quick_access_style`, `quick_access_count` und `quick_access_favorites`, siehe [Konfiguration](#konfiguration).
 - **Aufbau:** `src/data/favorites.ts` fragt den Medienbrowser von Home Assistant (`media_player/browse_media`): erst die Favoriten, dann jeden Ordner (Playlists, Radio …). Der Ordnername steht als Art unter dem Titel. Abgespielt wird mit `media_player.play_media`, Art `favorite_item_id`, immer am Koordinator der Gruppe. `src/controllers/favorites.ts` hält die Liste, `src/views/favorites.ts` zeichnet. Zu den Bildern siehe [ADR 0002](adr/0002-favoritenbilder.md).
 - **Rechte und Grenzen:**
   - Reiter und Schnellzugriff gibt es nur, wenn der gewählte Raum ein Sonos-Player ist. In einer gemischten Gruppe zählt der Hauptraum (Koordinator).
@@ -128,7 +128,7 @@ Stand: Auftrag 6, flachere volle Ansicht, Einzelregler am Gruppenregler und graf
   - Bad allein: Fenster „Einstellungen für Bad“ mit Bass, Höhen und Loudness.
   - Gruppe „Wohnzimmer + Küche“ mit Soundbar im Wohnzimmer: je Raum ein Abschnitt. Beim Wohnzimmer stehen zusätzlich Nachtmodus und Sprachverbesserung, bei der Küche nicht.
   - Ein Raum ohne Klangeinstellungen in einer Gruppe: „Für diesen Raum meldet Home Assistant keine Klangeinstellungen.“
-- **Einstellungen:** keine. Gezeigt wird, was Home Assistant zum Gerät meldet.
+- **Einstellungen:** `show_sound: false` blendet den Knopf aus, `sound_controls` wählt die gezeigten Regler und Schalter. Gezeigt wird höchstens, was Home Assistant zum Gerät meldet.
 - **Aufbau:** `src/data/eq.ts` sucht im Entitätsregister nach Entitäten am selben Gerät wie der Player, von der Sonos-Integration und mit festem `translation_key`: `number` `bass` und `treble`, `switch` `loudness`, `night_mode` und `dialog_level`. Namen und Sprache der Entitäten spielen keine Rolle. Regler senden `number.set_value` gedrosselt wie die Lautstärke (höchstens alle 200 ms ein Aufruf je Regler, am Ende immer der letzte Wert). Schalter senden `switch.turn_on` oder `switch.turn_off`. `src/views/sound.ts` zeichnet.
 - **Rechte und Grenzen:**
   - Änderungen wirken sofort, es gibt kein Speichern und kein Zurücksetzen.
@@ -147,7 +147,7 @@ Stand: Auftrag 6, flachere volle Ansicht, Einzelregler am Gruppenregler und graf
 - **Beispiele:**
   - „Wohnzimmer + Küche“, Tipp auf „30 Min.“: Das Fenster schließt, oben steht „Einschlaftimer für Wohnzimmer + Küche auf 30 Minuten gesetzt.“ Nach 30 Minuten stoppt die ganze Gruppe.
   - „Timer löschen“: „Einschlaftimer für Bad gelöscht.“
-- **Einstellungen:** `sleep_timer_minutes` mit den wählbaren Zeiten in ganzen Minuten, 1 bis 1439. Standard `[15, 30, 45, 60, 90]`.
+- **Einstellungen:** `sleep_timer_minutes` mit den wählbaren Zeiten in ganzen Minuten, 1 bis 1439. Standard `[15, 30, 45, 60, 90]`. `show_sleep_timer: false` blendet den Knopf aus.
 - **Aufbau:** `sonos.set_sleep_timer` mit `sleep_time` in Sekunden, `sonos.clear_sleep_timer`, beide am Koordinator der Gruppe. Ansicht in `src/views/sleep.ts`.
 - **Rechte und Grenzen:**
   - Home Assistant meldet nicht, ob ein Timer läuft und wie lange noch. Die Karte zeigt deshalb keine Restzeit und keine Markierung, auch nicht für einen eben gesetzten Timer. Ein Satz im Fenster sagt das.
