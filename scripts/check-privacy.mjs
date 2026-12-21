@@ -3,7 +3,8 @@
 // lokal liegenden Datei .private-words (ein Wort je Zeile). Was auf Bildern zu sehen ist, erkennt
 // das Skript nicht: Bildschirmfotos immer ansehen.
 // Mit „history“ (npm run check:history) prüft es zusätzlich jede Fassung jeder Datei in allen
-// Commits aller Zweige: Das ist es, was ein Push veröffentlicht.
+// Commits aller Zweige: Das ist es, was ein Push veröffentlicht. `history main` prüft nur den
+// Verlauf von main, etwa solange ein lokaler Sicherungszweig die alten Commits aufhebt.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
@@ -14,6 +15,12 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const wordFile = new URL('../.private-words', import.meta.url);
 const PNG_CHUNKS = new Set('IHDR PLTE IDAT IEND tRNS sRGB gAMA pHYs sBIT'.split(' '));
 const CI_USERS = new Set(['runner', 'root']);
+/** Nur lokal: darf weder vorgemerkt sein noch in einem Commit stehen. */
+const LOCAL_ONLY =
+  /^(\.env|\.private-words|CLAUDE\.md|docs\/KONZEPT\.md|(referenz|screenshots)\/.*)$/;
+const position = process.argv.indexOf('history');
+const history = position >= 0;
+const refs = history && process.argv[position + 1] ? [process.argv[position + 1]] : ['--all'];
 
 const git = (...args) => {
   const options = typeof args.at(-1) === 'object' ? args.pop() : {};
@@ -58,6 +65,7 @@ function checkPng(where, data) {
 const files = git('ls-files', '-z').toString().split('\0').filter(Boolean);
 for (const name of files) {
   checkText(`Dateiname ${name}`, name);
+  if (LOCAL_ONLY.test(name)) hits.push(`${name}: nur lokal, gehört nicht ins Repo`);
   const data = git('show', `:${name}`);
   if (name.endsWith('.png')) checkPng(name, data);
   else if (data.includes(0)) hits.push(`${name}: unbekannte Binärdatei`);
@@ -66,13 +74,18 @@ for (const name of files) {
 
 const hasCommits = git('for-each-ref', '--count=1').length > 0;
 let blobs = 0;
-if (process.argv.includes('history') && hasCommits) {
+if (history && hasCommits) {
   // Jede Datei, die je in einem Commit stand, mit ihrem damaligen Namen. Gleiche Inhalte nur einmal.
   const seen = new Map();
-  for (const line of git('rev-list', '--all', '--objects').toString().split('\n')) {
+  const local = new Set();
+  for (const line of git('rev-list', ...refs, '--objects')
+    .toString()
+    .split('\n')) {
     const [id, ...name] = line.split(' ');
+    if (LOCAL_ONLY.test(name.join(' '))) local.add(name.join(' '));
     if (id && name.length && !seen.has(id)) seen.set(id, name.join(' '));
   }
+  for (const name of local) hits.push(`Verlauf: ${name} ist nur lokal, steht aber in einem Commit`);
   const kinds = git('cat-file', '--batch-check=%(objectname) %(objecttype)', {
     input: [...seen.keys()].join('\n'),
   });
@@ -89,7 +102,9 @@ if (process.argv.includes('history') && hasCommits) {
     else checkText(where, data.toString('utf8'));
   }
 }
-const log = hasCommits ? git('log', '--all', '--format=%h%n%an%n%ae%n%cn%n%ce%n%B%x00') : '';
+const log = hasCommits
+  ? git('log', ...(history ? refs : ['--all']), '--format=%h%n%an%n%ae%n%cn%n%ce%n%B%x00')
+  : '';
 for (const entry of log.toString().split('\0')) {
   const [commit, ...text] = entry.trim().split('\n');
   if (commit) checkText(`Commit ${commit}`, text.join('\n'));

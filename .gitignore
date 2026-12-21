@@ -6,3 +6,6 @@ coverage/
 referenz/
 screenshots/
 .private-words
+# Nur lokal: interne Arbeitsregeln und Konzept
+CLAUDE.md
+docs/KONZEPT.md

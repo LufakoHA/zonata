@@ -31,7 +31,7 @@ Stand: Auftrag 9, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
 - **Beispiele:** Spielen Wohnzimmer und Küche als Gruppe und das Bad allein, steht oben „2 aktiv“ und die Gruppe erscheint als „Wohnzimmer + Küche“.
 - **Modell:** Neben dem Zustand steht das Lautsprechermodell, etwa „Pausiert · Era 100“. Heißt der Raum so wie das Modell (Raum „Roam“ mit einer Roam), entfällt es, ohne Rücksicht auf Groß- und Kleinschreibung. `show_model: false` blendet es überall aus.
 - **Einstellungen:** `entities`, `names`, `title`, `show_model`, `show_rooms` (`false` blendet Liste und Räume-Symbol aus), siehe [Konfiguration](#konfiguration).
-- **Aufbau:** `src/data/rooms.ts` liest Register und `group_members`, `src/views/room-list.ts` zeichnet. Der erste Eintrag in `group_members` ist der Koordinator. Siehe [KONZEPT.md](KONZEPT.md).
+- **Aufbau:** `src/data/rooms.ts` liest Register und `group_members`, `src/views/room-list.ts` zeichnet. Der erste Eintrag in `group_members` ist der Koordinator.
 - **Rechte und Grenzen:** nur lesend. Beim Öffnen ist der erste spielende Raum gewählt. Die Auswahl gilt, bis die Seite neu geladen wird. Ist nur ein Teil einer Gruppe konfiguriert, zeigt die Karte trotzdem die ganze Gruppe.
 - **Fehlerbilder:**
   - „Keine Sonos-Lautsprecher gefunden“: Die Sonos-Integration fehlt, oder alle Player sind ausgeblendet.
@@ -482,7 +482,7 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 | `npm run dev` | Vorschau starten |
 | `npm run check` | alle Prüfungen außer Gitleaks |
 | `npm run check:secrets` | Gitleaks über alle Commits |
-| `npm run check:history` | private Angaben in jeder Fassung jeder Datei aller Commits und Zweige, dazu Nachrichten, Autor- und Committer-Adressen; Pflicht vor jedem Push |
+| `npm run check:history` | private Angaben in jeder Fassung jeder Datei aller Commits und Zweige, dazu Nachrichten, Autor- und Committer-Adressen; dazu Dateien, die nur lokal bleiben (`.env`, `.private-words`, `CLAUDE.md`, `docs/KONZEPT.md`, `referenz/`, `screenshots/`); `-- main` prüft nur den Verlauf von `main`; Pflicht vor jedem Push |
 | `npm run images` | Bilder der README aus der Vorschau nach `docs/images/` (Englisch, ohne Bedienleiste); danach `npm run check:privacy` und die Bilder ansehen |
 | `npm run deploy:test` | Karte bauen und in die Test-Instanz ausrollen |
 | `npm run screenshots` | Bilder nach `screenshots/`, mit `-- b-` nur die eines Pakets; misst dabei Textkontrast und abgeschnittene Texte. Mit `-- webkit` in der Technik von Safari, nach `screenshots/webkit/` |
