@@ -2,6 +2,7 @@ import '../src/zonata-card';
 import type { ZonataCard } from '../src/zonata-card';
 import type { CardConfig } from '../src/types';
 import { createMockHass } from './mock-hass';
+import { readSettings } from './settings';
 import { Simulator, type FavoritesMode, type ServiceMode } from './simulator';
 
 /** Ersatz für die Kartenhülle, die sonst Home Assistant mitbringt. */
@@ -36,9 +37,17 @@ const config = {
 card.setConfig(config);
 stage.append(card);
 
-const params = new URLSearchParams(location.search);
-for (const select of form.querySelectorAll('select')) {
-  select.value = params.get(select.name) ?? select.value;
+for (const [name, value] of readSettings(location.search)) {
+  const select = form.elements.namedItem(name);
+  if (!(select instanceof HTMLSelectElement)) continue;
+  // Breite und Höhe nehmen jede Zahl, etwa ?width=720.
+  if ((name === 'width' || name === 'height') && /^[0-9]{3,4}$/.test(value)) {
+    if (![...select.options].some((option) => option.value === value)) {
+      select.add(new Option(`${value} px`, value));
+    }
+  }
+  // Unbekannte Werte lassen die Auswahl stehen, statt sie zu leeren.
+  if ([...select.options].some((option) => option.value === value)) select.value = value;
 }
 
 // Pfade wie /mock-art/… liefert der Vorschauserver selbst aus, nicht ein Home Assistant.
@@ -60,8 +69,11 @@ function apply(): void {
     ...config,
     show_model: data.get('model') !== 'hide',
     show_favorite_images: data.get('favorite_images') !== 'off',
-    ...HEIGHTS[String(data.get('height'))],
+    ...(HEIGHTS[String(data.get('height'))] ?? { height: Number(data.get('height')) }),
     layout: data.get('layout') as CardConfig['layout'],
+    ...(data.get('show_quick') !== 'default' && {
+      show_quick_access: data.get('show_quick') === 'on',
+    }),
     quick_access_style: data.get('quick') as CardConfig['quick_access_style'],
   });
 }
