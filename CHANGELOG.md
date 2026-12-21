@@ -4,7 +4,7 @@ All notable changes to Zonata are listed here. The format follows [Keep a Change
 
 ## [1.0.1] – 2026-12-22
 
-Maintenance (release after successful validation). No code changes.
+Maintenance: release after successful validation; CI privacy check no longer flags GitHub's own addresses (e.g. from Dependabot). No changes to the card.
 
 ## [1.0.0] – 2026-12-22
 
