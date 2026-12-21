@@ -461,6 +461,7 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 | `npm run dev` | Vorschau starten |
 | `npm run check` | alle Prüfungen außer Gitleaks |
 | `npm run check:secrets` | Gitleaks über alle Commits |
+| `npm run check:history` | private Angaben in jeder Fassung jeder Datei aller Commits und Zweige, dazu Nachrichten, Autor- und Committer-Adressen; Pflicht vor jedem Push |
 | `npm run deploy:test` | Karte bauen und in die Test-Instanz ausrollen |
 | `npm run screenshots` | Bilder nach `screenshots/`, mit `-- b-` nur die eines Pakets; misst dabei Textkontrast und abgeschnittene Texte. Mit `-- webkit` in der Technik von Safari, nach `screenshots/webkit/` |
 | `npm run check:layout` | prüft in Chrome Kartenhöhe, Ansichten, Fenster, Einzelregler, Schnellzugriff und alle Größen im Abschnitte-Layout; `-- sections` prüft nur diese Größen, `-- webkit` prüft alles in der Technik von Safari |

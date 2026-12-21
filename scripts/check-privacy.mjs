@@ -2,6 +2,8 @@
 // E-Mail-Adressen, Laufwerkspfade, der Benutzername dieses Rechners und die Wörter aus der nur
 // lokal liegenden Datei .private-words (ein Wort je Zeile). Was auf Bildern zu sehen ist, erkennt
 // das Skript nicht: Bildschirmfotos immer ansehen.
+// Mit „history“ (npm run check:history) prüft es zusätzlich jede Fassung jeder Datei in allen
+// Commits aller Zweige: Das ist es, was ein Push veröffentlicht.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
@@ -13,8 +15,14 @@ const wordFile = new URL('../.private-words', import.meta.url);
 const PNG_CHUNKS = new Set('IHDR PLTE IDAT IEND tRNS sRGB gAMA pHYs sBIT'.split(' '));
 const CI_USERS = new Set(['runner', 'root']);
 
-const git = (...args) =>
-  execFileSync('git', ['-C', root, ...args], { maxBuffer: 64 * 1024 * 1024, stdio: 'pipe' });
+const git = (...args) => {
+  const options = typeof args.at(-1) === 'object' ? args.pop() : {};
+  return execFileSync('git', ['-C', root, ...args], {
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: 'pipe',
+    ...options,
+  });
+};
 
 const words = existsSync(wordFile)
   ? readFileSync(wordFile, 'utf8')
@@ -57,13 +65,40 @@ for (const name of files) {
 }
 
 const hasCommits = git('for-each-ref', '--count=1').length > 0;
+let blobs = 0;
+if (process.argv.includes('history') && hasCommits) {
+  // Jede Datei, die je in einem Commit stand, mit ihrem damaligen Namen. Gleiche Inhalte nur einmal.
+  const seen = new Map();
+  for (const line of git('rev-list', '--all', '--objects').toString().split('\n')) {
+    const [id, ...name] = line.split(' ');
+    if (id && name.length && !seen.has(id)) seen.set(id, name.join(' '));
+  }
+  const kinds = git('cat-file', '--batch-check=%(objectname) %(objecttype)', {
+    input: [...seen.keys()].join('\n'),
+  });
+  for (const line of kinds.toString().trim().split('\n')) {
+    const [id, type] = line.split(' ');
+    const name = seen.get(id);
+    checkText(`Verlauf: Dateiname ${name}`, name);
+    if (type !== 'blob') continue;
+    blobs += 1;
+    const data = git('cat-file', 'blob', id);
+    const where = `Verlauf ${id.slice(0, 7)} ${name}`;
+    if (name.endsWith('.png')) checkPng(where, data);
+    else if (data.includes(0)) hits.push(`${where}: unbekannte Binärdatei`);
+    else checkText(where, data.toString('utf8'));
+  }
+}
 const log = hasCommits ? git('log', '--all', '--format=%h%n%an%n%ae%n%cn%n%ce%n%B%x00') : '';
 for (const entry of log.toString().split('\0')) {
   const [commit, ...text] = entry.trim().split('\n');
   if (commit) checkText(`Commit ${commit}`, text.join('\n'));
 }
 
-console.log(hits.join('\n') || `Keine privaten Angaben gefunden (${files.length} Dateien).`);
+const scope = blobs ? `, ${blobs} Fassungen im Verlauf` : '';
+console.log(
+  hits.join('\n') || `Keine privaten Angaben gefunden (${files.length} Dateien${scope}).`,
+);
 if (!existsSync(wordFile)) {
   console.log('Hinweis: .private-words fehlt, eigene Namen wurden nicht geprüft.');
 }

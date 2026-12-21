@@ -16,6 +16,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "check:privacy": "node scripts/check-privacy.mjs",
+    "check:history": "node scripts/check-privacy.mjs history",
     "check:secrets": "gitleaks git --no-banner --redact",
     "check:layout": "node scripts/check-layout.mjs",
     "screenshots": "node scripts/screenshots.mjs",
