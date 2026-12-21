@@ -11,6 +11,7 @@ import {
   checkCompanionLink,
   checkCompanionSizes,
   checkFavoriteNames,
+  checkHeaderInset,
   checkTileFormats,
 } from './check-companions.mjs';
 import { checkSections } from './check-sections.mjs';
@@ -30,6 +31,8 @@ const SECTIONS = [
 const only = process.argv.includes('sections');
 /** `npm run check:layout -- tiles` prüft nur die Kachelbilder (Bildformate). */
 const tilesOnly = process.argv.includes('tiles');
+/** `npm run check:layout -- header` prüft nur Popover unter der Kopfzeile. */
+const headerOnly = process.argv.includes('header');
 const problems = [];
 let checks = 0;
 
@@ -630,15 +633,17 @@ try {
   browser = await launch();
   // Jede Prüfung nutzt eine eigene Seite, deshalb dürfen sie nebeneinander laufen.
   // Die langen Reihen kommen zuerst, sonst wartet am Ende alles auf eine davon.
-  const tasks = tilesOnly
-    ? []
-    : SECTIONS.map(
-        ([layout, section, extra]) =>
-          () =>
-            checkSections(open, browser, origin, layout, section, extra, expectTrue),
-      );
-  tasks.push(() => checkTileFormats(open, browser, origin, expectTrue));
-  if (!tilesOnly)
+  const tasks =
+    tilesOnly || headerOnly
+      ? []
+      : SECTIONS.map(
+          ([layout, section, extra]) =>
+            () =>
+              checkSections(open, browser, origin, layout, section, extra, expectTrue),
+        );
+  if (!headerOnly) tasks.push(() => checkTileFormats(open, browser, origin, expectTrue));
+  if (!tilesOnly) tasks.push(() => checkHeaderInset(open, browser, origin, expectTrue));
+  if (!tilesOnly && !headerOnly)
     tasks.push(
       ...[500, 374, 320].map(
         (section) => () => checkCompanionSizes(open, browser, origin, section, expectTrue),
@@ -647,7 +652,7 @@ try {
       () => checkCollapsedList(open, browser, origin, expectTrue),
       () => checkFavoriteNames(open, browser, origin, expectTrue),
     );
-  if (!only && !tilesOnly)
+  if (!only && !tilesOnly && !headerOnly)
     tasks.push(
       ...WIDTHS.flatMap((width) => [
         ...['normal', 'many', 'empty'].map(

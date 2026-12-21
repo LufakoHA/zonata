@@ -39,6 +39,17 @@ describe('Lage des Popovers', () => {
     const right = placePopover({ ...anchor, left: 300, width: 90 }, 100, view);
     expect(right.left + right.width).toBe(392);
   });
+
+  // Fehler 21.12.: Am Handy lag die aufgeklappte Raum-Liste über der Kopfzeile von Home Assistant.
+  it('bleibt unter der Kopfzeile und über dem sicheren Rand unten', () => {
+    const header = { ...view, top: 56, bottom: 20 };
+    const up = placePopover(anchor, 2000, header);
+    expect([up.top, up.maxHeight]).toEqual([64, 428]);
+    const fits = placePopover(anchor, 120, header);
+    expect(fits.top).toBe(372);
+    const below = placePopover({ ...anchor, top: 70 }, 2000, header, true);
+    expect(below.top + below.maxHeight).toBe(800 - 20 - 8);
+  });
 });
 
 describe('Einzelregler der Gruppe', () => {

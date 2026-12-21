@@ -439,6 +439,30 @@ const SCENES = [
     page: true,
   },
   {
+    name: 'p-begleit-kopfzeile',
+    query: 'theme=dark&width=390&layout=medium&companions=list&ha_header=on',
+    steps: [
+      companionsReady,
+      async (card) => {
+        const page = card.page();
+        // Zeile ganz unten: Die Liste öffnet nach oben und bleibt unter der Kopfzeile.
+        await page.evaluate(() => {
+          document.querySelector('#controls').style.display = 'none';
+          const stage = document.querySelector('#rooms-stage');
+          const row = document
+            .querySelector('zonata-rooms-card')
+            .shadowRoot.querySelector('.room-current')
+            .getBoundingClientRect();
+          stage.style.marginTop = `${globalThis.innerHeight - row.height - 12 - row.top}px`;
+        });
+        await page.locator('zonata-rooms-card .room-current').click();
+        await page.locator('zonata-rooms-card .rooms-popover').waitFor();
+      },
+    ],
+    page: true,
+    phone: { width: 390, height: 560 },
+  },
+  {
     name: 'p-namen-mittel',
     query: 'theme=dark&section=374&columns=12&layout=medium&fav_names=on',
     steps: [visible('.medium-favorites .favorite')],

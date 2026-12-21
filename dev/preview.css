@@ -4,6 +4,31 @@ body {
   background: var(--primary-background-color, #0d0d0f);
 }
 
+/* Feste Kopfzeile wie in Home Assistant: Popover der Karten bleiben darunter. */
+#ha-header {
+  display: none;
+}
+
+html[data-header] {
+  --header-height: 56px;
+}
+
+html[data-header] body {
+  padding-top: var(--header-height);
+}
+
+html[data-header] #ha-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  height: var(--header-height);
+  padding: 0 16px;
+  color: #fff;
+  background: #03a9f4;
+}
+
 #controls {
   display: flex;
   flex-wrap: wrap;

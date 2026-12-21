@@ -384,3 +384,84 @@ export async function checkTileFormats(open, browser, origin, report) {
     }
   }
 }
+
+/**
+ * Feste Kopfzeile wie in Home Assistant (56 px): Die aufgeklappte Raum-Liste und das Popover der
+ * Lautstärke öffnen nur im sichtbaren Bereich darunter, bei wenig Platz kürzer und innen scrollend.
+ */
+export async function checkHeaderInset(open, browser, origin, report) {
+  const HEADER = 56;
+  for (const [width, height] of [
+    [390, 844],
+    [390, 560],
+    [430, 480],
+  ]) {
+    const query = `theme=dark&layout=medium&width=${width}&companions=list&ha_header=on`;
+    const { page } = await open(browser, origin, query, { width, height });
+    // Liste: Zeile ganz unten (öffnet nach oben) und direkt unter der Kopfzeile (öffnet nach unten).
+    for (const where of ['unten', 'oben']) {
+      await page.evaluate(
+        ({ where: place, header }) => {
+          const stage = document.querySelector('#rooms-stage');
+          stage.style.marginTop = '0px';
+          document.body.style.minHeight = `${window.innerHeight * 3}px`;
+          window.scrollTo(0, 0);
+          const row = document
+            .querySelector('zonata-rooms-card')
+            .shadowRoot.querySelector('.room-current')
+            .getBoundingClientRect();
+          const target = place === 'unten' ? window.innerHeight - row.height - 12 : header + 4;
+          if (place === 'unten') stage.style.marginTop = `${target - row.top}px`;
+          else window.scrollTo(0, row.top - target);
+        },
+        { where, header: HEADER },
+      );
+      await page.locator('zonata-rooms-card .room-current').click();
+      await page.locator('zonata-rooms-card .rooms-popover').waitFor();
+      const found = await page.evaluate((header) => {
+        const root = document.querySelector('zonata-rooms-card').shadowRoot;
+        const popover = root.querySelector('.rooms-popover');
+        const box = popover.getBoundingClientRect();
+        const row = root.querySelector('.room-current').getBoundingClientRect();
+        const problems = [];
+        if (box.top < header + 7) problems.push(`Liste beginnt bei ${Math.round(box.top)} px`);
+        if (box.bottom > window.innerHeight + 1) problems.push('Liste ragt unten aus dem Bild');
+        if (box.top < row.bottom - 1 && box.bottom > row.top + 1)
+          problems.push('Liste verdeckt die Zeile');
+        if (box.height < 100) problems.push(`Liste nur ${Math.round(box.height)} px hoch`);
+        const cut = popover.scrollHeight > popover.clientHeight + 1;
+        if (cut && !['auto', 'scroll'].includes(getComputedStyle(popover).overflowY))
+          problems.push('Liste gekürzt, aber ohne Scrollen');
+        return problems;
+      }, HEADER);
+      report(
+        `Kopfzeile ${query}, ${width} × ${height}, Zeile ${where}: ${found.join('; ')}`,
+        !found.length,
+      );
+      await page.keyboard.press('Escape');
+      await page.locator('zonata-rooms-card .rooms-popover').waitFor({ state: 'detached' });
+    }
+    await page.close();
+  }
+  // Lautstärke der Gruppe in der vollen Ansicht: Der Regler steht oben, das Popover öffnet darunter oder bleibt unter der Kopfzeile.
+  const query = 'theme=dark&layout=full&width=390&ha_header=on';
+  const { page, card } = await open(browser, origin, query, { width: 390, height: 600 });
+  await page.evaluate(() => {
+    document.body.style.minHeight = `${window.innerHeight * 3}px`;
+    const button = document
+      .querySelector('zonata-card')
+      .shadowRoot.querySelector('.volumes-button')
+      .getBoundingClientRect();
+    window.scrollTo(0, window.scrollY + button.top - 140);
+  });
+  await card.locator('.volumes-button').click();
+  const box = await card.locator('.volume-popover').evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return { top: rect.top, bottom: rect.bottom };
+  });
+  report(
+    `Kopfzeile ${query}: Lautstärke-Popover bei ${Math.round(box.top)}–${Math.round(box.bottom)} px`,
+    box.top >= HEADER + 7 && box.bottom <= 601,
+  );
+  await page.close();
+}

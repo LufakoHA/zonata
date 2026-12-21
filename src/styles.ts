@@ -914,6 +914,12 @@ export const styles = css`
     box-shadow: 0 12px 32px rgb(0 0 0 / 45%);
     mask-image: none;
     overscroll-behavior: contain;
+    /*
+     * Nur zum Messen für controllers/popover.ts: verdeckt oben (Kopfzeile von Home Assistant und
+     * sicherer Rand), unten, und links der sichere Rand oben allein. Das Popover scrollt nie selbst in Sicht.
+     */
+    scroll-margin: calc(var(--header-height, 0px) + env(safe-area-inset-top, 0px)) 0
+      env(safe-area-inset-bottom, 0px) env(safe-area-inset-top, 0px);
   }
 
   .menu-popover {

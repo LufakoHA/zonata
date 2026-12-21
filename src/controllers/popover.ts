@@ -20,14 +20,15 @@ export interface Box {
 export function placePopover(
   anchor: Box,
   contentHeight: number,
-  view: { width: number; height: number },
+  /** `top`/`bottom`: verdeckte Streifen, etwa die Kopfzeile von Home Assistant und sichere Ränder. */
+  view: { width: number; height: number; top?: number; bottom?: number },
   /** Ein Menü öffnet sich nach unten, wenn dort Platz ist. */
   preferBelow = false,
 ): { left: number; top: number; width: number; maxHeight: number } {
   const width = Math.min(Math.max(anchor.width, MIN_WIDTH), view.width - 2 * GAP);
   const left = Math.max(GAP, Math.min(anchor.left, view.width - GAP - width));
-  const above = anchor.top - 2 * GAP;
-  const below = view.height - anchor.top - anchor.height - 2 * GAP;
+  const above = anchor.top - (view.top ?? 0) - 2 * GAP;
+  const below = view.height - (view.bottom ?? 0) - anchor.top - anchor.height - 2 * GAP;
   const fitsBelow = contentHeight <= below;
   const up =
     !(preferBelow && fitsBelow) && (contentHeight <= above || (!fitsBelow && above >= below));
@@ -121,7 +122,11 @@ export class PopoverController implements ReactiveController {
     const anchor = element?.parentElement?.getBoundingClientRect();
     if (!element || !anchor) return;
     const { clientWidth, clientHeight } = document.documentElement;
-    const view = { width: clientWidth, height: window.innerHeight || clientHeight };
+    const view = {
+      width: clientWidth,
+      height: window.innerHeight || clientHeight,
+      ...this._insets(element),
+    };
     element.style.width = `${placePopover(anchor, 0, view).width}px`;
     const border = element.offsetHeight - element.clientHeight;
     const box = placePopover(anchor, element.scrollHeight + border, view, this._preferBelow);
@@ -129,6 +134,19 @@ export class PopoverController implements ReactiveController {
     element.style.top = `${box.top}px`;
     element.style.maxHeight = `${box.maxHeight}px`;
   };
+
+  /**
+   * Was oben und unten verdeckt ist: die Kopfzeile von Home Assistant (`--header-height`) und die
+   * sicheren Ränder des Geräts. styles.ts legt beides als scroll-margin ab (links nur der sichere
+   * Rand oben), so rechnet der Browser env() und var() aus. In einem Fenster über der ganzen Seite
+   * ist die Kopfzeile verdeckt und zählt nicht.
+   */
+  private _insets(element: HTMLElement): { top: number; bottom: number } {
+    const style = getComputedStyle(element);
+    const inDialog = element.parentElement?.closest('dialog[open]');
+    const top = parseFloat(inDialog ? style.scrollMarginLeft : style.scrollMarginTop) || 0;
+    return { top, bottom: parseFloat(style.scrollMarginBottom) || 0 };
+  }
 
   private readonly _onPointer = (event: Event): void => {
     const path = event.composedPath();
