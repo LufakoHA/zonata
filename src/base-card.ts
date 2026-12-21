@@ -262,6 +262,7 @@ export abstract class BaseCard extends LitElement implements LinkMember {
     return {
       state,
       tiles,
+      showNames: this._settings?.show_names === true,
       // Was es in Sonos nicht mehr gibt, fällt still weg.
       quick: chosen?.length
         ? chosen.flatMap((id) => tiles.find((entry) => entry.favorite.id === id) ?? [])

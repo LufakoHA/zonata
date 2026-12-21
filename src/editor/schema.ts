@@ -85,7 +85,7 @@ export function groupSchema(
   }
   if (kind === 'rooms' && group === 'rooms') return [];
   if (kind === 'favorites' && group === 'favorites') {
-    return [toggle('show_favorite_images'), count];
+    return [toggle('show_favorite_images'), toggle('show_names'), count];
   }
   switch (group) {
     case 'link':
@@ -103,6 +103,7 @@ export function groupSchema(
     case 'favorites':
       return [
         toggle('show_favorite_images'),
+        toggle('show_names'),
         choice('quick_show', 'ed_quick_show_', ['auto', 'on', 'off'], { mode: 'dropdown' }),
         choice('quick_access_style', 'ed_style_', ['grid', 'row', 'off'], { mode: 'dropdown' }),
         count,

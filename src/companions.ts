@@ -21,6 +21,7 @@ const INHERITED = [
   'names',
   'show_model',
   'show_favorite_images',
+  'show_names',
   'quick_access_favorites',
   'marquee',
   'colors',

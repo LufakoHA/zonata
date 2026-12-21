@@ -107,7 +107,8 @@ Stand: Auftrag 9, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
 - **Beispiele:**
   - Gewählt ist „Wohnzimmer + Küche“, Tipp auf „Beispielradio“: Die ganze Gruppe spielt den Sender, oben steht „„Beispielradio“ läuft in Wohnzimmer + Küche.“
   - Läuft gerade ein Sender oder eine Playlist mit dem Namen eines Favoriten, hat dessen Kachel einen Rahmen in Akzentfarbe und den Zusatz „Läuft“. Kleine Kacheln tragen stattdessen ein Play-Zeichen, beim Starten eine Sanduhr; das Wort steht im Tooltip und für Bildschirmleser.
-- **Einstellungen:** `show_favorite_images` (Standard `true`). `false` lädt keine Favoritenbilder, alle Kacheln zeigen dann den Platzhalter. `show_favorites: false` blendet Reiter und Schnellzugriff aus. Den Schnellzugriff steuern `show_quick_access`, `quick_access_style`, `quick_access_count` und `quick_access_favorites`, siehe [Konfiguration](#konfiguration).
+- **Namen:** Kleine Kacheln (mittlere Ansicht, schmale volle Ansicht, Favoriten-Karte) zeigen nur das Bild, der Name steht im Tooltip und für Bildschirmleser. `show_names: true` setzt ihn in einer Zeile unter jede Kachel, zu lange Namen laufen durch (oder enden mit „…“, wenn `marquee: false`). Eine Kachel ohne Bild trägt ihren Namen immer, in der Kachel statt des Notensymbols (eine Zeile, ebenfalls mit Lauftext oder „…“). In der einzeiligen Favoriten-Karte (eine Rasterzeile) entfallen die Namen darunter.
+- **Einstellungen:** `show_favorite_images` (Standard `true`). `false` lädt keine Favoritenbilder, alle Kacheln zeigen dann ihren Namen. `show_names` (Standard `false`) zeigt Namen unter den Kacheln. `show_favorites: false` blendet Reiter und Schnellzugriff aus. Den Schnellzugriff steuern `show_quick_access`, `quick_access_style`, `quick_access_count` und `quick_access_favorites`, siehe [Konfiguration](#konfiguration).
 - **Aufbau:** `src/data/favorites.ts` fragt den Medienbrowser von Home Assistant (`media_player/browse_media`): erst die Favoriten, dann jeden Ordner (Playlists, Radio …). Der Ordnername steht als Art unter dem Titel. Abgespielt wird mit `media_player.play_media`, Art `favorite_item_id`, immer am Koordinator der Gruppe. `src/controllers/favorites.ts` hält die Liste, `src/views/favorites.ts` zeichnet. Zu den Bildern siehe [ADR 0002](adr/0002-favoritenbilder.md).
 - **Rechte und Grenzen:**
   - Reiter und Schnellzugriff gibt es nur, wenn der gewählte Raum ein Sonos-Player ist. In einer gemischten Gruppe zählt der Hauptraum (Koordinator).
@@ -120,7 +121,7 @@ Stand: Auftrag 9, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
   - „Keine Sonos-Favoriten vorhanden.“: In der Sonos-App gibt es keine Favoriten. Nach dem Anlegen den Reiter neu öffnen oder „Erneut laden“ drücken.
   - „Die Favoriten konnten nicht geladen werden.“ mit „Erneut laden“: Der Medienbrowser hat nicht geantwortet, etwa weil der Lautsprecher gerade neu startet.
   - „… ist nicht erreichbar.“: Der gewählte Raum ist aus. Die Kacheln sind gesperrt, ein anderer Raum lässt sich wählen.
-  - Platzhalter statt Bild: kein Bild gemeldet, Bilder abgeschaltet, Adresse nicht zugelassen oder vom Browser blockiert (etwa ein `http`-Bild vom Lautsprecher, wenn Home Assistant über `https` läuft).
+  - Name statt Bild: kein Bild gemeldet, Bilder abgeschaltet, Adresse nicht zugelassen oder vom Browser blockiert (etwa ein `http`-Bild vom Lautsprecher, wenn Home Assistant über `https` läuft).
 
 ## Klang & EQ
 
@@ -272,6 +273,7 @@ Stand: Auftrag 9, 21.12.2026. Mit Auftrag 7 vollständig gegen den Code geprüft
   | `quick_access_favorites` | Favoriten | wie Hauptkarte | Auswahl und Reihenfolge |
   | `quick_access_count` | Favoriten | so viele, wie passen | feste höchste Zahl, 1 bis 24 |
   | `show_favorite_images` | Favoriten | wie Hauptkarte | `false` lädt keine Bilder |
+  | `show_names` | Favoriten | wie Hauptkarte, sonst `false` | Namen unter den Kacheln |
   | `marquee`, `colors` | beide | wie Hauptkarte | Lauftext, eigene Farben |
 
   Kleinste Größe im Abschnitte-Layout (Spalten × Zeilen): Leiste und Favoriten 3 × 1, zugeklappte Liste 6 × 1. Offene Liste (`collapsed: false`) 6 × 2, je Knopf darunter eine Zeile mehr (verbunden gruppiert sie standardmäßig, also 6 × 3).
@@ -350,6 +352,7 @@ quick_access_style: grid
 | `sound_controls` | alle | Liste aus `bass`, `treble`, `loudness`, `night_mode`, `dialog_level` |
 | `show_model` | `true` | `false` blendet das Lautsprechermodell in Liste, Kopfzeile und Gruppenfenster aus |
 | `show_favorite_images` | `true` | `false` lädt keine Favoritenbilder (siehe [Favoriten](#favoriten)) |
+| `show_names` | `false` | `true` zeigt Namen unter kleinen Favoritenkacheln (Schnellzugriff, Favoriten-Karte) |
 | `sleep_timer_minutes` | `[15, 30, 45, 60, 90]` | wählbare Zeiten des [Einschlaftimers](#einschlaftimer) in Minuten |
 | `height` | `auto` | `auto` oder feste Höhe in Pixeln, 240 bis 2000 (siehe [Kartenhöhe](#kartenhöhe-und-scrollen)) |
 | `max_height` | keine | höchste Höhe in Pixeln bei `height: auto` |

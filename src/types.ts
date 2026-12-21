@@ -55,6 +55,8 @@ export interface CardConfig {
   show_pause_all?: boolean;
   /** Raum-Liste zugeklappt auf eine Zeile. Standard: `true`; `false` zeigt sie immer offen. */
   collapsed?: boolean;
+  /** Namen unter kleinen Favoritenkacheln. Standard: `false`; Kacheln ohne Bild tragen ihn immer. */
+  show_names?: boolean;
   /** Größe im Abschnitte-Layout. Das trägt Home Assistant ein. */
   grid_options?: { rows?: number | 'auto'; columns?: number | 'full' };
   /** Überschrift der Raumliste. */

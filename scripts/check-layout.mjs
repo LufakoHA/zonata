@@ -10,6 +10,7 @@ import {
   checkCollapsedList,
   checkCompanionLink,
   checkCompanionSizes,
+  checkFavoriteNames,
 } from './check-companions.mjs';
 import { checkSections } from './check-sections.mjs';
 
@@ -637,6 +638,7 @@ try {
     ),
     () => checkCompanionLink(open, browser, origin, expectTrue),
     () => checkCollapsedList(open, browser, origin, expectTrue),
+    () => checkFavoriteNames(open, browser, origin, expectTrue),
   );
   if (!only)
     tasks.push(

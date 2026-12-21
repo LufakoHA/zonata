@@ -4,6 +4,7 @@ import type { FavoritesState } from '../controllers/favorites';
 import type { Favorite } from '../data/favorites';
 import type { Translate } from '../localize';
 import { hourglassIcon, playIcon } from './icons';
+import { marqueeView } from './marquee';
 
 export type Tab = 'player' | 'favorites';
 
@@ -32,6 +33,8 @@ export interface FavoritesOptions {
   available: boolean;
   /** Kennung des Favoriten, der gerade gestartet wird. */
   starting: string | undefined;
+  /** Namen unter kleinen Kacheln (`show_names`). */
+  showNames?: boolean;
   t: Translate;
   cover: (picture: string | undefined) => TemplateResult;
   onPlay: (favorite: Favorite) => void;
@@ -83,10 +86,12 @@ function tile(
   const isStarting = starting === favorite.id;
   const name = favorite.kind ? `${favorite.title} (${favorite.kind})` : favorite.title;
   const status = isStarting ? t('favorite_starting') : playing ? t('favorite_playing') : '';
+  const named = small && options.showNames;
   const classes = [
     'favorite',
     quick ? 'quick' : 'row',
     small ? 'small' : '',
+    named ? 'named' : '',
     playing ? 'playing' : '',
   ];
   return html`<li>
@@ -101,7 +106,9 @@ function tile(
       <span class="favorite-art">
         ${options.cover(picture)}
         ${small && status ? html`<span class="favorite-badge">${isStarting ? hourglassIcon : playIcon}</span>` : nothing}
+        ${small ? html`<span class="favorite-label" aria-hidden="true">${marqueeView(favorite.title)}</span>` : nothing}
       </span>
+      ${named ? html`<span class="favorite-caption" aria-hidden="true">${marqueeView(favorite.title)}</span>` : nothing}
       <span class="favorite-text">
         <span class="favorite-title">${favorite.title}</span>
         ${favorite.kind ? html`<span class="muted">${favorite.kind}</span>` : nothing}
@@ -213,8 +220,9 @@ export function fitTiles(root: ParentNode, rows: number | 'fill' = 1): void {
     let lines = rows;
     if (lines === 'fill') {
       const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
-      // Kacheln sind quadratisch, die Spaltenbreite ist also auch ihre Höhe.
-      const line = parseFloat(columns) + gap;
+      // Kacheln sind quadratisch, mit Namen darunter etwas höher.
+      const tile = list.firstElementChild?.getBoundingClientRect().height || parseFloat(columns);
+      const line = tile + gap;
       lines = Math.max(1, Math.floor((list.clientHeight + gap + 1) / line));
     }
     const count = columns.split(' ').length * lines;

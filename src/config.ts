@@ -52,6 +52,7 @@ const FLAGS = [
   'show_sleep_timer',
   'marquee',
   'collapsed',
+  'show_names',
 ] as const;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

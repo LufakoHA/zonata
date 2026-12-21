@@ -44,6 +44,7 @@ const HELP: ReadonlySet<string> = new Set([
   'height_mode',
   'show_favorite_images',
   'collapsed',
+  'show_names',
 ]);
 
 /** Grafischer Editor der Karte: Gruppen zum Aufklappen, die Felder zeichnet `ha-form`. */

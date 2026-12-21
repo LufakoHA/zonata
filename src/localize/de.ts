@@ -126,6 +126,8 @@ export const de: Record<TextKey, string> = {
   ed_kind_row: 'Eine Reihe zum Wischen',
   ed_show_pause_all: 'Knopf „Alle Räume pausieren“',
   ed_collapsed: 'Zugeklappt',
+  ed_show_names: 'Namen unter den Kacheln',
+  ed_show_names_help: 'Kacheln ohne Bild zeigen ihren Namen immer.',
   ed_collapsed_help:
     'Eine Zeile mit dem gewählten Raum. Ein Tipp öffnet die Liste über den Karten darunter.',
   ed_entities_linked: 'Wie in der verbundenen Hauptkarte. Ohne Verbindung alle Sonos-Lautsprecher.',

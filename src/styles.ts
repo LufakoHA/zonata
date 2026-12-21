@@ -1502,6 +1502,42 @@ export const styles = css`
     height: 14px;
   }
 
+  /* Kachel ohne Bild: Der Name steht in der Kachel statt nur des Notensymbols. */
+  .favorite-label {
+    display: none;
+  }
+
+  .favorite.small:not(.named) .favorite-art:has(> .no-cover) > .favorite-label,
+  :host([data-flat]) .favorite.small .favorite-art:has(> .no-cover) > .favorite-label {
+    position: absolute;
+    inset: 50% 4px auto;
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 14px;
+    text-align: center;
+    transform: translateY(-50%);
+  }
+
+  .favorite.small:not(.named) .favorite-art:has(> .favorite-label) > .no-cover .icon,
+  :host([data-flat]) .favorite.small .favorite-art:has(> .favorite-label) > .no-cover .icon {
+    display: none;
+  }
+
+  /* show_names: eine Zeile unter der Kachel, mit Lauftext oder „…“. */
+  .favorite-caption {
+    display: block;
+    padding: 3px 4px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 14px;
+    text-align: center;
+  }
+
+  :host([data-flat]) .favorite-caption {
+    display: none;
+  }
+
   /* Eine wischbare Reihe statt des Rasters, auch für die Räume. */
   .favorite-grid.swipe,
   .chips {

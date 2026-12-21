@@ -25,12 +25,13 @@ export const TOGGLES = [
   'marquee',
   'show_pause_all',
   'collapsed',
+  'show_names',
 ] as const;
 type Toggle = (typeof TOGGLES)[number];
 /** Ohne Angabe ist alles an, außer „Alle Räume pausieren“. Eine Raum-Karte gruppiert nur verbunden. */
 const onByDefault = (config: CardConfig, key: Toggle) => {
   if (key === 'show_group' && cardKind(config) === 'rooms') return config.link !== undefined;
-  return key !== 'show_pause_all';
+  return key !== 'show_pause_all' && key !== 'show_names';
 };
 /** Höhe beim Umstellen von „automatisch“ auf Pixel. */
 const START_HEIGHT = 560;

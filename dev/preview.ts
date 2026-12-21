@@ -143,6 +143,7 @@ function apply(): void {
     ...(linked && { link: 'vorschau' }),
     ...(data.get('model') === 'hide' && { show_model: false }),
     ...(data.get('favorite_images') === 'off' && { show_favorite_images: false }),
+    ...(data.get('fav_names') === 'on' && { show_names: true }),
     ...(HEIGHTS[String(data.get('height'))] ?? { height: Number(data.get('height')) }),
     ...(data.get('marquee') === 'off' && { marquee: false }),
     ...(data.get('names') === 'long' && { names: LONG_NAMES }),

@@ -308,6 +308,40 @@ describe('Hauptkarte neben Begleitkarten', () => {
   });
 });
 
+describe('Namen unter Favoriten', () => {
+  it('zeigt Namen nur mit show_names, in der Favoriten-Karte und im Schnellzugriff', async () => {
+    const plain = await favorites();
+    expect(plain.all('.favorite-caption')).toHaveLength(0);
+    // Den Namen ohne Bild trägt jede kleine Kachel bereit, sichtbar macht ihn styles.ts.
+    expect(plain.all('.favorite-label').length).toBe(plain.all('.favorite').length);
+    const named = await favorites({ show_names: true, link: 'andere' });
+    const captions = named.all('.favorite-caption');
+    expect(captions.length).toBe(named.all('.favorite').length);
+    expect(captions.map(text)).toEqual(named.all('.favorite-title').map(text));
+    expect(captions[0]!.getAttribute('aria-hidden')).toBe('true');
+    const card = await main({ show_names: true, link: 'dritte' });
+    expect(card.all('.medium-favorites .favorite-caption').length).toBeGreaterThan(0);
+  });
+
+  it('übernimmt show_names von der Hauptkarte', async () => {
+    await main({ show_names: true });
+    const tiles = await favorites();
+    expect(tiles.all('.favorite.named').length).toBeGreaterThan(0);
+    expect(() =>
+      parseConfig({ type: 'custom:zonata-favorites-card', show_names: 1 } as never),
+    ).toThrow('show_names');
+  });
+
+  it('speichert show_names im Editor nur, wenn es an ist', () => {
+    const base: CardConfig = { type: 'custom:zonata-favorites-card' };
+    expect(toForm(base)).toMatchObject({ show_names: false });
+    expect(applyForm(base, { ...toForm(base), show_names: true })).toEqual({
+      ...base,
+      show_names: true,
+    });
+  });
+});
+
 describe('Zugeklappte Raum-Liste', () => {
   const list = (config: Partial<CardConfig> = {}) => rooms({ style: 'list', ...config });
 

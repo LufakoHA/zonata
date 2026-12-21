@@ -403,6 +403,52 @@ const SCENES = [
     page: true,
   },
   {
+    name: 'p-begleit-gruppieren',
+    query: 'theme=dark&width=374&layout=medium&companions=chips',
+    steps: [
+      companionsReady,
+      async (card) => {
+        const page = card.page();
+        await page.locator('zonata-rooms-card .chip').filter({ hasText: 'Büro' }).hover();
+        await page.mouse.down();
+        await page.waitForTimeout(700);
+        await page.mouse.up();
+        await page.locator('zonata-rooms-card dialog[open]').waitFor();
+      },
+    ],
+    page: true,
+  },
+  {
+    name: 'p-begleit-zugeklappt',
+    query: 'theme=dark&width=374&layout=medium&companions=list&fav_names=on',
+    steps: [companionsReady],
+    page: true,
+  },
+  {
+    name: 'p-begleit-aufgeklappt',
+    query: 'theme=light&width=374&layout=medium&companions=list',
+    steps: [
+      companionsReady,
+      async (card) => {
+        const page = card.page();
+        await page.locator('zonata-rooms-card').evaluate((element) => element.scrollIntoView());
+        await page.locator('zonata-rooms-card .room-current').click();
+        await page.locator('zonata-rooms-card .rooms-popover').waitFor();
+      },
+    ],
+    page: true,
+  },
+  {
+    name: 'p-namen-mittel',
+    query: 'theme=dark&section=374&columns=12&layout=medium&fav_names=on',
+    steps: [visible('.medium-favorites .favorite')],
+  },
+  {
+    name: 'p-namen-ohne-bild',
+    query: 'theme=light&section=374&columns=12&layout=medium&favorite_images=off',
+    steps: [visible('.medium-favorites .favorite')],
+  },
+  {
     name: 'p-editor-raeume',
     query: 'theme=dark&width=390&companions=chips&editor=rooms',
     steps: [companionsReady, toEditor],

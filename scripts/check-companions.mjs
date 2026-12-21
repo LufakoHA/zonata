@@ -186,3 +186,85 @@ export async function checkCollapsedList(open, browser, origin, report) {
     await page.close();
   }
 }
+
+/** Läuft im Browser: Namen unter und in den Kacheln aller Karten. */
+function inspectNames(images) {
+  const found = [];
+  for (const tag of ['zonata-card', 'zonata-favorites-card']) {
+    const root = document.querySelector(tag).shadowRoot;
+    const card = root.querySelector('ha-card').getBoundingClientRect();
+    const flat = document.querySelector(tag).hasAttribute('data-flat');
+    for (const tile of root.querySelectorAll('.favorite.small')) {
+      if (!tile.offsetParent) continue;
+      const box = tile.getBoundingClientRect();
+      const caption = tile.querySelector('.favorite-caption');
+      const label = tile.querySelector('.favorite-label');
+      const shown = (element) => element && getComputedStyle(element).display !== 'none';
+      if (!tile.closest('.hscroller') && box.bottom > card.bottom + 1)
+        found.push(`${tag}: Kachel ragt unten heraus`);
+      if (!flat && !shown(caption)) found.push(`${tag}: Name fehlt unter der Kachel`);
+      if (shown(caption)) {
+        const text = caption.getBoundingClientRect();
+        if (text.bottom > box.bottom + 1 || text.height < 12)
+          found.push(`${tag}: Name abgeschnitten`);
+      }
+      // Ohne Bild und ohne Namen darunter steht der Name in der Kachel.
+      if (!images && flat && !shown(label))
+        found.push(`${tag}: Name fehlt in der Kachel ohne Bild`);
+    }
+  }
+  return [...new Set(found)];
+}
+
+/** Namen unter den Favoriten: show_names in Hauptkarte (mittel) und Favoriten-Karte. */
+export async function checkFavoriteNames(open, browser, origin, report) {
+  for (const section of [374, 500]) {
+    for (const images of ['on', 'off']) {
+      const query = `theme=dark&layout=medium&section=${section}&columns=12&companions=chips&fav_names=on&favorite_images=${images}`;
+      const { page } = await open(browser, origin, query);
+      await page.locator('zonata-favorites-card .favorite:visible').first().waitFor();
+      for (const [columns, rows, style] of [
+        [12, 'auto', 'grid'],
+        [12, 1, 'grid'],
+        [12, 2, 'row'],
+        [6, 3, 'grid'],
+        [3, 'auto', 'row'],
+      ]) {
+        await page.evaluate(
+          async (values) => {
+            const form = document.querySelector('#controls');
+            for (const [key, value] of Object.entries(values))
+              form.elements[key].value = String(value);
+            form.elements.columns.dispatchEvent(new Event('change', { bubbles: true }));
+            for (let frame = 0; frame < 5; frame++) await new Promise(requestAnimationFrame);
+          },
+          { columns, fav_rows: rows, fav_style: style },
+        );
+        const found = [
+          ...(await page.evaluate(inspect)),
+          ...(await page.evaluate(inspectNames, images === 'on')),
+        ];
+        report(`Namen ${query}, ${columns} × ${rows} ${style}: ${found.join('; ')}`, !found.length);
+      }
+      await page.close();
+    }
+  }
+  // Ohne show_names trägt eine Kachel ohne Bild ihren Namen in sich.
+  const query = 'theme=dark&layout=medium&section=374&columns=12&favorite_images=off';
+  const { page, card } = await open(browser, origin, query);
+  const tile = card.locator('.medium-favorites .favorite').first();
+  await tile.waitFor();
+  const label = await tile.locator('.favorite-label').evaluate((element) => ({
+    display: getComputedStyle(element).display,
+    height: element.getBoundingClientRect().height,
+  }));
+  report(
+    `${query}: Name in der Kachel ${JSON.stringify(label)}`,
+    label.display !== 'none' && label.height >= 12,
+  );
+  const icon = await tile
+    .locator('.no-cover .icon')
+    .evaluate((element) => getComputedStyle(element).display);
+  report(`${query}: Notensymbol trotz Namen`, icon === 'none');
+  await page.close();
+}

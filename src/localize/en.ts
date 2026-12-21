@@ -121,6 +121,8 @@ export const en = {
   ed_kind_row: 'Swipeable row',
   ed_show_pause_all: '“Pause all rooms” button',
   ed_collapsed: 'Collapsed',
+  ed_show_names: 'Names below the tiles',
+  ed_show_names_help: 'Tiles without an image always show their name.',
   ed_collapsed_help:
     'One row with the selected room. A tap opens the list on top of the cards below.',
   ed_entities_linked: 'Same as the linked main card. Without a link, all Sonos speakers.',
