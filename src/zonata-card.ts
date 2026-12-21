@@ -2,6 +2,7 @@ import { html, LitElement, nothing, type PropertyValues, type TemplateResult } f
 import { LAYOUT_BREAKPOINT, parseConfig, SLEEP_MINUTES } from './config';
 import { ConfirmController } from './controllers/confirm';
 import { FavoritesController } from './controllers/favorites';
+import { PopoverController } from './controllers/popover';
 import { SeekController } from './controllers/seek';
 import { ToastController } from './controllers/toast';
 import { VolumeController } from './controllers/volume';
@@ -47,13 +48,14 @@ import { playerView } from './views/player';
 import { roomListView } from './views/room-list';
 import { sleepView } from './views/sleep';
 import { soundView } from './views/sound';
+import { fitHeight } from './views/fit';
 import { scrollListener, updateFades } from './views/scroll-fade';
 import { toastView } from './views/toast';
-import { compactVolumeView, volumeView, type VolumeActions } from './views/volume';
+import { volumeView, type VolumeActions } from './views/volume';
 
 const CARD_TYPE = 'zonata-card';
 /** Unter dieser Breite der vollen Ansicht klappt die Raumliste über die Wiedergabe. */
-const NARROW = 720;
+const NARROW = 760;
 /** So weit nach unten wischen, um das Fenster der vollen Ansicht zu schließen. */
 const SWIPE_CLOSE = 80;
 /** Abstand über `layout_breakpoint`, ab dem eine kompakte Karte wieder voll wird. */
@@ -112,7 +114,7 @@ export class ZonataCard extends LitElement {
   /** Schalter, deren neuer Zustand noch nicht gemeldet ist. */
   declare private _eqPending: ReadonlyMap<string, boolean>;
   declare private _sleepBusy: boolean;
-  /** Volle Ansicht schmaler als 720 px: Die Raumliste klappt über die Wiedergabe. */
+  /** Volle Ansicht schmaler als 760 px: Die Raumliste klappt über die Wiedergabe. */
   declare private _narrow: boolean;
   /** Karte schmaler als `layout_breakpoint`; unbekannt, solange nicht gemessen. */
   declare private _small?: boolean | undefined;
@@ -137,6 +139,8 @@ export class ZonataCard extends LitElement {
       return state !== undefined && state !== '' && Number.isFinite(value) ? value : undefined;
     },
   });
+  /** Einzelregler der Gruppe am Gruppenregler. */
+  private readonly _volumes = new PopoverController(this, '.volume-popover', '.volumes-button');
   private readonly _favorites = new FavoritesController(this, (entityId) =>
     loadFavorites(this.hass!, entityId),
   );
@@ -147,6 +151,7 @@ export class ZonataCard extends LitElement {
   /** Beobachtete volle Ansicht, in der Karte oder im Fenster. */
   private _layoutElement?: Element | undefined;
   private _width = 0;
+  private _fitFrame = 0;
   /**
    * Misst die Breite. Ohne eigene Höhe meldet es keine Änderung, wenn die Ansicht wechselt und
    * die Karte dadurch niedriger wird (sonst meldet der Browser eine ResizeObserver-Schleife).
@@ -229,7 +234,10 @@ export class ZonataCard extends LitElement {
     return ids;
   }
 
-  protected override willUpdate(): void {
+  protected override willUpdate(changed: PropertyValues): void {
+    // Das Popover gehört zum gezeigten Regler. Wechselt die Ansicht darunter, schließt es.
+    const views = ['_dialog', '_expanded', '_selected', '_tab', '_small', '_listOpen', '_config'];
+    if (views.some((key) => changed.has(key))) this._volumes.close();
     // Wird die Karte breit genug für die volle Ansicht, ist das Fenster überflüssig.
     if (this._expanded && this._mode() === 'full') this._expanded = false;
     if (this._selected || !this.hass || !this._config) return;
@@ -253,7 +261,12 @@ export class ZonataCard extends LitElement {
         if (target === this._probe) this._measure(contentRect.width);
         else if (contentRect.width > 0) this._narrow = contentRect.width < NARROW;
       }
-      updateFades(this.renderRoot);
+      // Erst im nächsten Bild: Das Anpassen ändert Größen, die der Beobachter selbst meldet.
+      cancelAnimationFrame(this._fitFrame);
+      this._fitFrame = requestAnimationFrame(() => {
+        fitHeight(this._layoutElement);
+        updateFades(this.renderRoot);
+      });
     });
     this._resize.observe(this._probe);
     if (this._layoutElement) this._resize.observe(this._layoutElement);
@@ -263,6 +276,8 @@ export class ZonataCard extends LitElement {
     super.disconnectedCallback();
     this._resize?.disconnect();
     clearTimeout(this._tick);
+    cancelAnimationFrame(this._fitFrame);
+    this._volumes.close();
     this._dialog = undefined;
     this._expanded = false;
     this._lockPage(false);
@@ -286,6 +301,7 @@ export class ZonataCard extends LitElement {
     if (this._dialog && dialog && !dialog.open && this.isConnected) dialog.showModal();
     if (!this._dialog && dialog?.open) dialog.close();
     this._observeLayout(root.querySelector('.layout') ?? undefined);
+    fitHeight(this._layoutElement);
     updateFades(root);
   }
 
@@ -365,7 +381,7 @@ export class ZonataCard extends LitElement {
         playback,
         elapsed,
         controls: this._controlActions(playback, t),
-        volume: compactVolumeView({
+        volume: volumeView({
           rooms: this._volume.shown(volumes),
           level: this._volume.shownGroup(volumes),
           t,
@@ -373,9 +389,11 @@ export class ZonataCard extends LitElement {
             ...this._volumeActions,
             dragGroup: (level) => this._volume.dragGroup(volumes, level),
           },
+          popover: this._popover(!this._expanded),
+          compact: true,
         }),
         favorites:
-          mode === 'medium' && quick !== 'off'
+          mode === 'medium' && quick !== 'off' && this._config?.show_quick_access !== false
             ? mediumFavoritesView(view.favorites, quick === 'row')
             : nothing,
         open: {
@@ -465,11 +483,12 @@ export class ZonataCard extends LitElement {
             ...this._volumeActions,
             dragGroup: (level) => this._volume.dragGroup(volumes, level),
           },
+          popover: this._popover(true),
         }),
         tab: this._tab,
         tabs: tabsView(this._tab, t, (tab) => this._showTab(tab)),
         quick:
-          quick === 'off'
+          quick === 'off' || !this._config?.show_quick_access
             ? nothing
             : quickFavoritesView(view.favorites, () => this._showTab('favorites'), {
                 row: quick === 'row',
@@ -485,6 +504,11 @@ export class ZonataCard extends LitElement {
         },
       })}
     </div>`;
+  }
+
+  /** `active`: Diese Ansicht liegt oben. Darunter bleibt das Popover zu. */
+  private _popover(active: boolean) {
+    return { open: active && this._volumes.open, onToggle: () => this._volumes.toggle() };
   }
 
   private _pauseAllButton({ pausable, t }: ViewContext): TemplateResult {
@@ -619,7 +643,7 @@ export class ZonataCard extends LitElement {
         swipe.start =
           event.touches.length === 1 &&
           touch &&
-          !element?.closest('input, .hscroller') &&
+          !element?.closest('input, .hscroller, .volume-popover') &&
           !(scroller && scroller.scrollTop > 0)
             ? { x: touch.clientX, y: touch.clientY, dy: 0 }
             : undefined;
@@ -746,8 +770,8 @@ export class ZonataCard extends LitElement {
   }
 
   /**
-   * Knöpfe der Kopfzeile. Auf schmalen Karten bleibt nur das Symbol sichtbar, der Name steht
-   * als Tooltip und für Bildschirmleser darin.
+   * Knöpfe der Kopfzeile, nur als Symbol. Der Name steht als Tooltip und für Bildschirmleser
+   * darin.
    */
   private _headActions(
     candidates: GroupCandidate[],
@@ -760,12 +784,12 @@ export class ZonataCard extends LitElement {
     const button = (className: string, label: string, icon: TemplateResult, open: Dialog) =>
       html`<button
         type="button"
-        class=${`secondary ${className}`}
+        class=${`secondary round icon-button ${className}`}
         title=${label}
         aria-haspopup="dialog"
         @click=${() => (this._dialog = open)}
       >
-        ${icon}<span class="label">${label}</span>
+        ${icon}<span class="sr-only">${label}</span>
       </button>`;
     return html`<div class="head-actions">
       ${sound ? button('sound-button', t('sound'), soundIcon, 'sound') : nothing}

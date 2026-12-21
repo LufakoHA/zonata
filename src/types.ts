@@ -58,6 +58,11 @@ export interface CardConfig {
   layout?: 'auto' | 'full' | 'medium' | 'mini';
   /** Kartenbreite in Pixeln, unter der `layout: auto` die mittlere Ansicht zeigt. Standard: 600. */
   layout_breakpoint?: number;
-  /** Schnellzugriff unter der Wiedergabe: `grid` (Standard), `row` (wischbare Reihe) oder `off`. */
+  /**
+   * Schnellzugriff auf Favoriten zeigen. Ohne Angabe nur in der mittleren Ansicht; `true` zeigt
+   * ihn auch in der vollen, `false` nirgends.
+   */
+  show_quick_access?: boolean;
+  /** Darstellung des Schnellzugriffs: `grid` (Standard), `row` (wischbare Reihe) oder `off`. */
   quick_access_style?: 'grid' | 'row' | 'off';
 }

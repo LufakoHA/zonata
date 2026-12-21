@@ -40,7 +40,8 @@ const SCENES = [
   {
     name: 'c-stumm-handy-hell',
     query: 'width=390&theme=light&layout=full',
-    steps: [button('Küche: Stummschalten'), visible('.mute.on')],
+    steps: [click('.volumes-button'), button('Küche: Stummschalten'), visible('.mute.on')],
+    page: true,
   },
   { name: 'd-fenster', query: 'width=1280&theme=none', steps: [button('Gruppieren')], page: true },
   {
@@ -63,7 +64,7 @@ const SCENES = [
   },
   {
     name: 'e-schnellzugriff',
-    query: 'width=1280&theme=none',
+    query: 'width=1280&theme=none&show_quick=on',
     steps: [visible('.quick-favorites')],
   },
   {
@@ -212,13 +213,70 @@ const SCENES = [
     page: true,
     phone: true,
   },
-  { name: 'i-handy-voll-raster', query: 'width=390&theme=light&layout=full', steps: [loaded] },
+  {
+    name: 'i-handy-voll-raster',
+    query: 'width=390&theme=light&layout=full&show_quick=on',
+    steps: [loaded],
+  },
   {
     name: 'i-handy-voll-480',
     query: 'width=390&theme=dark&layout=full&height=fixed',
     steps: [loaded],
   },
+  // Volle Ansicht flacher, Einzelregler im Popover, Cover passt sich der Höhe an (ADR 0005).
+  { name: 'k-800', query: 'width=800&theme=dark', steps: [loaded] },
+  {
+    name: 'k-800-popover',
+    query: 'width=800&theme=light&lang=en',
+    steps: [loaded, volumes],
+    page: true,
+  },
+  { name: 'k-800-480', query: 'width=800&theme=dark&height=480', steps: [loaded] },
+  { name: 'k-600', query: 'width=600&theme=dark&layout=full', steps: [loaded] },
+  { name: 'k-1280', query: 'width=1280&theme=nachtglas', steps: [loaded] },
+  { name: 'k-1280-popover', query: 'width=1280&theme=none', steps: [loaded, volumes], page: true },
+  { name: 'k-handy-560', query: 'width=390&theme=dark&layout=full&height=560', steps: [loaded] },
+  {
+    name: 'k-handy-480-popover',
+    query: 'width=390&theme=dark&layout=full&height=480',
+    steps: [loaded, volumes],
+    page: true,
+  },
+  { name: 'k-handy-440', query: 'width=390&theme=light&layout=full&height=440', steps: [loaded] },
+  {
+    name: 'k-handy-mittel-popover',
+    query: 'width=390&theme=dark',
+    steps: [loaded, volumes],
+    page: true,
+    phone: true,
+  },
+  {
+    name: 'k-handy-mini-popover',
+    query: 'width=390&theme=light&layout=mini',
+    steps: [loaded, volumes],
+    page: true,
+    phone: true,
+  },
+  {
+    name: 'k-handy-aufgeklappt-popover',
+    query: 'width=390&theme=dark',
+    steps: [loaded, click('.expand-button'), click('dialog.expanded .volumes-button')],
+    page: true,
+    phone: true,
+  },
+  {
+    name: 'k-handy-klein-aufgeklappt',
+    query: 'width=343&theme=dark',
+    steps: [loaded, click('.expand-button'), visible('dialog.expanded .now')],
+    page: true,
+    phone: { width: 375, height: 667 },
+  },
 ];
+
+async function volumes(card) {
+  await card.locator('.volumes-button').first().click();
+  await card.locator('.volume-popover').waitFor();
+}
 
 /** Wartet, bis die Favoriten geladen sind; der Schnellzugriff gehört zur Höhe der Wiedergabe. */
 async function loaded(card) {
@@ -270,7 +328,9 @@ async function capture(origin, scene) {
   const page = await browser.newPage({
     // Fenster richten sich nach dem Bildschirm, die Karte nach ihrer Breite.
     viewport: scene.phone
-      ? { width: 422, height: 844 }
+      ? scene.phone === true
+        ? { width: 422, height: 844 }
+        : scene.phone
       : { width: scene.page && scene.query.includes('390') ? 422 : 1360, height: 1000 },
     reducedMotion: 'reduce',
   });
@@ -311,7 +371,13 @@ try {
   await server.listen();
   const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
   browser = await chromium.launch({ channel: 'chrome' });
-  for (const scene of scenes) await capture(origin, scene);
+  // Einige Seiten gleichzeitig, sonst dauert ein voller Lauf mehrere Minuten.
+  const queue = [...scenes];
+  await Promise.all(
+    Array.from({ length: 4 }, async () => {
+      while (queue.length) await capture(origin, queue.shift());
+    }),
+  );
 } finally {
   await browser?.close();
   await server.close();

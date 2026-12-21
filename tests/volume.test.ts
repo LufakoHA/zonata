@@ -64,6 +64,7 @@ describe('Gruppenlautstärke berechnen', () => {
 describe('Lautstärke bedienen', () => {
   const GROUP = '.volume > .volume-row .slider';
   const ROOM = (index: number) => `.room-volumes li:nth-child(${index})`;
+  const ARROW = '.volumes-button';
   const VALUE = '.volume > .volume-row .volume-value';
 
   beforeEach(() => {
@@ -75,13 +76,15 @@ describe('Lautstärke bedienen', () => {
     vi.useRealTimers();
   });
 
-  it('zeigt bei einem einzelnen Raum einen Regler, bei Gruppen zusätzlich je Raum einen', async () => {
+  it('zeigt bei einem einzelnen Raum einen Regler, bei Gruppen über den Pfeil je Raum einen', async () => {
     const single = await mountCard(createMockHass(), { entities: [BATH] });
     expect(single.all('.volume .slider')).toHaveLength(1);
     expect(single.text('.volume')).toBe('Lautstärke 50 %');
     const group = await mountCard(createMockHass(), { entities: [LIVING] });
-    expect(group.all('.volume .slider')).toHaveLength(3);
+    expect(group.all('.volume .slider')).toHaveLength(1);
     expect(group.text(VALUE)).toBe('38 %');
+    await group.click(ARROW);
+    expect(group.all('.volume .slider')).toHaveLength(3);
   });
 
   it('blendet den Bereich aus, wenn der Lautsprecher nicht erreichbar ist', async () => {
@@ -160,9 +163,10 @@ describe('Lautstärke bedienen', () => {
   });
 
   it('stellt die Gruppe im Verhältnis und zeigt genau den gewählten Wert', async () => {
-    const { drag, release, calls, text, pass } = await mountCard(createMockHass(), {
+    const { click, drag, release, calls, text, pass } = await mountCard(createMockHass(), {
       entities: [LIVING],
     });
+    await click(ARROW);
     await drag(GROUP, 75);
     await release(GROUP);
     await pass(1000);
@@ -191,7 +195,10 @@ describe('Lautstärke bedienen', () => {
   });
 
   it('stellt einen einzelnen Raum, ohne die anderen zu ändern', async () => {
-    const { drag, calls, text } = await mountCard(createMockHass(), { entities: [LIVING] });
+    const { click, drag, calls, text } = await mountCard(createMockHass(), {
+      entities: [LIVING],
+    });
+    await click(ARROW);
     await drag(`${ROOM(2)} .slider`, 10);
     expect(calls()).toEqual([['media_player.volume_set', KITCHEN, { volume_level: 0.1 }]]);
     expect(text(`${ROOM(1)} .volume-value`)).toBe('45 %');
@@ -202,6 +209,7 @@ describe('Lautstärke bedienen', () => {
       entities: [LIVING],
     });
     const groupMute = '.volume > .volume-row .mute';
+    await click(ARROW);
     await click(`${ROOM(2)} .mute`);
     await change(KITCHEN, { attributes: { is_volume_muted: true } });
     expect(text(`${ROOM(2)} .volume-value`)).toBe('Stumm · 30 %');

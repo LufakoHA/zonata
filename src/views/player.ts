@@ -42,6 +42,8 @@ export function playerView({
   const count = group.members.length;
   const status = [t(`state_${group.state}`), count === 1 ? group.coordinator.model : undefined];
   const onPlayer = tab === 'player';
+  const title =
+    media.title ?? t(group.state === 'unavailable' ? 'state_unavailable' : 'nothing_playing');
   return html`<section class="player" aria-label=${t('now_playing')} ?inert=${covered}>
     <header class="player-head">
       <div class="head-text">
@@ -61,14 +63,19 @@ export function playerView({
             <div class="cover">${cover(media.picture)}</div>
           </div>
           <div class="track">
-            <h3>
-              ${media.title ?? t(group.state === 'unavailable' ? 'state_unavailable' : 'nothing_playing')}
-            </h3>
-            ${media.artist ? html`<p class="artist">${media.artist}</p>` : nothing}
-            ${media.album ? html`<p class="muted">${media.album}</p>` : nothing}
-            ${media.source ? html`<p><span class="pill">${media.source}</span></p>` : nothing}
-            ${controls} ${volume}
+            <h3 title=${title}>${title}</h3>
+            ${
+              media.artist || media.album
+                ? html`<p class="byline">
+                    ${media.artist ? html`<span class="artist">${media.artist}</span>` : nothing}
+                    ${media.artist && media.album ? html`<span aria-hidden="true">·</span>` : nothing}
+                    ${media.album ? html`<span class="muted">${media.album}</span>` : nothing}
+                  </p>`
+                : nothing
+            }
+            ${media.source ? html`<p class="source"><span class="pill">${media.source}</span></p>` : nothing}
           </div>
+          <div class="deck">${controls} ${volume}</div>
         </div>
         ${quick}
       </div>

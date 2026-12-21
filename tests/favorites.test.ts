@@ -102,7 +102,7 @@ describe('Favoriten laden', () => {
 describe('Reiter und Schnellzugriff', () => {
   it('zeigt höchstens sechs Kacheln im Schnellzugriff und alle im Reiter', async () => {
     const { hass } = hassWith();
-    const view = await mountCard(hass, { entities: [LIVING, BATH] });
+    const view = await mountCard(hass, { entities: [LIVING, BATH], show_quick_access: true });
     await settle(view.card);
     expect(view.all('.quick-favorites .favorite')).toHaveLength(6);
     expect(view.text('#tab-player')).toBe('Wiedergabe');
@@ -129,7 +129,7 @@ describe('Reiter und Schnellzugriff', () => {
 
   it('markiert den laufenden Favoriten mit Text, nicht nur mit Farbe', async () => {
     const { hass } = hassWith();
-    const view = await mountCard(hass, { entities: [LIVING] });
+    const view = await mountCard(hass, { entities: [LIVING], show_quick_access: true });
     await settle(view.card);
     const playing = view.all('.favorite.playing');
     expect(playing).toHaveLength(1);
@@ -144,7 +144,7 @@ describe('Reiter und Schnellzugriff', () => {
 describe('Favorit abspielen', () => {
   it('spielt im Koordinator der Gruppe und bestätigt erst, wenn HA die Wiedergabe meldet', async () => {
     const { hass } = hassWith();
-    const view = await mountCard(hass, { entities: [LIVING] });
+    const view = await mountCard(hass, { entities: [LIVING], show_quick_access: true });
     await settle(view.card);
     const tile = view
       .all('.quick-favorites .favorite')
@@ -170,7 +170,7 @@ describe('Favorit abspielen', () => {
 
   it('meldet einen abgelehnten Aufruf und gibt die Kacheln wieder frei', async () => {
     const { hass } = hassWith();
-    const view = await mountCard(hass, { entities: [LIVING] });
+    const view = await mountCard(hass, { entities: [LIVING], show_quick_access: true });
     view.callService.mockRejectedValueOnce({ message: 'UPnP Error 800' });
     await settle(view.card);
     view.find<HTMLButtonElement>('.quick-favorites .favorite')!.click();
@@ -202,7 +202,7 @@ describe('Leere Liste, Fehler und Bilder', () => {
       ...(browseFavorites(message) as object),
       children: [],
     }));
-    const view = await mountCard(hass, { entities: [LIVING] });
+    const view = await mountCard(hass, { entities: [LIVING], show_quick_access: true });
     await settle(view.card);
     expect(view.find('.quick-favorites')).toBeNull();
     await view.click('#tab-favorites');
@@ -253,7 +253,7 @@ describe('Leere Liste, Fehler und Bilder', () => {
             })),
           },
     );
-    const view = await mountCard(hass, { entities: [LIVING] });
+    const view = await mountCard(hass, { entities: [LIVING], show_quick_access: true });
     await settle(view.card);
     const sources = view
       .all('.quick-favorites .favorite-art img')
@@ -264,7 +264,11 @@ describe('Leere Liste, Fehler und Bilder', () => {
     ]);
     expect(view.all('.quick-favorites .favorite-art .no-cover')).toHaveLength(2);
 
-    const off = await mountCard(hass, { entities: [LIVING], show_favorite_images: false });
+    const off = await mountCard(hass, {
+      entities: [LIVING],
+      show_favorite_images: false,
+      show_quick_access: true,
+    });
     await settle(off.card);
     expect(off.all('.quick-favorites .favorite-art img')).toHaveLength(0);
     expect(off.all('.quick-favorites .favorite-art .no-cover')).toHaveLength(4);
@@ -284,7 +288,7 @@ describe('Leere Liste, Fehler und Bilder', () => {
             ],
           },
     );
-    const view = await mountCard(hass, { entities: [LIVING] });
+    const view = await mountCard(hass, { entities: [LIVING], show_quick_access: true });
     await settle(view.card);
     expect(view.text('.quick-favorites .favorite-title')).toBe(XSS);
     expect(view.all('.favorite-text img')).toHaveLength(0);

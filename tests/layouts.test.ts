@@ -3,6 +3,7 @@ import { createMockHass } from '../dev/mock-hass';
 import { parseConfig } from '../src/config';
 import type { CardConfig } from '../src/types';
 import type { ZonataCard } from '../src/zonata-card';
+import { fitHeight } from '../src/views/fit';
 import { mountCard } from './helpers';
 
 const LIVING = 'media_player.wohnzimmer';
@@ -307,6 +308,32 @@ describe('Fenster aus der kompakten Kopfzeile', () => {
   });
 });
 
+describe('Cover bei begrenzter Höhe', () => {
+  const layout = (natural: number) => {
+    const element = document.createElement('div');
+    element.innerHTML = '<div class="view"><div class="now"><div class="deck"></div></div></div>';
+    const view = element.querySelector('.view')!;
+    const deck = element.querySelector('.deck')!;
+    element.querySelector('.now')!.getBoundingClientRect = () => ({ bottom: 200 }) as DOMRect;
+    view.getBoundingClientRect = () => ({ bottom: 480 }) as DOMRect;
+    // Eng gesetzt ist der Inhalt niedriger, das darf die Messung nicht beeinflussen.
+    deck.getBoundingClientRect = () =>
+      ({ bottom: element.hasAttribute('data-tight') ? 300 : natural }) as DOMRect;
+    return element;
+  };
+
+  it('schaltet auf das kleine Vorschaubild, wenn die Bedienung nicht hineinpasst', () => {
+    const small = layout(560);
+    fitHeight(small);
+    fitHeight(small);
+    expect(small.hasAttribute('data-tight')).toBe(true);
+    const enough = layout(470);
+    enough.setAttribute('data-tight', '');
+    fitHeight(enough);
+    expect(enough.hasAttribute('data-tight')).toBe(false);
+  });
+});
+
 describe('Volle Ansicht auf schmalen Karten', () => {
   it('zeigt die Knöpfe der Kopfzeile mit Tooltip, der Name bleibt für Bildschirmleser', async () => {
     const view = await mountCard(createMockHass(), { entities: ROOMS, layout: 'full' });
@@ -316,7 +343,7 @@ describe('Volle Ansicht auf schmalen Karten', () => {
       'Einschlaftimer',
       'Gruppieren',
     ]);
-    expect(buttons.map((button) => button.querySelector('.label')?.textContent)).toEqual(
+    expect(buttons.map((button) => button.querySelector('.sr-only')?.textContent)).toEqual(
       buttons.map((button) => button.title),
     );
     expect(view.find('.close-expanded')).toBeNull();
@@ -330,10 +357,25 @@ describe('Volle Ansicht auf schmalen Karten', () => {
     const view = await mountCard(createMockHass(), {
       entities: ROOMS,
       layout: 'full',
+      show_quick_access: true,
       quick_access_style: style,
     });
     await settle(view.card);
     expect(view.all(selector)).toHaveLength(tiles ? 1 : 0);
     expect(view.all('.quick-favorites .favorite')).toHaveLength(tiles);
+  });
+
+  it('zeigt ohne Angabe Favoriten nur in der mittleren Ansicht, „false“ nirgends', async () => {
+    const tiles = async (extra: Partial<CardConfig>) => {
+      const view = await mountCard(createMockHass(), { entities: ROOMS, ...extra });
+      await settle(view.card);
+      return view.all('.favorite.quick').length;
+    };
+    expect(await tiles({ layout: 'full' })).toBe(0);
+    expect(await tiles({ layout: 'medium' })).toBe(4);
+    expect(await tiles({ layout: 'medium', show_quick_access: false })).toBe(0);
+    expect(() => parseConfig(config({ show_quick_access: 'ja' } as never))).toThrow(
+      '"show_quick_access" must be true or false',
+    );
   });
 });

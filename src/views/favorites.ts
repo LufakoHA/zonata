@@ -114,11 +114,13 @@ export function quickFavoritesView(
 ): TemplateResult | typeof nothing {
   if (options.state.status !== 'ready' || !options.tiles.length) return nothing;
   return html`<section class="quick-favorites" aria-labelledby="quick-title">
-    <div class="section-head">
-      <h3 id="quick-title">${options.t('quick_favorites')}</h3>
-      <button type="button" class="link" @click=${onShowAll}>${options.t('show_all')}</button>
+    <div class="quick-inner">
+      <div class="section-head">
+        <h3 id="quick-title">${options.t('quick_favorites')}</h3>
+        <button type="button" class="link" @click=${onShowAll}>${options.t('show_all')}</button>
+      </div>
+      ${quickList(options, QUICK_COUNT, style)}
     </div>
-    ${quickList(options, QUICK_COUNT, style)}
   </section>`;
 }
 

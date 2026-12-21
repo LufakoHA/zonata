@@ -75,7 +75,7 @@ async function tabSwitch(browser, origin, width, favorites) {
   }
   await card.getByRole('tab', { name: 'Wiedergabe' }).click();
   expectClose(`${query}: zurück zur Wiedergabe`, await height(card), player);
-  if (width < 720) {
+  if (width < 760) {
     await card.locator('.toggle').click();
     expectClose(`${query}: Raumliste offen`, await height(card), player);
   }
@@ -88,15 +88,164 @@ async function configured(browser, origin, width, setting, check) {
   const player = await height(card);
   check(query, player);
   const view = await scrolls(card.locator('.view'));
-  if (setting === 'fixed') expectTrue(`${query}: Wiedergabe scrollt nicht`, view.overflow > 0);
+  // Cover und Bedienung passen hinein, also gibt es in der Wiedergabe nichts zu scrollen.
+  expectTrue(`${query}: Wiedergabe scrollt ${view.overflow} px`, view.overflow <= 1);
+  await essentials(query, card);
   await showFavorites(card);
   expectClose(`${query}: Favoriten`, await height(card), player);
-  if (width >= 720 && setting === 'fixed') {
+  if (width >= 760 && setting === 'fixed') {
     const rooms = await scrolls(card.locator('.rooms'));
     expectTrue(`${query}: Raumliste scrollt nicht`, rooms.overflow > 0);
   }
-  if (width < 720) await oneLineHead(query, card);
+  if (width < 760) await oneLineHead(query, card);
   await page.close();
+}
+
+/**
+ * Kopfzeile, Titel, Interpret, Fortschritt, Knöpfe und Lautstärke sind ohne Scrollen zu sehen.
+ * `root` ist die Karte oder das Fenster der vollen Ansicht.
+ */
+async function essentials(query, root) {
+  const result = await root.evaluate((element) => {
+    const scope = element.shadowRoot ?? element;
+    const view = scope.querySelector('.view').getBoundingClientRect();
+    const parts = ['.track h3', '.byline', '.progress', '.transport', '.volume'];
+    const art = scope.querySelector('.now .cover').getBoundingClientRect();
+    return {
+      head: scope.querySelector('.player-head h2').getBoundingClientRect().height,
+      hidden: parts.filter((part) => {
+        const box = scope.querySelector(part)?.getBoundingClientRect();
+        return !box || box.top < view.top - 1 || box.bottom > view.bottom + 1;
+      }),
+      wide: ['.track', '.deck', '.transport', '.volume'].filter((part) => {
+        const box = scope.querySelector(part);
+        return box.scrollWidth > box.clientWidth + 1;
+      }),
+      art: { width: Math.round(art.width), height: Math.round(art.height) },
+      thumb: scope.querySelector('.layout').getAttribute('data-tight'),
+    };
+  });
+  expectTrue(`${query}: Raumname fehlt`, result.head > 0);
+  expectTrue(`${query}: nicht sichtbar: ${result.hidden.join(', ')}`, !result.hidden.length);
+  expectTrue(`${query}: zu breit: ${result.wide.join(', ')}`, !result.wide.length);
+  const { width, height } = result.art;
+  expectTrue(`${query}: Cover ${width} × ${height} px nicht quadratisch`, width === height);
+  const smallest = result.thumb === 'small' ? 56 : 95;
+  expectTrue(`${query}: Cover nur ${width} px`, width >= smallest);
+}
+
+/** Feste Höhen, die Klein-Handys und Raster vorgeben. */
+async function fixedHeights(browser, origin) {
+  for (const [width, value] of [
+    [390, 430],
+    [390, 480],
+    [390, 560],
+    [390, 700],
+    [600, 430],
+    [760, 430],
+    [800, 430],
+    [1280, 430],
+  ]) {
+    const query = `width=${width}&theme=dark&height=${value}&layout=full`;
+    const { page, card } = await open(browser, origin, query);
+    expectClose(query, await height(card), value);
+    await essentials(query, card);
+    await page.close();
+  }
+}
+
+/** Volle Ansicht auf breiten Karten: flach, zweispaltig, ohne Schnellzugriff. */
+async function flat(browser, origin) {
+  for (const width of [600, 760, 800, 1280]) {
+    const query = `width=${width}&theme=dark&layout=full`;
+    const { page, card } = await open(browser, origin, query);
+    const value = await height(card);
+    expectTrue(`${query}: ${value} px hoch, höchstens 600 px erwartet`, value <= 600);
+    const art = await card.locator('.now .cover').boundingBox();
+    const deck = await card.locator('.deck').boundingBox();
+    expectTrue(`${query}: nicht zweispaltig`, art.x + art.width <= deck.x);
+    expectTrue(`${query}: Schnellzugriff sichtbar`, !(await card.locator('.quick').count()));
+    await essentials(query, card);
+    await oneLineHead(query, card);
+    await page.close();
+  }
+}
+
+/** Popover der Einzelregler: im Bild, bedienbar, schließt mit Escape, Pfeil und Klick daneben. */
+async function popovers(browser, origin) {
+  for (const [query, viewport, inWindow] of [
+    ['width=800&theme=dark', undefined, false],
+    ['width=1280&theme=dark', undefined, false],
+    ['width=390&theme=dark&layout=full&height=480', PHONE, false],
+    ['width=390&theme=dark', PHONE, false],
+    ['width=390&theme=dark&layout=mini', PHONE, false],
+    ['width=390&theme=dark', PHONE, true],
+    ['width=343&theme=dark', { width: 375, height: 667 }, true],
+  ]) {
+    const { page, card } = await open(browser, origin, query, viewport);
+    const label = `${query}${inWindow ? ' (Fenster)' : ''}: Popover`;
+    const dialog = card.locator('dialog.expanded');
+    if (inWindow) {
+      await card.locator('.expand-button').click();
+      await essentials(`${query} (Fenster)`, dialog);
+    }
+    const arrow = (inWindow ? dialog : card).locator('.volumes-button').first();
+    const popover = card.locator('.volume-popover');
+    await arrow.click();
+    await popover.waitFor();
+    const box = await popover.boundingBox();
+    const size = page.viewportSize();
+    expectTrue(
+      `${label} ragt aus dem Bild`,
+      box.x >= 0 &&
+        box.y >= 0 &&
+        box.x + box.width <= size.width &&
+        box.y + box.height <= size.height,
+    );
+    // Auch wirklich obenauf: Der Mittelpunkt jedes Reglers gehört zum Popover.
+    const reachable = await popover.evaluate((element) =>
+      [...element.querySelectorAll('input, button')].every((control) => {
+        const area = control.getBoundingClientRect();
+        const hit = element
+          .getRootNode()
+          .elementFromPoint(area.x + area.width / 2, area.y + area.height / 2);
+        return control === hit || control.contains(hit);
+      }),
+    );
+    expectTrue(`${label}: Regler verdeckt`, reachable);
+    await page.keyboard.press('Escape');
+    expectTrue(`${label}: Escape schließt nicht`, (await popover.count()) === 0);
+    if (inWindow)
+      expectTrue(`${label}: Escape schließt auch das Fenster`, await dialog.isVisible());
+    const focused = await card.evaluate((element) =>
+      element.shadowRoot.activeElement?.classList.contains('volumes-button'),
+    );
+    expectTrue(`${label}: Fokus nicht zurück am Pfeil`, focused);
+    await arrow.click();
+    await popover.waitFor();
+    await arrow.click();
+    expectTrue(`${label}: Pfeil schließt nicht`, (await popover.count()) === 0);
+    await arrow.click();
+    await popover.waitFor();
+    await page.mouse.click(2, 2);
+    expectTrue(`${label}: Klick daneben schließt nicht`, (await popover.count()) === 0);
+    if (inWindow) expectTrue(`${label}: Klick schließt das Fenster`, await dialog.isVisible());
+    await page.close();
+  }
+}
+
+/** In der Adresse gilt der letzte Wert, und Zahlen ohne Eintrag in der Auswahl gelten auch. */
+async function previewSettings(browser, origin) {
+  for (const [query, width] of [
+    ['width=390', 390],
+    ['width=800&theme=dark&width=390', 390],
+    ['width=720&layout=full', 720],
+    ['width=unsinn', 1280],
+  ]) {
+    const { page, card } = await open(browser, origin, query);
+    expectClose(`Vorschau ?${query}: Breite`, (await card.boundingBox()).width, width);
+    await page.close();
+  }
 }
 
 /** Die Knöpfe stehen in der Zeile des Namens, nichts bricht darunter um. */
@@ -134,7 +283,8 @@ async function quickStyles(browser, origin) {
     ['medium', 'row'],
     ['medium', 'off'],
   ]) {
-    const query = `width=390&theme=dark&layout=${layout}&quick=${style}`;
+    const show = layout === 'full' ? '&show_quick=on' : '';
+    const query = `width=390&theme=dark&layout=${layout}&quick=${style}${show}`;
     const { page, card } = await open(browser, origin, query, PHONE);
     const found = await tiles(card.locator('.favorite.quick'));
     if (style === 'off') {
@@ -211,13 +361,17 @@ async function expanded(query, page, card) {
     `${query}: Fenster ${Math.round(box.y)}–${Math.round(box.y + box.height)} px ragt über das Display`,
     box.y >= 0 && box.y + box.height <= viewport.height,
   );
+  await essentials(query, dialog);
+  // Zum Scrollen die Favoriten nehmen: Die Wiedergabe passt immer hinein.
+  await dialog.getByRole('tab', { name: 'Sonos Favoriten' }).click();
+  await dialog.locator('.layer .favorite').first().waitFor();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.wheel(0, 600);
   await page.waitForTimeout(300);
   const state = await page.evaluate(() => {
     const view = document
       .querySelector('zonata-card')
-      .shadowRoot.querySelector('.expanded-box .view');
+      .shadowRoot.querySelector('.expanded-box .layer');
     return {
       page: globalThis.scrollY,
       view: view.scrollTop,
@@ -239,20 +393,31 @@ try {
   await server.listen();
   const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
   browser = await chromium.launch({ channel: 'chrome' });
-  for (const width of WIDTHS) {
-    for (const favorites of ['normal', 'many', 'empty']) {
-      await tabSwitch(browser, origin, width, favorites);
-    }
-    await configured(browser, origin, width, 'fixed', (query, value) =>
-      expectClose(`${query}: feste Höhe`, value, 480),
-    );
-    await configured(browser, origin, width, 'max', (query, value) => {
-      checks += 1;
-      if (value > 560.5) problems.push(`${query}: ${value} px, höchstens 560 px erlaubt`);
-    });
-  }
-  await compactLayouts(browser, origin);
-  await quickStyles(browser, origin);
+  // Jede Prüfung nutzt eine eigene Seite, deshalb dürfen sie nebeneinander laufen.
+  const tasks = [
+    ...WIDTHS.flatMap((width) => [
+      ...['normal', 'many', 'empty'].map(
+        (favorites) => () => tabSwitch(browser, origin, width, favorites),
+      ),
+      () =>
+        configured(browser, origin, width, 'fixed', (query, value) =>
+          expectClose(`${query}: feste Höhe`, value, 480),
+        ),
+      () =>
+        configured(browser, origin, width, 'max', (query, value) => {
+          checks += 1;
+          if (value > 560.5) problems.push(`${query}: ${value} px, höchstens 560 px erlaubt`);
+        }),
+    ]),
+    ...[compactLayouts, quickStyles, fixedHeights, flat, popovers, previewSettings].map(
+      (check) => () => check(browser, origin),
+    ),
+  ];
+  await Promise.all(
+    Array.from({ length: 4 }, async () => {
+      while (tasks.length) await tasks.shift()();
+    }),
+  );
 } finally {
   await browser?.close();
   await server.close();

@@ -26,7 +26,7 @@ export function parseConfig(config: CardConfig): CardConfig {
   if (!config || typeof config !== 'object') throw new Error('Invalid configuration');
   const { entities, title } = config;
   if (title !== undefined && typeof title !== 'string') throw new Error('"title" must be a text');
-  for (const key of ['show_model', 'show_favorite_images'] as const) {
+  for (const key of ['show_model', 'show_favorite_images', 'show_quick_access'] as const) {
     if (config[key] !== undefined && typeof config[key] !== 'boolean') {
       throw new Error(`"${key}" must be true or false`);
     }

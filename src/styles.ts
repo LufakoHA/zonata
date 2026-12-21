@@ -367,7 +367,7 @@ export const styles = css`
 
   .player {
     --_pad-x: 20px;
-    --_pad-y: 20px;
+    --_pad-y: 16px;
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
@@ -375,6 +375,7 @@ export const styles = css`
     min-height: 0;
     padding: var(--_pad-y) var(--_pad-x);
     overflow: hidden;
+    container: player / inline-size;
   }
 
   .player-head,
@@ -398,10 +399,12 @@ export const styles = css`
 
   /* Oben immer weich: Der Schein hinter dem Cover endet sonst mit einer Kante unter den Reitern. */
   .view {
-    --_top: 28px;
+    --_top: 20px;
+    display: flex;
     flex: 1 1 auto;
+    flex-direction: column;
     min-height: 0;
-    padding: 0 var(--_pad-x) var(--_pad-y);
+    padding: 0 var(--_pad-x);
   }
 
   .view.hidden {
@@ -418,56 +421,85 @@ export const styles = css`
     position: relative;
     z-index: 1;
     display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
+    gap: 12px;
     align-items: center;
   }
 
   .player-head h2 {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
     font-size: 22px;
     line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .head-text {
     display: flex;
-    flex: 1 1 200px;
+    flex: 1 1 auto;
     flex-wrap: wrap;
-    gap: 4px 12px;
+    gap: 2px 10px;
     align-items: center;
+    min-width: 0;
+  }
+
+  .head-text .pill {
+    flex: none;
+    padding: 2px 8px;
   }
 
   .head-text p {
-    flex-basis: 100%;
+    min-width: 0;
+    overflow: hidden;
     font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .head-actions {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    flex: none;
+    gap: 4px;
   }
 
+  .head-actions .secondary {
+    padding: 0;
+  }
+
+  /*
+   * Die Wiedergabe schrumpft bei begrenzter Höhe zuerst beim Cover (bis 96 px). Reicht das nicht,
+   * setzt fit.ts "data-tight".
+   */
   .now {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
-    justify-items: center;
-    padding: 28px 0 12px;
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    gap: 16px;
+    align-items: center;
+    min-height: 0;
+    padding: 20px 0 16px;
+  }
+
+  .now > * {
+    flex: none;
   }
 
   .art {
     position: relative;
-    width: 100%;
-    max-width: 360px;
+    flex: 0 1 min(360px, 100cqi - 2 * var(--_pad-x));
+    min-height: 96px;
+    aspect-ratio: 1;
+    max-width: 100%;
   }
 
   .cover {
     position: relative;
-    aspect-ratio: 1;
+    height: 100%;
     overflow: hidden;
     border: 1px solid var(--_border);
-    border-radius: calc(var(--_radius) * 2);
-    box-shadow: 0 24px 48px rgb(0 0 0 / 35%);
+    border-radius: calc(var(--_radius) * 1.5);
+    box-shadow: 0 16px 32px rgb(0 0 0 / 35%);
   }
 
   .glow {
@@ -508,7 +540,8 @@ export const styles = css`
   .track {
     position: relative;
     display: grid;
-    gap: 6px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
     justify-items: center;
     width: 100%;
     min-width: 0;
@@ -516,22 +549,37 @@ export const styles = css`
   }
 
   .track h3 {
-    font-size: 26px;
+    display: -webkit-box;
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 24px;
     line-height: 1.2;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
-  .track .artist {
-    font-size: 17px;
+  .byline {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 16px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .deck {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    justify-items: center;
+    width: 100%;
+    min-width: 0;
   }
 
   .progress,
   .transport {
     width: 100%;
     max-width: 560px;
-  }
-
-  .progress {
-    margin-top: 12px;
   }
 
   .times {
@@ -544,7 +592,6 @@ export const styles = css`
   }
 
   .live {
-    margin-top: 12px;
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 1px;
@@ -627,7 +674,6 @@ export const styles = css`
     gap: clamp(4px, 3cqi, 20px);
     align-items: center;
     justify-content: center;
-    margin-top: 8px;
   }
 
   .round {
@@ -672,8 +718,8 @@ export const styles = css`
   }
 
   .round.play {
-    width: 68px;
-    height: 68px;
+    width: 60px;
+    height: 60px;
     color: var(--_solid);
     background: var(--_text);
   }
@@ -692,12 +738,21 @@ export const styles = css`
   .volume {
     width: 100%;
     max-width: 560px;
-    padding: 12px 16px 8px 8px;
-    margin-top: 16px;
+    padding: 8px 6px 4px 4px;
     text-align: start;
     background: color-mix(in srgb, var(--_raised) 85%, transparent);
     border: 1px solid var(--_border);
-    border-radius: calc(var(--_radius) * 1.5);
+    border-radius: var(--_radius);
+  }
+
+  /* Mittlere und Mini-Ansicht: ohne Rahmen. */
+  .volume.compact-volume {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    background: none;
+    border: 0;
   }
 
   .volume-row {
@@ -713,7 +768,7 @@ export const styles = css`
 
   .volume-head {
     display: flex;
-    gap: 12px;
+    gap: 6px;
     justify-content: space-between;
     margin-bottom: -8px;
     font-size: 13px;
@@ -736,11 +791,55 @@ export const styles = css`
     color: var(--_error);
   }
 
+  .volumes-button {
+    color: var(--_muted);
+  }
+
+  .volumes-button .icon {
+    transition: transform 0.2s;
+  }
+
+  .volumes-button[aria-expanded='true'] {
+    color: var(--_text);
+  }
+
+  .volumes-button[aria-expanded='true'] .icon {
+    transform: rotate(180deg);
+  }
+
+  /* Lage und Größe setzt controllers/popover.ts. */
+  .volume-popover {
+    position: fixed;
+    inset: auto;
+    z-index: 4;
+    padding: 12px 16px 8px 8px;
+    margin: 0;
+    color: var(--_text);
+    text-align: start;
+    background: linear-gradient(var(--_raised), var(--_raised)), var(--_solid);
+    border: 1px solid var(--_border);
+    border-radius: var(--_radius);
+    outline: none;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 45%);
+    mask-image: none;
+    overscroll-behavior: contain;
+  }
+
+  .volume-popover:focus-visible {
+    border-color: var(--_accent);
+  }
+
+  /* Ohne Popover-Funktion im Browser stehen die Regler unter dem Gruppenregler. */
+  @supports not selector(:popover-open) {
+    .volume-popover {
+      position: static;
+      width: auto !important;
+      max-height: none !important;
+    }
+  }
+
   .room-volumes {
-    padding-top: 12px;
-    margin-top: 4px;
     list-style: none;
-    border-top: 1px solid var(--_border);
   }
 
   /* Fenster */
@@ -904,7 +1003,7 @@ export const styles = css`
   .tabs {
     display: inline-flex;
     gap: 4px;
-    margin-top: 16px;
+    margin-top: 12px;
     padding: 4px;
     background: var(--_raised);
     border: 1px solid var(--_border);
@@ -931,9 +1030,14 @@ export const styles = css`
     background: var(--_text);
   }
 
+  /* Gibt bei begrenzter Höhe vor allem anderen nach und wird durch Scrollen erreicht. */
   .quick-favorites {
-    margin-top: 24px;
-    padding-top: 20px;
+    flex: 0 1000000 auto;
+    min-height: 0;
+  }
+
+  .quick-inner {
+    padding: 12px 0 var(--_pad-y);
     border-top: 1px solid var(--_border);
   }
 
@@ -1494,11 +1598,6 @@ export const styles = css`
     align-items: center;
   }
 
-  .mini-row .volume-row {
-    flex: 1;
-    min-width: 0;
-  }
-
   .volume-row.inline {
     gap: 4px;
   }
@@ -1582,67 +1681,35 @@ export const styles = css`
     height: 44px;
   }
 
-  /* Schmale volle Ansicht: Kopfzeile in einer Reihe, Knöpfe nur als Symbol. */
-  @container zonata (max-width: 719.98px) {
-    .player-head {
-      flex-wrap: nowrap;
-    }
-
-    .head-text {
-      flex: 1 1 auto;
-      min-width: 0;
-    }
-
-    .player-head h2 {
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .head-text .pill {
-      flex: none;
+  /* Schmal steht der Name allein in der ersten Zeile, Gruppe und Zustand darunter. */
+  @container zonata (max-width: 759.98px) {
+    .head-text h2 {
+      flex: 1 0 100%;
+      font-size: 19px;
     }
 
     .head-text p {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .head-actions {
-      flex: none;
-      flex-wrap: nowrap;
-      gap: 4px;
-    }
-
-    .head-actions .secondary {
-      width: 44px;
-      height: 44px;
-      padding: 0;
-      border-radius: 50%;
-    }
-
-    .head-actions .label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      white-space: nowrap;
-      clip-path: inset(50%);
+      flex: 1 1 0;
     }
   }
 
-  @container zonata (min-width: 720px) {
+  @container zonata (min-width: 760px) {
     .layout {
       flex-direction: row;
+    }
+
+    /* Ohne vorgegebene Höhe Platz für fünf Räume in der Liste; eine begrenzte Höhe gilt trotzdem. */
+    .layout::after {
+      width: 0;
+      height: 560px;
+      content: '';
     }
 
     /* Ohne eigene Höhe: Die Wiedergabe bestimmt sie, eine lange Liste scrollt. */
     .sidebar {
       display: flex;
       flex-direction: column;
-      width: 300px;
+      width: 280px;
       contain: size;
       border-inline-end: 1px solid var(--_border);
       border-bottom: 0;
@@ -1668,8 +1735,8 @@ export const styles = css`
     }
 
     .player {
-      --_pad-x: 32px;
-      --_pad-y: 24px;
+      --_pad-x: 24px;
+      --_pad-y: 20px;
     }
   }
 
@@ -1678,30 +1745,143 @@ export const styles = css`
       width: 340px;
     }
 
+    .player {
+      --_pad-x: 32px;
+    }
+  }
+
+  /* Ab 460 px neben der Raumliste: Cover links, Titel und Bedienung rechts. */
+  @container player (min-width: 460px) {
     .now {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-      gap: 48px;
-      align-items: center;
+      display: grid;
+      flex-shrink: 0;
+      grid-template-rows: auto auto;
+      grid-template-columns: clamp(150px, 38cqi, 260px) minmax(0, 1fr);
+      gap: 10px clamp(16px, 4cqi, 40px);
+      margin-block: auto;
+    }
+
+    .art {
+      grid-row: 1 / 3;
+      width: 100%;
     }
 
     .track {
-      justify-self: start;
+      align-self: end;
       justify-items: start;
       text-align: start;
     }
 
-    .transport {
-      justify-content: flex-start;
+    .deck {
+      align-self: start;
+      justify-items: start;
     }
 
-    .track h3 {
-      font-size: 36px;
+    .transport {
+      gap: 0;
+      justify-content: space-between;
+      max-width: 420px;
     }
+
+    .transport .round {
+      flex-shrink: 1;
+      min-width: 44px;
+    }
+
+    .transport .round.play {
+      flex-shrink: 0;
+    }
+  }
+
+  @container player (max-width: 559.98px) {
+    .deck .round.play {
+      width: 56px;
+      height: 56px;
+    }
+  }
+
+  @container player (min-width: 800px) {
+    .track h3 {
+      font-size: 32px;
+    }
+  }
+
+  /* Wenig Höhe: Vorschaubild neben dem Titel, alles enger. Das größte, das passt (fit.ts). */
+
+  [data-tight] {
+    --_thumb: 96px;
+  }
+
+  [data-tight='large'] {
+    --_thumb: 150px;
+  }
+
+  [data-tight='small'] {
+    --_thumb: 56px;
+  }
+
+  [data-tight] .player {
+    --_pad-y: 8px;
+  }
+
+  [data-tight] .head-text > :not(h2) {
+    display: none;
+  }
+
+  [data-tight] .tabs {
+    padding: 2px;
+    margin-top: 6px;
+  }
+
+  [data-tight] .now {
+    display: grid;
+    flex-shrink: 0;
+    grid-template-rows: auto auto;
+    grid-template-columns: var(--_thumb) minmax(0, 1fr);
+    gap: 6px 14px;
+    padding: 8px 0;
+  }
+
+  [data-tight] .art {
+    grid-row: 1;
+    width: var(--_thumb);
+    min-height: 0;
+  }
+
+  [data-tight] .cover {
+    border-radius: var(--_radius);
+    box-shadow: none;
+  }
+
+  [data-tight] .track {
+    align-self: center;
+    justify-items: start;
+    text-align: start;
+  }
+
+  [data-tight] .track h3 {
+    font-size: 18px;
+    -webkit-line-clamp: 1;
+  }
+
+  [data-tight] .byline ~ .source {
+    display: none;
+  }
+
+  [data-tight] .deck {
+    grid-column: 1 / -1;
+    gap: 2px;
+  }
+
+  [data-tight] .deck .round.play {
+    width: 52px;
+    height: 52px;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .bars.playing i,
     .toggle .icon,
+    .volumes-button .icon,
     .switch-track,
     .switch-knob {
       transition: none;

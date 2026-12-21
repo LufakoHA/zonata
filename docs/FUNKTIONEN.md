@@ -1,13 +1,13 @@
 # Funktionen
 
-Stand: Auftrag 5, Handy-Ansicht und Ausrollen in die Test-Instanz.
+Stand: Auftrag 6, flachere volle Ansicht und Einzelregler am Gruppenregler.
 
 ## Überblick
 
 - **Raumliste:** alle Sonos-Räume und Gruppen mit Cover, Titel und Zustand.
 - **Wiedergabeansicht:** großes Cover mit Schein, Titel, Interpret und Album des gewählten Raums.
 - **Wiedergabe steuern:** Play/Pause, Zurück, Weiter, Zufall, Wiederholen, Springen im Titel, alle Räume pausieren.
-- **Lautstärke:** Regler und Stumm je Raum, bei Gruppen zusätzlich für alle zusammen.
+- **Lautstärke:** Regler und Stumm, bei Gruppen für alle zusammen und über einen Pfeil je Raum.
 - **Gruppieren:** Räume zu einer Gruppe verbinden und wieder trennen.
 - **Favoriten:** die Sonos-Favoriten als Kacheln, ein Tipp spielt sie im gewählten Raum.
 - **Klang & EQ:** Bass, Höhen und Loudness je Raum, bei Soundbars Nachtmodus und Sprachverbesserung.
@@ -23,7 +23,7 @@ Geplant, noch nicht vorhanden: grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md)
 ## Raumliste
 
 - **Wozu:** Auf einen Blick sehen, wo was läuft, und einen Raum auswählen.
-- **Aufruf:** Ab 720 px Kartenbreite steht die Liste links. Darunter öffnet sie ein Tipp auf „Räume & Gruppen“; sie liegt dann über der Wiedergabe, ohne die Karte zu verlängern. Ein Tipp auf einen Raum, ein erneuter Tipp auf „Räume & Gruppen“ oder Escape schließt sie. Ein Tipp auf einen Raum wählt ihn aus.
+- **Aufruf:** Ab 760 px Breite der vollen Ansicht steht die Liste links. Darunter öffnet sie ein Tipp auf „Räume & Gruppen“; sie liegt dann über der Wiedergabe, ohne die Karte zu verlängern. Ein Tipp auf einen Raum, ein erneuter Tipp auf „Räume & Gruppen“ oder Escape schließt sie. Ein Tipp auf einen Raum wählt ihn aus.
 - **Beispiele:** Spielen Wohnzimmer und Küche als Gruppe und das Bad allein, steht oben „2 aktiv“ und die Gruppe erscheint als „Wohnzimmer + Küche“.
 - **Modell:** Neben dem Zustand steht das Lautsprechermodell, etwa „Pausiert · Era 100“. Heißt der Raum so wie das Modell (Raum „Roam“ mit einer Roam), entfällt es, ohne Rücksicht auf Groß- und Kleinschreibung. `show_model: false` blendet es überall aus.
 - **Einstellungen:** `entities`, `title`, `show_model`, siehe [Konfiguration](#konfiguration).
@@ -36,10 +36,11 @@ Geplant, noch nicht vorhanden: grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md)
 ## Wiedergabeansicht
 
 - **Wozu:** Zeigt, was im gewählten Raum läuft.
-- **Aufruf:** immer sichtbar. Ab 1080 px Kartenbreite stehen die Angaben neben dem Cover, sonst darunter.
+- **Aufruf:** immer sichtbar. Ist der Platz neben der Raumliste mindestens 460 px breit, steht das Cover links, Titel und Bedienung stehen rechts. Das gilt für jede Karte mit Raumliste links und ab 460 px Breite auch ohne sie. Schmaler, etwa im Fenster am Handy, steht das Cover oben.
+- **Wenig Höhe:** Zuerst wird das Cover kleiner, bis 96 px. Reicht das nicht, rückt es als Vorschaubild (150, 96 oder 56 px) neben den Titel und die Abstände werden enger. So bleiben Name, Titel, Fortschritt, Knöpfe und Lautstärke ab etwa 430 px Kartenhöhe ohne Scrollen sichtbar.
 - **Beispiele:** Bei Radio steht der Sender als kleine Marke unter dem Titel. Läuft nichts, steht dort „Es läuft nichts“.
 - **Einstellungen:** Farben, siehe unten.
-- **Aufbau:** `src/data/media.ts` liest die Attribute des Koordinators, `src/views/player.ts` zeichnet. Der Schein ist das weichgezeichnete Cover.
+- **Aufbau:** `src/data/media.ts` liest die Attribute des Koordinators, `src/views/player.ts` zeichnet, `src/views/fit.ts` wählt bei wenig Höhe die enge Form. Siehe [ADR 0005](adr/0005-flache-volle-ansicht.md). Der Schein ist das weichgezeichnete Cover.
 - **Rechte und Grenzen:** nur lesend. Musikdienste wie Spotify nennt Home Assistant meist nicht, daher fehlt diese Angabe.
 - **Fehlerbilder:** Statt des Covers ein Notensymbol: Es gibt kein Cover, oder es lässt sich nicht laden.
 
@@ -61,7 +62,7 @@ Geplant, noch nicht vorhanden: grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md)
 ## Lautstärke
 
 - **Wozu:** Räume lauter, leiser oder stumm stellen, einzeln oder als Gruppe.
-- **Aufruf:** Regler unter den Wiedergabeknöpfen. Das Lautsprecher-Symbol schaltet stumm und wieder laut. Bei Gruppen steht oben „Gruppenlautstärke“, darunter jeder Raum.
+- **Aufruf:** Regler unter den Wiedergabeknöpfen. Das Lautsprecher-Symbol schaltet stumm und wieder laut. Bei Gruppen steht dort der Regler „Gruppenlautstärke“ mit einem Pfeil daneben. Der Pfeil öffnet am Regler ein kleines Feld mit den Reglern und Stumm-Knöpfen der einzelnen Räume, in jeder Ansicht. Es schließt mit Klick daneben, Escape oder erneutem Druck auf den Pfeil.
 - **Beispiele:**
   - Wohnzimmer 60 %, Küche 20 %, die Gruppe steht also auf 40 %. Gruppe auf 30 %: Wohnzimmer 45 %, Küche 15 %.
   - Gruppe auf 80 %: Das Wohnzimmer bleibt bei 100 % stehen, die Küche geht auf 60 %. So stimmt der Durchschnitt.
@@ -72,9 +73,12 @@ Geplant, noch nicht vorhanden: grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md)
   - **Stummer Raum:** zählt nicht mit, zieht aber im selben Verhältnis mit und bleibt stumm. Nach dem Einschalten passt er wieder zu den anderen. Ausnahme: Stehen alle hörbaren Räume auf 0, bleibt sein Wert unverändert, bis einer wieder hörbar ist.
   - **Runden:** Ein leiser Raum fällt erst auf 0, wenn die ganze Gruppe auf 0 steht.
 - **Einstellungen:** keine.
-- **Aufbau:** `src/data/volume.ts` rechnet, `src/controllers/volume.ts` sendet, `src/views/volume.ts` zeichnet. Dienste: `media_player.volume_set` je Raum, `media_player.volume_mute` für alle betroffenen Räume zusammen. Beim Ziehen geht je Raum höchstens alle 0,2 Sekunden ein Aufruf hinaus, der letzte Wert immer.
+- **Aufbau:** `src/data/volume.ts` rechnet, `src/controllers/volume.ts` sendet, `src/views/volume.ts` zeichnet, `src/controllers/popover.ts` öffnet und platziert das Feld der Einzelregler. Dienste: `media_player.volume_set` je Raum, `media_player.volume_mute` für alle betroffenen Räume zusammen. Beim Ziehen geht je Raum höchstens alle 0,2 Sekunden ein Aufruf hinaus, der letzte Wert immer.
 - **Rechte und Grenzen:** schreibend, ohne Rückfrage. Der Stumm-Knopf der Gruppe schaltet alle stumm. Sind schon alle stumm, schaltet er alle ein. Nicht erreichbare Räume haben keinen Regler.
-- **Fehlerbilder:** Der Regler springt nach etwa fünf Sekunden zurück: Der Lautsprecher hat den Wert nicht übernommen. Nach einem Fehler springt er sofort zurück.
+- **Fehlerbilder:**
+  - Der Regler springt nach etwa fünf Sekunden zurück: Der Lautsprecher hat den Wert nicht übernommen. Nach einem Fehler springt er sofort zurück.
+  - Kein Pfeil neben dem Regler: Der gewählte Raum ist nicht gruppiert, oder nur ein Raum der Gruppe ist erreichbar.
+  - Die Einzelregler stehen unter dem Gruppenregler statt darüber: Der Browser ist alt und kennt keine Popover (Safari vor Version 17).
 
 ## Gruppieren
 
@@ -96,7 +100,7 @@ Geplant, noch nicht vorhanden: grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md)
 - **Wozu:** Sonos-Favoriten (Playlists, Sender, Alben) mit einem Tipp im gewählten Raum oder in der gewählten Gruppe starten.
 - **Aufruf:**
   - Reiter „Sonos Favoriten“ über der Wiedergabe: alle Favoriten. Pfeiltasten links/rechts wechseln zwischen den Reitern.
-  - Schnellzugriff unter der Wiedergabe: die ersten sechs, „Alle anzeigen“ öffnet den Reiter.
+  - Schnellzugriff: in der mittleren Ansicht vier Kacheln. In der vollen Ansicht nur mit `show_quick_access: true`, dann die ersten sechs unter der Wiedergabe; „Alle anzeigen“ öffnet den Reiter.
   - Tipp auf eine Kachel spielt den Favoriten.
 - **Beispiele:**
   - Gewählt ist „Wohnzimmer + Küche“, Tipp auf „Beispielradio“: Die ganze Gruppe spielt den Sender, oben steht „„Beispielradio“ läuft in Wohnzimmer + Küche.“
@@ -171,14 +175,14 @@ Geplant, noch nicht vorhanden: grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md)
   - Breite Karte, viele Räume: Die Raumliste scrollt, „Alle Räume pausieren“ bleibt darunter sichtbar.
   - Schmale Karte: Die aufgeklappte Raumliste deckt die Wiedergabe ab, statt die Karte zu verlängern.
 - **Einstellungen:**
-  - `height`: `auto` (Standard) richtet die Höhe nach der Wiedergabe-Ansicht. Eine Zahl, etwa `height: 520`, setzt eine feste Höhe in Pixeln (240 bis 2000); dann scrollt auch die Wiedergabe.
-  - `max_height`: nur mit `height: auto`. Die Karte ist so hoch wie die Wiedergabe, aber höchstens so viele Pixel. Gedacht für Handys, auf denen die Wiedergabe sehr hoch ist; empfohlen ab etwa 640.
+  - `height`: `auto` (Standard) richtet die Höhe nach der Wiedergabe-Ansicht. Eine Zahl, etwa `height: 520`, setzt eine feste Höhe in Pixeln (240 bis 2000). Das Cover passt sich an. Ab etwa 430 px ist die Bedienung ohne Scrollen sichtbar, darunter scrollt sie.
+  - `max_height`: nur mit `height: auto`. Die Karte ist so hoch wie die Wiedergabe, aber höchstens so viele Pixel. Auch hier passt sich das Cover an.
   - Im Sections-Layout bestimmt die Zeilenzahl die Höhe. Mit fester `height` schlägt die Karte passende Zeilen vor (56 px je Zeile plus 8 px Abstand). Zieht man die Karte im Editor größer oder kleiner, gilt die Zeilenhöhe.
   - Theme-Variable `zonata-scroll-fade`: Breite der Randausblendung, Standard `48px`.
 - **Aufbau:** Die Wiedergabe bleibt auch auf dem Reiter „Sonos Favoriten“ unsichtbar stehen und gibt so die Höhe vor; die Favoriten liegen als scrollende Ebene darüber (`src/views/player.ts`). Die Ausblendung steuert `src/views/scroll-fade.ts`, die Maße stehen in `src/styles.ts`. Siehe [ADR 0003](adr/0003-kartenhoehe.md).
 - **Rechte und Grenzen:** nur Darstellung. Fenster wie „Gruppieren“ oder „Klang & EQ“ liegen über der Seite, sind höchstens 88 % des Bildschirms hoch und scrollen innen. Auf dem Handy zeigt `layout: auto` die mittlere Ansicht, siehe [Ansichten](#ansichten-voll-mittel-mini).
 - **Fehlerbilder:**
-  - Eine feste Höhe ist zu klein für die Kopfzeile: Auf dem Handy bleibt dann wenig Platz zum Scrollen. Höhe vergrößern oder `max_height` nutzen.
+  - Die Wiedergabe scrollt trotzdem: Die Karte ist niedriger als etwa 430 px. Höhe vergrößern oder `layout: medium` oder `mini` nutzen.
   - Die Karte scrollt im Sections-Layout, obwohl genug Platz wäre: Im Editor ist eine kleine Zeilenzahl eingestellt. Zeilen vergrößern oder auf automatisch stellen.
 
 ## Ansichten: voll, mittel, mini
@@ -194,8 +198,11 @@ Geplant, noch nicht vorhanden: grafischer Editor. Siehe [KONZEPT.md](KONZEPT.md)
   - Mini-Ansicht, etwa 195 px hoch: dieselbe Kopfzeile; kleines Cover, Titel, Interpret und großer Play-Knopf; dünner Fortschrittsbalken; Zurück, Weiter und Lautstärke in einer Zeile.
   - Tipp auf das Räume-Symbol: Fenster „Räume & Gruppen“ mit allen Räumen, darunter „Gruppieren“ und „Alle Räume pausieren“. Ein Tipp auf einen Raum wählt ihn und schließt das Fenster.
   - Im Fenster der vollen Ansicht öffnen „Klang & EQ“, „Einschlaftimer“ und „Gruppieren“ ihr eigenes Fenster darüber; nach „Fertig“ ist die volle Ansicht wieder da.
-- **Kopfzeile der vollen Ansicht auf schmalen Karten (unter 720 px):** Klang & EQ, Einschlaftimer und Gruppieren stehen nur als Symbol neben dem Namen und brechen nicht um, auch nicht bei fester Höhe. Der Name erscheint als Tooltip und wird vom Bildschirmleser vorgelesen. Ein zu langer Raumname endet mit „…“.
-- **Schnellzugriff (`quick_access_style`):**
+- **Volle Ansicht:** Ab 760 px Breite mit Raumliste links, etwa 560 px hoch. Darunter klappt die Liste über die Wiedergabe.
+- **Kopfzeile der vollen Ansicht:** Klang & EQ, Einschlaftimer und Gruppieren stehen nur als Symbol neben dem Namen und brechen nicht um, auch nicht bei fester Höhe. Der Name erscheint als Tooltip und wird vom Bildschirmleser vorgelesen. Ein zu langer Raumname endet mit „…“.
+- **Schnellzugriff:**
+  - `show_quick_access`: ohne Angabe nur in der mittleren Ansicht, `true` auch in der vollen, `false` nirgends.
+  - Die Darstellung wählt `quick_access_style`:
   - `grid` (Standard): in der schmalen vollen Ansicht drei kleine Kacheln je Reihe, zwei Reihen, nur mit Bild; in der mittleren Ansicht eine Reihe mit vier Kacheln. Breite Karten zeigen die Kacheln wie bisher mit Namen.
   - `row`: eine Reihe zum seitlichen Wischen mit bis zu sechs Kacheln. Geht es weiter, blendet der Rand aus.
   - `off`: kein Schnellzugriff; die Favoriten bleiben über den Reiter „Sonos Favoriten“ erreichbar.
@@ -230,6 +237,7 @@ quick_access_style: grid
 | `max_height` | keine | höchste Höhe in Pixeln bei `height: auto` |
 | `layout` | `auto` | `auto`, `full`, `medium` oder `mini` (siehe [Ansichten](#ansichten-voll-mittel-mini)) |
 | `layout_breakpoint` | `600` | Kartenbreite in Pixeln (200 bis 2000), unter der `auto` die mittlere Ansicht zeigt |
+| `show_quick_access` | nur mittlere Ansicht | `true` zeigt den Schnellzugriff auch in der vollen Ansicht, `false` nirgends |
 | `quick_access_style` | `grid` | Schnellzugriff als Raster (`grid`), wischbare Reihe (`row`) oder aus (`off`) |
 
 Die Farben kommen aus dem HA-Theme. Eigene Werte setzt man im Theme über diese Variablen:
@@ -253,7 +261,7 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 - **Wozu:** Die Karte ohne Home Assistant und ohne Lautsprecher ansehen.
 - **Aufruf:** im Projektordner `npm run dev`, dann `http://127.0.0.1:5190/` im Browser öffnen. Beenden mit Strg+C.
 - **Beispiele:** `http://127.0.0.1:5190/?width=390&theme=light&lang=en` zeigt die helle Handy-Ansicht (mittel) auf Englisch, `…&layout=full` die volle Ansicht in Handy-Breite.
-- **Einstellungen:** Auswahlfelder für Breite, Farben, Sprache, Dienste, Modell (`show_model`), Favoriten (normal, viele mit 30 Einträgen, keine, Ladefehler; lädt die Seite neu), Favoritenbilder (`show_favorite_images`), Höhe (automatisch, fest 480 px, höchstens 560 px), Ansicht (`layout`: automatisch, voll, mittel, mini) und Schnellzugriff (`quick_access_style`: Raster, Reihe, aus). Die Auswahl steht in der Adresse und übersteht ein Neuladen. „Dienste“ stellt langsame Antworten, einen Lautsprecher ohne Reaktion und Fehler nach. Neu laden setzt alles zurück.
+- **Einstellungen:** Auswahlfelder für Breite, Farben, Sprache, Dienste, Modell (`show_model`), Favoriten (normal, viele mit 30 Einträgen, keine, Ladefehler; lädt die Seite neu), Favoritenbilder (`show_favorite_images`), Höhe (automatisch, fest 480 px, höchstens 560 px), Ansicht (`layout`: automatisch, voll, mittel, mini) Schnellzugriff (`quick_access_style`: Raster, Reihe, aus) und Schnellzugriff zeigen (`show_quick_access`). Die Auswahl steht in der Adresse und übersteht ein Neuladen. Namen in der Adresse: `width`, `theme` (`none`, `dark`, `light`, `nachtglas`), `lang`, `services`, `model`, `favorites`, `favorite_images`, `height` (`auto`, `fixed`, `max` oder eine Zahl), `layout`, `quick`, `show_quick` (`default`, `on`, `off`). `width` nimmt auch jede Zahl, etwa `width=720`. Steht ein Name doppelt in der Adresse, gilt der letzte. „Dienste“ stellt langsame Antworten, einen Lautsprecher ohne Reaktion und Fehler nach. Neu laden setzt alles zurück.
 - **Aufbau:** `dev/`, mit nachgestellten Daten aus `dev/mock-hass.ts` und nachgestellten Diensten aus `dev/simulator.ts`.
 - **Rechte und Grenzen:** nur am eigenen Rechner erreichbar, keine Verbindung zu Home Assistant, kein Teil des Bundles.
 - **Fehlerbilder:** „Port 5190 is already in use“: Es läuft schon eine Vorschau.
@@ -296,6 +304,7 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 | Play/Pause, Zurück, Weiter, Zufall, Wiederholen | steuert Raum oder Gruppe |
 | Balken ziehen | im Titel springen |
 | Regler „Lautstärke“ oder „Gruppenlautstärke“ | Lautstärke stellen |
+| Pfeil neben „Gruppenlautstärke“ | Regler der einzelnen Räume zeigen und schließen |
 | Lautsprecher-Symbol | stumm schalten, wieder einschalten |
 | „Gruppieren“ | Fenster zum Verbinden und Trennen öffnen |
 | Reiter „Wiedergabe“ / „Sonos Favoriten“ | Ansicht wechseln (auch Pfeiltasten) |
@@ -314,4 +323,4 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 | `npm run check:secrets` | Gitleaks über alle Commits |
 | `npm run deploy:test` | Karte bauen und in die Test-Instanz ausrollen |
 | `npm run screenshots` | Bilder nach `screenshots/`, mit `-- b-` nur die eines Pakets |
-| `npm run check:layout` | prüft in Chrome Kartenhöhe, Ansichten am Handy, Fenster und Schnellzugriff |
+| `npm run check:layout` | prüft in Chrome Kartenhöhe, Ansichten, Fenster, Einzelregler und Schnellzugriff |
