@@ -22,5 +22,5 @@ Der Reiter „Sonos Favoriten“ machte die Karte je nach Anzahl der Favoriten h
 ## Folgen
 
 - Die Wiedergabe wird auf dem Favoriten-Reiter weiter gezeichnet (unsichtbar). Der Aufwand ist gering, Bilder sind schon geladen.
-- Auf dem Handy ist die Wiedergabe mit Schnellzugriff sehr hoch. Damit ist auch die Favoritenliste hoch, und die aufgeklappte Raumliste lässt viel Fläche frei. `max_height` begrenzt das. Eine kompaktere Kopfzeile folgt in Paket I.
+- Auf dem Handy ist die Wiedergabe mit Schnellzugriff sehr hoch. Damit ist auch die Favoritenliste hoch, und die aufgeklappte Raumliste lässt viel Fläche frei. `max_height` begrenzt das. Eine kompaktere Kopfzeile folgt in Paket I (umgesetzt mit Auftrag 5, siehe ADR 0004).
 - Geprüft wird die Höhe im echten Browser mit `npm run check:layout`, weil happy-dom kein Layout berechnet. Die Unit-Tests prüfen den Aufbau dahinter.

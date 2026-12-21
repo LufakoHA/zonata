@@ -31,6 +31,10 @@ export const styles = css`
     box-sizing: border-box;
   }
 
+  .width-probe {
+    height: 0;
+  }
+
   ha-card {
     display: flex;
     flex-direction: column;
@@ -1218,6 +1222,415 @@ export const styles = css`
   .toast .icon {
     flex: none;
     color: var(--_error);
+  }
+
+  /* Nur für Bildschirmleser sichtbar. */
+  .sr-only,
+  .favorite.small .favorite-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    white-space: nowrap;
+    border: 0;
+    clip-path: inset(50%);
+  }
+
+  /* Kleine Kacheln nur mit Bild: schmale volle Ansicht und mittlere Ansicht. */
+
+  .favorite-grid.quick.small {
+    grid-template-columns: repeat(3, minmax(0, 120px));
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .favorite.small {
+    position: relative;
+    display: block;
+    padding: 0;
+    overflow: hidden;
+    border-radius: calc(var(--_radius) * 0.75);
+  }
+
+  .favorite.small .favorite-art {
+    position: relative;
+    display: block;
+    width: 100%;
+    border-radius: 0;
+  }
+
+  .favorite-badge {
+    position: absolute;
+    bottom: 6px;
+    left: 6px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--_text);
+    background: color-mix(in srgb, var(--_solid) 85%, transparent);
+    border-radius: 999px;
+  }
+
+  /* Eine wischbare Reihe statt des Rasters. */
+  .favorite-grid.swipe {
+    --_start: 0px;
+    --_end: 0px;
+    display: flex;
+    gap: 10px;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--_start),
+      #000 calc(100% - var(--_end)),
+      transparent
+    );
+  }
+
+  .favorite-grid.swipe::-webkit-scrollbar {
+    display: none;
+  }
+
+  .favorite-grid.swipe[data-fade-start] {
+    --_start: 32px;
+  }
+
+  .favorite-grid.swipe[data-fade-end] {
+    --_end: 32px;
+  }
+
+  .favorite-grid.swipe > li {
+    flex: 0 0 150px;
+    scroll-snap-align: start;
+  }
+
+  .favorite-grid.swipe.small > li {
+    flex-basis: 96px;
+  }
+
+  /* Mittlere und Mini-Ansicht */
+
+  .compact {
+    --_pad-x: 14px;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    padding: 8px var(--_pad-x) 0;
+  }
+
+  .compact-head {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .compact-title {
+    display: flex;
+    flex: 1 1 auto;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .compact-title h2 {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 16px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .compact-title .pill {
+    flex: none;
+    padding: 2px 8px;
+  }
+
+  .icon-actions {
+    display: flex;
+    flex: none;
+  }
+
+  .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .icon-button .icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .compact-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    flex: 1 1 auto;
+    align-content: start;
+    gap: 4px;
+    min-height: 0;
+    padding: 6px var(--_pad-x) 10px;
+    margin: 0 calc(-1 * var(--_pad-x));
+  }
+
+  .compact-now {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .compact-cover {
+    flex: none;
+    width: 80px;
+    height: 80px;
+    padding: 0;
+    overflow: hidden;
+    border-color: var(--_border);
+    border-radius: var(--_radius);
+  }
+
+  .mini .compact-cover {
+    width: 56px;
+    height: 56px;
+    border-radius: calc(var(--_radius) * 0.75);
+  }
+
+  .compact-cover .icon {
+    width: 40%;
+    height: 40%;
+    stroke-width: 1.5;
+  }
+
+  .compact-track {
+    display: grid;
+    flex: 1 1 auto;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .compact-track > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .compact-track h3 {
+    font-size: 17px;
+    line-height: 1.25;
+    overflow-wrap: normal;
+  }
+
+  .compact-track p {
+    font-size: 14px;
+  }
+
+  .mini .compact-track h3 {
+    font-size: 15px;
+  }
+
+  .compact .transport {
+    max-width: none;
+    margin-top: 0;
+  }
+
+  .compact .round.play {
+    width: 52px;
+    height: 52px;
+  }
+
+  .compact .round.play .icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .mini .round.play {
+    width: 56px;
+    height: 56px;
+  }
+
+  .progress.inline {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    max-width: none;
+    margin-top: 0;
+  }
+
+  .progress.inline .slider {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .time {
+    flex: none;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--_muted);
+  }
+
+  .thin-progress {
+    height: 4px;
+    margin: 4px 0;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--_muted) 45%, transparent);
+    border-radius: 2px;
+  }
+
+  .thin-progress > span {
+    display: block;
+    height: 100%;
+    background: var(--_accent);
+  }
+
+  .mini-row {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .mini-row .volume-row {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .volume-row.inline {
+    gap: 4px;
+  }
+
+  .volume-row.inline .volume-value {
+    min-width: 44px;
+    font-size: 13px;
+    text-align: end;
+  }
+
+  .compact .live {
+    margin: 0;
+  }
+
+  .favorite-grid.quick.small.four {
+    grid-template-columns: repeat(4, minmax(0, 64px));
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .medium-favorites {
+    margin-top: 6px;
+  }
+
+  .compact .favorite-grid.swipe.small > li {
+    flex-basis: 64px;
+  }
+
+  /* Raumliste als Fenster */
+
+  .dialog-box > .rooms {
+    padding-top: 12px;
+  }
+
+  .rooms-actions {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--_border);
+  }
+
+  .rooms-actions .secondary {
+    flex: 1 1 auto;
+  }
+
+  /* Volle Ansicht als Fenster, höchstens so groß wie die sichtbare Fläche. */
+  dialog.expanded {
+    width: min(1100px, 100vw - 16px);
+    max-height: calc(
+      100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+    );
+    overscroll-behavior: contain;
+    background: linear-gradient(var(--_surface), var(--_surface)), var(--_solid);
+  }
+
+  dialog.expanded[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .expanded-box {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    container: zonata / inline-size;
+  }
+
+  .expanded-box .toast-area {
+    top: 0;
+  }
+
+  dialog .scroller {
+    overscroll-behavior: contain;
+  }
+
+  .close-expanded {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Schmale volle Ansicht: Kopfzeile in einer Reihe, Knöpfe nur als Symbol. */
+  @container zonata (max-width: 719.98px) {
+    .player-head {
+      flex-wrap: nowrap;
+    }
+
+    .head-text {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .player-head h2 {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .head-text .pill {
+      flex: none;
+    }
+
+    .head-text p {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .head-actions {
+      flex: none;
+      flex-wrap: nowrap;
+      gap: 4px;
+    }
+
+    .head-actions .secondary {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border-radius: 50%;
+    }
+
+    .head-actions .label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
   }
 
   @container zonata (min-width: 720px) {

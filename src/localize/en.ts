@@ -91,6 +91,9 @@ export const en = {
   sleep_clear: 'Clear timer',
   sleep_set: 'Sleep timer for {room} set to {minutes} minutes.',
   sleep_cleared: 'Sleep timer for {room} cleared.',
+  expand: 'Open full view',
+  expanded: 'Full view',
+  rooms_open: 'Rooms & groups',
 };
 
 export type TextKey = keyof typeof en;

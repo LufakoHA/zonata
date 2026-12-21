@@ -7,6 +7,16 @@ export const SLEEP_MINUTES = [15, 30, 45, 60, 90];
 /** Grenzen für `height` und `max_height` in Pixeln. */
 export const MIN_HEIGHT = 240;
 export const MAX_HEIGHT = 2000;
+/** Unter dieser Kartenbreite zeigt `layout: auto` die mittlere Ansicht. */
+export const LAYOUT_BREAKPOINT = 600;
+export const LAYOUTS = ['auto', 'full', 'medium', 'mini'] as const;
+export const QUICK_ACCESS_STYLES = ['grid', 'row', 'off'] as const;
+
+const oneOf = (key: string, value: unknown, allowed: readonly string[]) => {
+  if (value !== undefined && !allowed.includes(value as string)) {
+    throw new Error(`"${key}" must be one of: ${allowed.join(', ')}`);
+  }
+};
 
 const isPixels = (value: unknown) =>
   Number.isInteger(value) && (value as number) >= MIN_HEIGHT && (value as number) <= MAX_HEIGHT;
@@ -42,6 +52,15 @@ export function parseConfig(config: CardConfig): CardConfig {
   }
   if (typeof config.height === 'number' && config.max_height !== undefined) {
     throw new Error('"max_height" only works with height: auto');
+  }
+  oneOf('layout', config.layout, LAYOUTS);
+  oneOf('quick_access_style', config.quick_access_style, QUICK_ACCESS_STYLES);
+  const breakpoint = config.layout_breakpoint;
+  if (
+    breakpoint !== undefined &&
+    (!Number.isInteger(breakpoint) || breakpoint < 200 || breakpoint > MAX_HEIGHT)
+  ) {
+    throw new Error(`"layout_breakpoint" must be whole pixels from 200 to ${MAX_HEIGHT}`);
   }
   if (entities === undefined) return { ...config };
   if (!Array.isArray(entities)) throw new Error('"entities" must be a list of media players');

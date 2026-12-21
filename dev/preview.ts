@@ -1,5 +1,6 @@
 import '../src/zonata-card';
 import type { ZonataCard } from '../src/zonata-card';
+import type { CardConfig } from '../src/types';
 import { createMockHass } from './mock-hass';
 import { Simulator, type FavoritesMode, type ServiceMode } from './simulator';
 
@@ -60,6 +61,8 @@ function apply(): void {
     show_model: data.get('model') !== 'hide',
     show_favorite_images: data.get('favorite_images') !== 'off',
     ...HEIGHTS[String(data.get('height'))],
+    layout: data.get('layout') as CardConfig['layout'],
+    quick_access_style: data.get('quick') as CardConfig['quick_access_style'],
   });
 }
 

@@ -94,4 +94,7 @@ export const de: Record<TextKey, string> = {
   sleep_clear: 'Timer löschen',
   sleep_set: 'Einschlaftimer für {room} auf {minutes} Minuten gesetzt.',
   sleep_cleared: 'Einschlaftimer für {room} gelöscht.',
+  expand: 'Volle Ansicht öffnen',
+  expanded: 'Volle Ansicht',
+  rooms_open: 'Räume & Gruppen',
 };

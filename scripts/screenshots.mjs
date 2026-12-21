@@ -11,14 +11,19 @@ const target = fileURLToPath(new URL('../screenshots/', import.meta.url));
 const room = (name) => (card) => card.locator('.room', { hasText: name }).click();
 const button = (name) => (card) => card.getByRole('button', { name, exact: true }).click();
 const visible = (selector) => (card) => card.locator(selector).first().waitFor();
+const click = (selector) => (card) => card.locator(selector).first().click();
 
-/** `steps` bedienen die Karte vor dem Bild, `page` nimmt die ganze Seite auf. */
+/**
+ * `steps` bedienen die Karte vor dem Bild, `page` nimmt die ganze Seite auf, `phone` mit der
+ * Fenstergröße eines Smartphones (422 × 844 px). Szenen mit 390 px Breite ohne `layout` zeigen
+ * die mittlere Ansicht (ADR 0004); ältere Szenen bleiben mit `layout=full` bei der vollen.
+ */
 const SCENES = [
   { name: 'b-breit', query: 'width=1280&theme=none' },
   { name: 'b-breit-nachtglas', query: 'width=1280&theme=nachtglas' },
   { name: 'b-mittel-hell', query: 'width=800&theme=light&lang=en' },
-  { name: 'b-handy', query: 'width=390&theme=dark' },
-  { name: 'b-handy-raumliste', query: 'width=390&theme=dark', steps: [openList] },
+  { name: 'b-handy', query: 'width=390&theme=dark&layout=full' },
+  { name: 'b-handy-raumliste', query: 'width=390&theme=dark&layout=full', steps: [openList] },
   { name: 'b-radio', query: 'width=1280&theme=none', steps: [room('Bad')] },
   {
     name: 'b-meldung',
@@ -27,20 +32,20 @@ const SCENES = [
   },
   {
     name: 'b-fehler-hell',
-    query: 'width=390&theme=light&services=error',
+    query: 'width=390&theme=light&services=error&layout=full',
     steps: [button('Weiter'), visible('.toast.error')],
   },
   { name: 'c-einzeln', query: 'width=1280&theme=none', steps: [room('Bad')] },
   { name: 'c-gruppe', query: 'width=1280&theme=none', steps: [setSlider('Gruppenlautstärke', 60)] },
   {
     name: 'c-stumm-handy-hell',
-    query: 'width=390&theme=light',
+    query: 'width=390&theme=light&layout=full',
     steps: [button('Küche: Stummschalten'), visible('.mute.on')],
   },
   { name: 'd-fenster', query: 'width=1280&theme=none', steps: [button('Gruppieren')], page: true },
   {
     name: 'd-alle-handy',
-    query: 'width=390&theme=nachtglas',
+    query: 'width=390&theme=nachtglas&layout=full',
     steps: [button('Gruppieren'), button('Alle auswählen'), visible('.toast')],
     page: true,
   },
@@ -68,7 +73,7 @@ const SCENES = [
   },
   {
     name: 'e-favoriten-handy-hell',
-    query: 'width=390&theme=light',
+    query: 'width=390&theme=light&layout=full',
     steps: [tab('Sonos Favoriten'), visible('.favorites .favorite')],
   },
   {
@@ -110,7 +115,7 @@ const SCENES = [
   },
   {
     name: 'f-ohne-eq-handy-hell',
-    query: 'width=390&theme=light',
+    query: 'width=390&theme=light&layout=full',
     steps: [
       button('Gruppieren'),
       check('Roam'),
@@ -129,7 +134,7 @@ const SCENES = [
   },
   {
     name: 'g-gesetzt-handy-hell',
-    query: 'width=390&theme=light',
+    query: 'width=390&theme=light&layout=full',
     steps: [button('Einschlaftimer'), button('Timer auf 30 Minuten setzen'), visible('.toast')],
   },
   // Fehler Kartenhöhe: Wiedergabe und 30 Favoriten gleich hoch, PC und Handy.
@@ -144,15 +149,19 @@ const SCENES = [
     query: 'width=1280&theme=dark&favorites=many',
     steps: [loaded, tab('Sonos Favoriten'), visible('.layer .favorite'), scrollHalf('.layer')],
   },
-  { name: 'h1-handy-wiedergabe', query: 'width=390&theme=light&favorites=many', steps: [loaded] },
+  {
+    name: 'h1-handy-wiedergabe',
+    query: 'width=390&theme=light&favorites=many&layout=full',
+    steps: [loaded],
+  },
   {
     name: 'h1-handy-favoriten-30',
-    query: 'width=390&theme=light&favorites=many',
+    query: 'width=390&theme=light&favorites=many&layout=full',
     steps: [loaded, tab('Sonos Favoriten'), visible('.layer .favorite')],
   },
   {
     name: 'h1-handy-raumliste',
-    query: 'width=390&theme=dark&favorites=many',
+    query: 'width=390&theme=dark&favorites=many&layout=full',
     steps: [loaded, openList],
   },
   {
@@ -162,8 +171,52 @@ const SCENES = [
   },
   {
     name: 'h1-handy-fest-480',
-    query: 'width=390&theme=dark&height=fixed&favorites=many',
+    query: 'width=390&theme=dark&height=fixed&favorites=many&layout=full',
     steps: [loaded, tab('Sonos Favoriten'), visible('.layer .favorite')],
+  },
+  // Handy-Ansicht: mittlere und Mini-Ansicht, Fenster der vollen Ansicht (ADR 0004).
+  { name: 'i-handy-mittel', query: 'width=390&theme=dark', steps: [loaded] },
+  { name: 'i-handy-mittel-hell-en', query: 'width=390&theme=light&lang=en', steps: [loaded] },
+  { name: 'i-handy-mittel-reihe', query: 'width=390&theme=nachtglas&quick=row', steps: [loaded] },
+  { name: 'i-handy-mini', query: 'width=390&theme=dark&layout=mini', steps: [loaded] },
+  {
+    name: 'i-handy-aufgeklappt',
+    query: 'width=390&theme=dark',
+    steps: [loaded, click('.expand-button'), visible('dialog.expanded .now')],
+    page: true,
+    phone: true,
+  },
+  {
+    name: 'i-handy-aufgeklappt-favoriten',
+    query: 'width=390&theme=light&favorites=many',
+    steps: [
+      loaded,
+      click('.compact-cover'),
+      tab('Sonos Favoriten'),
+      visible('dialog.expanded .layer .favorite'),
+    ],
+    page: true,
+    phone: true,
+  },
+  {
+    name: 'i-handy-aufgeklappt-klang',
+    query: 'width=390&theme=dark',
+    steps: [loaded, click('.expand-button'), click('dialog.expanded .sound-button')],
+    page: true,
+    phone: true,
+  },
+  {
+    name: 'i-handy-raeume',
+    query: 'width=390&theme=dark&layout=mini',
+    steps: [loaded, click('.rooms-button'), visible('dialog.sub .rooms')],
+    page: true,
+    phone: true,
+  },
+  { name: 'i-handy-voll-raster', query: 'width=390&theme=light&layout=full', steps: [loaded] },
+  {
+    name: 'i-handy-voll-480',
+    query: 'width=390&theme=dark&layout=full&height=fixed',
+    steps: [loaded],
   },
 ];
 
@@ -216,7 +269,9 @@ let browser;
 async function capture(origin, scene) {
   const page = await browser.newPage({
     // Fenster richten sich nach dem Bildschirm, die Karte nach ihrer Breite.
-    viewport: { width: scene.page && scene.query.includes('390') ? 422 : 1360, height: 1000 },
+    viewport: scene.phone
+      ? { width: 422, height: 844 }
+      : { width: scene.page && scene.query.includes('390') ? 422 : 1360, height: 1000 },
     reducedMotion: 'reduce',
   });
   page.setDefaultTimeout(10_000);
@@ -224,6 +279,10 @@ async function capture(origin, scene) {
     if (message.type() === 'error') problems.push(`${scene.name}: ${message.text()}`);
   });
   page.on('pageerror', (error) => problems.push(`${scene.name}: ${error.message}`));
+  // Fehler wie „ResizeObserver loop …“ kommen nur als Fehlerereignis, nicht als Ausnahme.
+  await page.addInitScript(() =>
+    globalThis.addEventListener('error', (event) => console.error(event.message)),
+  );
   page.on('request', (request) => {
     const url = request.url();
     if (!url.startsWith(origin) && !url.startsWith('data:')) {
@@ -232,12 +291,12 @@ async function capture(origin, scene) {
   });
   await page.goto(`${origin}/?${scene.query}`);
   const card = page.locator('zonata-card');
-  await card.locator('.player').waitFor();
+  await card.locator('.player, .compact').first().waitFor();
   for (const step of scene.steps ?? []) await step(card);
   const overflow = await card.evaluate((element) => {
     const areas = [
       ...element.shadowRoot.querySelectorAll(
-        '.layout, .track, .transport, .dialog-box, .candidates, .sound, .favorites, .quick-favorites, .layer',
+        '.layout, .track, .transport, .dialog-box, .candidates, .sound, .favorites, .quick-favorites, .layer, .compact-body, .expanded-box',
       ),
     ];
     return Math.max(...areas.map((area) => area.scrollWidth - area.clientWidth));

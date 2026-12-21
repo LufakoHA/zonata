@@ -7,6 +7,16 @@ export type Tab = 'player' | 'favorites';
 
 /** Höchstens so viele Kacheln im Schnellzugriff unter der Wiedergabe. */
 export const QUICK_COUNT = 6;
+/** Kacheln in der Reihe der mittleren Ansicht. */
+export const MEDIUM_COUNT = 4;
+
+/** Darstellung des Schnellzugriffs. */
+export interface QuickStyle {
+  /** Eine wischbare Reihe statt eines Rasters. */
+  row: boolean;
+  /** Kleine Kacheln nur mit Bild, der Name steht im Tooltip und für Bildschirmleser. */
+  small: boolean;
+}
 
 export interface FavoriteTileInfo {
   favorite: Favorite;
@@ -57,21 +67,36 @@ export function tabsView(tab: Tab, t: Translate, onSelect: (tab: Tab) => void): 
   </div>`;
 }
 
-function tile(options: FavoritesOptions, info: FavoriteTileInfo, quick: boolean): TemplateResult {
+function tile(
+  options: FavoritesOptions,
+  info: FavoriteTileInfo,
+  quick: boolean,
+  small = false,
+): TemplateResult {
   const { favorite, picture, playing } = info;
   const { t, room, available, starting } = options;
   const isStarting = starting === favorite.id;
   const name = favorite.kind ? `${favorite.title} (${favorite.kind})` : favorite.title;
   const status = isStarting ? t('favorite_starting') : playing ? t('favorite_playing') : '';
+  const classes = [
+    'favorite',
+    quick ? 'quick' : 'row',
+    small ? 'small' : '',
+    playing ? 'playing' : '',
+  ];
   return html`<li>
     <button
       type="button"
-      class=${['favorite', quick ? 'quick' : 'row', playing ? 'playing' : ''].join(' ').trim()}
+      class=${classes.filter(Boolean).join(' ')}
+      title=${small ? name : nothing}
       aria-label=${[t('favorite_play', { name, room }), status].filter(Boolean).join(', ')}
       ?disabled=${!available || starting !== undefined}
       @click=${() => options.onPlay(favorite)}
     >
-      <span class="favorite-art">${options.cover(picture)}</span>
+      <span class="favorite-art">
+        ${options.cover(picture)}
+        ${small && status ? html`<span class="favorite-badge" aria-hidden="true">${status}</span>` : nothing}
+      </span>
       <span class="favorite-text">
         <span class="favorite-title">${favorite.title}</span>
         ${favorite.kind ? html`<span class="muted">${favorite.kind}</span>` : nothing}
@@ -85,6 +110,7 @@ function tile(options: FavoritesOptions, info: FavoriteTileInfo, quick: boolean)
 export function quickFavoritesView(
   options: FavoritesOptions,
   onShowAll: () => void,
+  style: QuickStyle = { row: false, small: false },
 ): TemplateResult | typeof nothing {
   if (options.state.status !== 'ready' || !options.tiles.length) return nothing;
   return html`<section class="quick-favorites" aria-labelledby="quick-title">
@@ -92,10 +118,31 @@ export function quickFavoritesView(
       <h3 id="quick-title">${options.t('quick_favorites')}</h3>
       <button type="button" class="link" @click=${onShowAll}>${options.t('show_all')}</button>
     </div>
-    <ul class="favorite-grid quick">
-      ${options.tiles.slice(0, QUICK_COUNT).map((info) => tile(options, info, true))}
-    </ul>
+    ${quickList(options, QUICK_COUNT, style)}
   </section>`;
+}
+
+/** Reihe kleiner Kacheln in der mittleren Ansicht, ohne Überschrift. */
+export function mediumFavoritesView(
+  options: FavoritesOptions,
+  row: boolean,
+): TemplateResult | typeof nothing {
+  if (options.state.status !== 'ready' || !options.tiles.length) return nothing;
+  return html`<section class="medium-favorites" aria-label=${options.t('quick_favorites')}>
+    ${quickList(options, row ? QUICK_COUNT : MEDIUM_COUNT, { row, small: true })}
+  </section>`;
+}
+
+function quickList(options: FavoritesOptions, count: number, style: QuickStyle) {
+  const classes = [
+    'favorite-grid quick',
+    style.row ? 'swipe hscroller' : '',
+    style.small ? 'small' : '',
+    count === MEDIUM_COUNT && !style.row ? 'four' : '',
+  ];
+  return html`<ul class=${classes.filter(Boolean).join(' ')}>
+    ${options.tiles.slice(0, count).map((info) => tile(options, info, true, style.small))}
+  </ul>`;
 }
 
 /** Reiter mit allen Favoriten, Lade-, Leer- und Fehlerzustand. */

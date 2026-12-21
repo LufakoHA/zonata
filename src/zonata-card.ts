@@ -1,5 +1,5 @@
 import { html, LitElement, nothing, type PropertyValues, type TemplateResult } from 'lit';
-import { parseConfig, SLEEP_MINUTES } from './config';
+import { LAYOUT_BREAKPOINT, parseConfig, SLEEP_MINUTES } from './config';
 import { ConfirmController } from './controllers/confirm';
 import { FavoritesController } from './controllers/favorites';
 import { SeekController } from './controllers/seek';
@@ -29,27 +29,54 @@ import { readLevel, readVolumes, type RoomVolume } from './data/volume';
 import { translator, type Translate } from './localize';
 import { styles } from './styles';
 import type { CardConfig, HomeAssistant } from './types';
-import { controlsView } from './views/controls';
+import { compactView, type CompactMode } from './views/compact';
+import { controlsView, type ControlActions } from './views/controls';
 import { coverView } from './views/cover';
 import { dialogView, onBackdropClick, onBackdropDown } from './views/dialog';
 import {
   favoritesView,
+  mediumFavoritesView,
   quickFavoritesView,
   tabsView,
   type FavoritesOptions,
   type Tab,
 } from './views/favorites';
 import { groupingView, type Regrouping } from './views/grouping';
-import { chevronIcon, groupIcon, moonIcon, pauseIcon, soundIcon } from './views/icons';
+import { chevronIcon, closeIcon, groupIcon, moonIcon, pauseIcon, soundIcon } from './views/icons';
 import { playerView } from './views/player';
 import { roomListView } from './views/room-list';
 import { sleepView } from './views/sleep';
 import { soundView } from './views/sound';
 import { scrollListener, updateFades } from './views/scroll-fade';
 import { toastView } from './views/toast';
-import { volumeView, type VolumeActions } from './views/volume';
+import { compactVolumeView, volumeView, type VolumeActions } from './views/volume';
 
 const CARD_TYPE = 'zonata-card';
+/** Unter dieser Breite der vollen Ansicht klappt die Raumliste über die Wiedergabe. */
+const NARROW = 720;
+/** So weit nach unten wischen, um das Fenster der vollen Ansicht zu schließen. */
+const SWIPE_CLOSE = 80;
+/** Abstand über `layout_breakpoint`, ab dem eine kompakte Karte wieder voll wird. */
+const HYSTERESIS = 20;
+
+type Dialog = 'group' | 'sound' | 'sleep' | 'rooms';
+
+/** Was jede Ansicht zum Zeichnen braucht, einmal je Durchlauf berechnet. */
+interface ViewContext {
+  hass: HomeAssistant;
+  t: Translate;
+  groups: RoomGroup[];
+  selected: RoomGroup;
+  title: string;
+  active: string;
+  playback: Playback;
+  elapsed: number;
+  volumes: RoomVolume[];
+  candidates: GroupCandidate[];
+  pausable: string[];
+  cover: (picture: string | undefined) => TemplateResult;
+  favorites: FavoritesOptions;
+}
 
 export class ZonataCard extends LitElement {
   static override styles = styles;
@@ -67,6 +94,8 @@ export class ZonataCard extends LitElement {
     _eqPending: { state: true },
     _sleepBusy: { state: true },
     _narrow: { state: true },
+    _small: { state: true },
+    _expanded: { state: true },
   };
 
   declare hass?: HomeAssistant;
@@ -75,7 +104,7 @@ export class ZonataCard extends LitElement {
   declare private _listOpen: boolean;
   declare private _failedPictures: ReadonlySet<string>;
   /** Offenes Fenster. */
-  declare private _dialog?: 'group' | 'sound' | 'sleep' | undefined;
+  declare private _dialog?: Dialog | undefined;
   declare private _regrouping: Regrouping;
   declare private _tab: Tab;
   /** Favorit, der gerade gestartet wird. */
@@ -83,8 +112,12 @@ export class ZonataCard extends LitElement {
   /** Schalter, deren neuer Zustand noch nicht gemeldet ist. */
   declare private _eqPending: ReadonlyMap<string, boolean>;
   declare private _sleepBusy: boolean;
-  /** Karte schmaler als 720 px: Die Raumliste klappt über die Wiedergabe. */
+  /** Volle Ansicht schmaler als 720 px: Die Raumliste klappt über die Wiedergabe. */
   declare private _narrow: boolean;
+  /** Karte schmaler als `layout_breakpoint`; unbekannt, solange nicht gemessen. */
+  declare private _small?: boolean | undefined;
+  /** Die volle Ansicht liegt als Fenster über der Seite (mittlere und Mini-Ansicht). */
+  declare private _expanded: boolean;
 
   private readonly _toast = new ToastController(this);
   private readonly _confirm = new ConfirmController(this, () => this.hass);
@@ -111,6 +144,18 @@ export class ZonataCard extends LitElement {
   private _forced = false;
   private _tick?: ReturnType<typeof setTimeout> | undefined;
   private _resize?: ResizeObserver;
+  /** Beobachtete volle Ansicht, in der Karte oder im Fenster. */
+  private _layoutElement?: Element | undefined;
+  private _width = 0;
+  /**
+   * Misst die Breite. Ohne eigene Höhe meldet es keine Änderung, wenn die Ansicht wechselt und
+   * die Karte dadurch niedriger wird (sonst meldet der Browser eine ResizeObserver-Schleife).
+   */
+  private readonly _probe = Object.assign(document.createElement('div'), {
+    className: 'width-probe',
+  });
+  /** `overflow` der Seite vor dem Öffnen des Fensters. */
+  private _pageOverflow?: string[] | undefined;
 
   constructor() {
     super();
@@ -121,6 +166,7 @@ export class ZonataCard extends LitElement {
     this._eqPending = new Map();
     this._sleepBusy = false;
     this._narrow = true;
+    this._expanded = false;
   }
 
   /** Vorbelegung beim Hinzufügen der Karte: alle gefundenen Sonos-Player. */
@@ -131,13 +177,16 @@ export class ZonataCard extends LitElement {
 
   setConfig(config: CardConfig): void {
     this._config = parseConfig(config);
+    if (this._width) this._measure(this._width);
   }
 
   /** Eine Einheit sind etwa 50 px. */
   getCardSize(): number {
     const height = this._config?.height;
     const limit = typeof height === 'number' ? height : this._config?.max_height;
-    return limit ? Math.ceil(limit / 50) : 10;
+    if (limit) return Math.ceil(limit / 50);
+    const mode = this._mode();
+    return mode === 'mini' ? 4 : mode === 'medium' ? 8 : 10;
   }
 
   /** Ohne "rows" bestimmt der Inhalt die Höhe. Eine Zeile im Sections-Layout: 56 px plus 8 px Abstand. */
@@ -181,6 +230,8 @@ export class ZonataCard extends LitElement {
   }
 
   protected override willUpdate(): void {
+    // Wird die Karte breit genug für die volle Ansicht, ist das Fenster überflüssig.
+    if (this._expanded && this._mode() === 'full') this._expanded = false;
     if (this._selected || !this.hass || !this._config) return;
     // Die erste Auswahl bleibt bestehen, auch wenn später ein anderer Raum zu spielen beginnt.
     const groups = buildGroups(this.hass, this._playerIds(this.hass), this._roomOptions);
@@ -197,11 +248,15 @@ export class ZonataCard extends LitElement {
     super.connectedCallback();
     this.requestUpdate();
     if (typeof ResizeObserver === 'undefined') return;
-    this._resize ??= new ResizeObserver(([entry]) => {
-      if (entry) this._narrow = entry.contentRect.width < 720;
+    this._resize ??= new ResizeObserver((entries) => {
+      for (const { target, contentRect } of entries) {
+        if (target === this._probe) this._measure(contentRect.width);
+        else if (contentRect.width > 0) this._narrow = contentRect.width < NARROW;
+      }
       updateFades(this.renderRoot);
     });
-    this._resize.observe(this);
+    this._resize.observe(this._probe);
+    if (this._layoutElement) this._resize.observe(this._layoutElement);
   }
 
   override disconnectedCallback(): void {
@@ -209,17 +264,44 @@ export class ZonataCard extends LitElement {
     this._resize?.disconnect();
     clearTimeout(this._tick);
     this._dialog = undefined;
+    this._expanded = false;
+    this._lockPage(false);
   }
 
   protected override updated(): void {
     if (this.hass && this._config) this._favorites.ensure(this._browsePlayer(this.hass));
-    const dialog = this.renderRoot.querySelector('dialog');
+    const root = this.renderRoot;
+    // Zuerst das Fenster der vollen Ansicht, damit ein Fenster daraus darüber liegt.
+    const expanded = root.querySelector<HTMLDialogElement>('dialog.expanded');
+    if (this._expanded && expanded && !expanded.open && this.isConnected) {
+      expanded.showModal();
+      this._lockPage(true);
+    }
+    if (!this._expanded) {
+      if (expanded?.open) expanded.close();
+      // Auch wenn das Fenster mit der Ansicht verschwunden ist und kein „close“ mehr kommt.
+      this._lockPage(false);
+    }
+    const dialog = root.querySelector<HTMLDialogElement>('dialog.sub');
     if (this._dialog && dialog && !dialog.open && this.isConnected) dialog.showModal();
     if (!this._dialog && dialog?.open) dialog.close();
-    updateFades(this.renderRoot);
+    this._observeLayout(root.querySelector('.layout') ?? undefined);
+    updateFades(root);
+  }
+
+  /** Die Breite der vollen Ansicht entscheidet, ob die Raumliste darüber klappt. */
+  private _observeLayout(layout: Element | undefined): void {
+    if (layout === this._layoutElement) return;
+    if (this._layoutElement) this._resize?.unobserve(this._layoutElement);
+    if (layout) this._resize?.observe(layout);
+    this._layoutElement = layout;
   }
 
   protected override render(): TemplateResult {
+    return html`${this._probe}${this._renderCard()}`;
+  }
+
+  private _renderCard(): TemplateResult {
     const hass = this.hass;
     clearTimeout(this._tick);
     if (!hass || !this._config) return html``;
@@ -228,112 +310,341 @@ export class ZonataCard extends LitElement {
     const selected = selectGroup(groups, this._selected);
     if (!selected) return html`<ha-card><p class="message">${t('no_players')}</p></ha-card>`;
 
-    const title = this._config.title ?? t('title');
-    const active = t('active', { count: countPlaying(groups) });
-    const toggleText = t(this._listOpen ? 'hide_rooms' : 'show_rooms');
     const playback = readPlayback(hass, selected.coordinator.entityId);
     const elapsed = this._seek.elapsed(playback, Date.now());
     this._scheduleTick(playback, elapsed);
-    const volumes = readVolumes(hass, selected);
-    const candidates = groupCandidates(hass, this._playerIds(hass), selected, this._roomOptions);
-    const pausable = groups
-      .map((group) => readPlayback(hass, group.coordinator.entityId))
-      .filter((entry) => entry.playing && entry.can.playPause)
-      .map((entry) => entry.entityId);
     const cover = (picture: string | undefined) =>
       coverView(picture, this._failedPictures, (url) => {
         this._failedPictures = new Set([...this._failedPictures, url]);
       });
-    const favorites = this._favoritesOptions(hass, selected, t, cover);
-
+    const view: ViewContext = {
+      hass,
+      t,
+      groups,
+      selected,
+      title: this._config.title ?? t('title'),
+      active: t('active', { count: countPlaying(groups) }),
+      playback,
+      elapsed,
+      volumes: readVolumes(hass, selected),
+      candidates: groupCandidates(hass, this._playerIds(hass), selected, this._roomOptions),
+      pausable: groups
+        .map((group) => readPlayback(hass, group.coordinator.entityId))
+        .filter((entry) => entry.playing && entry.can.playPause)
+        .map((entry) => entry.entityId),
+      cover,
+      favorites: this._favoritesOptions(hass, selected, t, cover),
+    };
+    const mode = this._mode();
+    if (mode !== 'full') return this._renderCompact(view, mode);
     return html`<ha-card style=${this._heightStyle()} @scroll=${scrollListener}>
-      ${toastView(this._dialog ? undefined : this._toast.toast)}
-      <div class="layout">
-        <aside class="sidebar" aria-label=${t('rooms')} @keydown=${this._onListKey}>
-          <button
-            type="button"
-            class="toggle"
-            aria-expanded=${this._listOpen ? 'true' : 'false'}
-            aria-controls="list"
-            aria-label=${`${title}, ${active}: ${toggleText} (${groupName(selected)})`}
-            @click=${() => (this._listOpen = !this._listOpen)}
-          >
-            <span class="label">${title}</span>
-            <span class="pill">${active}</span>
-            ${chevronIcon}
-          </button>
-          <div class="list-head">
-            <h2>${title}</h2>
-            <span class="pill">${active}</span>
-          </div>
-          <div id="list" class=${this._listOpen ? 'list open' : 'list'}>
-            ${roomListView({
-              hass,
-              groups,
-              selected,
-              t,
-              cover,
-              onSelect: (group) => void this._select(group.coordinator.entityId),
-            })}
-            <div class="list-foot">
-              <button
-                type="button"
-                class="secondary"
-                ?disabled=${!pausable.length}
-                @click=${() => void this._pauseAll(pausable, t)}
-              >
-                ${pauseIcon}${t('pause_all')}
-              </button>
-            </div>
-          </div>
-        </aside>
-        ${playerView({
-          hass,
-          group: selected,
+      ${toastView(this._dialog ? undefined : this._toast.toast)} ${this._fullLayout(view)}
+      ${this._subDialog(view)}
+    </ha-card>`;
+  }
+
+  /** Mittlere oder Mini-Ansicht; die volle Ansicht öffnet sich darüber als Fenster. */
+  private _renderCompact(view: ViewContext, mode: CompactMode): TemplateResult {
+    const { hass, t, selected, playback, elapsed, volumes } = view;
+    const sound = selected.members.some((room) => hasEq(readRoomEq(hass, room)));
+    const quick = this._config?.quick_access_style ?? 'grid';
+    const toast = this._toast.toast;
+    return html`<ha-card
+      class="compact-card"
+      style=${this._heightStyle()}
+      @scroll=${scrollListener}
+    >
+      ${toastView(this._dialog || this._expanded ? undefined : toast)}
+      ${compactView({
+        mode,
+        hass,
+        group: selected,
+        t,
+        cover: view.cover,
+        active: view.active,
+        playback,
+        elapsed,
+        controls: this._controlActions(playback, t),
+        volume: compactVolumeView({
+          rooms: this._volume.shown(volumes),
+          level: this._volume.shownGroup(volumes),
           t,
-          cover,
-          actions: this._headActions(candidates, selected, t),
-          controls: this._controls(playback, elapsed, t),
-          volume: volumeView({
-            rooms: this._volume.shown(volumes),
-            level: this._volume.shownGroup(volumes),
-            t,
-            actions: {
-              ...this._volumeActions,
-              dragGroup: (level) => this._volume.dragGroup(volumes, level),
-            },
-          }),
-          tab: this._tab,
-          tabs: tabsView(this._tab, t, (tab) => this._showTab(tab)),
-          quick: quickFavoritesView(favorites, () => this._showTab('favorites')),
-          covered: this._listOpen && this._narrow,
-          favorites: () => {
-            const browseId = this._browsePlayer(hass);
-            return favoritesView(
-              favorites,
-              browseId ? () => void this._favorites.load(browseId) : undefined,
-            );
+          actions: {
+            ...this._volumeActions,
+            dragGroup: (level) => this._volume.dragGroup(volumes, level),
           },
-        })}
-      </div>
+        }),
+        favorites:
+          mode === 'medium' && quick !== 'off'
+            ? mediumFavoritesView(view.favorites, quick === 'row')
+            : nothing,
+        open: {
+          rooms: () => (this._dialog = 'rooms'),
+          sound: sound ? () => (this._dialog = 'sound') : undefined,
+          sleep: this._canSleep(selected) ? () => (this._dialog = 'sleep') : undefined,
+          expand: () => (this._expanded = true),
+        },
+      })}
+      ${this._subDialog(view)}
       <dialog
-        aria-labelledby="dialog-title"
+        class="expanded"
+        aria-label=${t('expanded')}
         @pointerdown=${onBackdropDown}
         @click=${onBackdropClick}
-        @close=${() => (this._dialog = undefined)}
+        @cancel=${this._onExpandedCancel}
+        @close=${this._onExpandedClose}
+        @touchstart=${this._swipe}
+        @touchmove=${this._swipe}
+        @touchend=${this._swipe}
+        @touchcancel=${this._swipe}
       >
         ${
-          this._dialog === 'group'
-            ? this._groupDialog(candidates, t)
-            : this._dialog === 'sound'
-              ? this._soundDialog(hass, selected, t)
-              : this._dialog === 'sleep'
-                ? this._sleepDialog(selected, t)
-                : nothing
+          this._expanded
+            ? html`<div class="expanded-box">
+                ${toastView(this._dialog ? undefined : toast)}
+                ${this._fullLayout(view, () => (this._expanded = false))}
+              </div>`
+            : nothing
         }
       </dialog>
     </ha-card>`;
   }
+
+  /** Raumliste und Wiedergabe. `close`: Die Ansicht liegt im Fenster und bekommt ein X. */
+  private _fullLayout(view: ViewContext, close?: () => void): TemplateResult {
+    const { hass, t, groups, selected, title, active, playback, elapsed, volumes } = view;
+    const toggleText = t(this._listOpen ? 'hide_rooms' : 'show_rooms');
+    const quick = this._config?.quick_access_style ?? 'grid';
+    return html`<div class="layout">
+      <aside class="sidebar" aria-label=${t('rooms')} @keydown=${this._onListKey}>
+        <button
+          type="button"
+          class="toggle"
+          aria-expanded=${this._listOpen ? 'true' : 'false'}
+          aria-controls="list"
+          aria-label=${`${title}, ${active}: ${toggleText} (${groupName(selected)})`}
+          @click=${() => (this._listOpen = !this._listOpen)}
+        >
+          <span class="label">${title}</span>
+          <span class="pill">${active}</span>
+          ${chevronIcon}
+        </button>
+        <div class="list-head">
+          <h2>${title}</h2>
+          <span class="pill">${active}</span>
+        </div>
+        <div id="list" class=${this._listOpen ? 'list open' : 'list'}>
+          ${roomListView({
+            hass,
+            groups,
+            selected,
+            t,
+            cover: view.cover,
+            onSelect: (group) => void this._select(group.coordinator.entityId),
+          })}
+          <div class="list-foot">${this._pauseAllButton(view)}</div>
+        </div>
+      </aside>
+      ${playerView({
+        hass,
+        group: selected,
+        t,
+        cover: view.cover,
+        actions: this._headActions(view.candidates, selected, t, close),
+        controls: controlsView({
+          playback,
+          elapsed,
+          t,
+          actions: this._controlActions(playback, t),
+        }),
+        volume: volumeView({
+          rooms: this._volume.shown(volumes),
+          level: this._volume.shownGroup(volumes),
+          t,
+          actions: {
+            ...this._volumeActions,
+            dragGroup: (level) => this._volume.dragGroup(volumes, level),
+          },
+        }),
+        tab: this._tab,
+        tabs: tabsView(this._tab, t, (tab) => this._showTab(tab)),
+        quick:
+          quick === 'off'
+            ? nothing
+            : quickFavoritesView(view.favorites, () => this._showTab('favorites'), {
+                row: quick === 'row',
+                small: this._narrow,
+              }),
+        covered: this._listOpen && this._narrow,
+        favorites: () => {
+          const browseId = this._browsePlayer(hass);
+          return favoritesView(
+            view.favorites,
+            browseId ? () => void this._favorites.load(browseId) : undefined,
+          );
+        },
+      })}
+    </div>`;
+  }
+
+  private _pauseAllButton({ pausable, t }: ViewContext): TemplateResult {
+    return html`<button
+      type="button"
+      class="secondary"
+      ?disabled=${!pausable.length}
+      @click=${() => void this._pauseAll(pausable, t)}
+    >
+      ${pauseIcon}${t('pause_all')}
+    </button>`;
+  }
+
+  /** Gemeinsames Fenster für Räume, Gruppieren, Klang und Timer. */
+  private _subDialog(view: ViewContext): TemplateResult {
+    const { hass, selected, candidates, t } = view;
+    return html`<dialog
+      class="sub"
+      aria-labelledby="dialog-title"
+      @pointerdown=${onBackdropDown}
+      @click=${onBackdropClick}
+      @close=${() => (this._dialog = undefined)}
+    >
+      ${
+        this._dialog === 'group'
+          ? this._groupDialog(candidates, t)
+          : this._dialog === 'sound'
+            ? this._soundDialog(hass, selected, t)
+            : this._dialog === 'sleep'
+              ? this._sleepDialog(selected, t)
+              : this._dialog === 'rooms'
+                ? this._roomsDialog(view)
+                : nothing
+      }
+    </dialog>`;
+  }
+
+  /** Raumliste als Fenster (mittlere und Mini-Ansicht), mit Gruppieren und „Alle pausieren“. */
+  private _roomsDialog(view: ViewContext): TemplateResult {
+    const { hass, groups, selected, t, candidates } = view;
+    return dialogView({
+      title: view.title,
+      subtitle: view.active,
+      t,
+      toast: toastView(this._toast.toast),
+      content: html`${roomListView({
+          hass,
+          groups,
+          selected,
+          t,
+          cover: view.cover,
+          onSelect: (group) => {
+            this._selected = group.coordinator.entityId;
+            this._dialog = undefined;
+          },
+        })}
+        <div class="rooms-actions">
+          ${
+            canGroup(candidates)
+              ? html`<button
+                  type="button"
+                  class="secondary group-button"
+                  @click=${() => (this._dialog = 'group')}
+                >
+                  ${groupIcon}${t('group')}
+                </button>`
+              : nothing
+          }
+          ${this._pauseAllButton(view)}
+        </div>`,
+    });
+  }
+
+  /** Gewählte Ansicht; `auto` richtet sich nach der gemessenen Kartenbreite. */
+  private _mode(): 'full' | CompactMode {
+    const layout = this._config?.layout ?? 'auto';
+    if (layout !== 'auto') return layout;
+    return this._small ? 'medium' : 'full';
+  }
+
+  /**
+   * Merkt sich die Kartenbreite. Zurück zur vollen Ansicht erst 20 px über der Schwelle: Sonst
+   * könnte der Bildlaufbalken der Seite, der mit der Höhe kommt und geht, hin und her schalten.
+   */
+  private _measure(width: number): void {
+    if (width <= 0) return;
+    this._width = width;
+    const breakpoint = this._config?.layout_breakpoint ?? LAYOUT_BREAKPOINT;
+    this._small = width < breakpoint + (this._small ? HYSTERESIS : 0);
+  }
+
+  /** Escape schließt im Fenster zuerst die aufgeklappte Raumliste. */
+  private readonly _onExpandedCancel = (event: Event): void => {
+    if (!this._listOpen || !this._narrow) return;
+    event.preventDefault();
+    this._listOpen = false;
+  };
+
+  private readonly _onExpandedClose = (): void => {
+    this._expanded = false;
+    this._listOpen = false;
+    this._lockPage(false);
+  };
+
+  /** Die Seite hinter dem Fenster scrollt nicht mit. Der alte Wert kommt beim Schließen zurück. */
+  private _lockPage(lock: boolean): void {
+    const targets = [document.documentElement, document.body];
+    if (lock && !this._pageOverflow) {
+      this._pageOverflow = targets.map((element) => element.style.overflow);
+      targets.forEach((element) => (element.style.overflow = 'hidden'));
+    } else if (!lock && this._pageOverflow) {
+      const before = this._pageOverflow;
+      targets.forEach((element, index) => (element.style.overflow = before[index] ?? ''));
+      this._pageOverflow = undefined;
+    }
+  }
+
+  /**
+   * Wischen nach unten schließt das Fenster, wenn der berührte Bereich oben steht. Regler und
+   * die wischbare Favoritenreihe bleiben ausgenommen.
+   */
+  private readonly _swipe = {
+    start: undefined as { x: number; y: number; dy: number } | undefined,
+    handleEvent: (event: TouchEvent): void => {
+      const dialog = event.currentTarget as HTMLElement;
+      const touch = event.touches[0] ?? event.changedTouches[0];
+      const swipe = this._swipe;
+      if (event.type === 'touchstart') {
+        const target = event.composedPath()[0];
+        const element = target instanceof Element ? target : undefined;
+        const scroller = element?.closest('.scroller');
+        swipe.start =
+          event.touches.length === 1 &&
+          touch &&
+          !element?.closest('input, .hscroller') &&
+          !(scroller && scroller.scrollTop > 0)
+            ? { x: touch.clientX, y: touch.clientY, dy: 0 }
+            : undefined;
+        return;
+      }
+      const start = swipe.start;
+      if (!start || !touch) return;
+      if (event.type === 'touchmove') {
+        const dy = touch.clientY - start.y;
+        // Seitliche Bewegung oder nach oben: kein Wischen zum Schließen.
+        if (Math.abs(touch.clientX - start.x) > Math.abs(dy) || dy < 0) {
+          start.dy = 0;
+          dialog.style.transform = '';
+          return;
+        }
+        start.dy = dy;
+        dialog.style.transform = `translateY(${Math.round(dy)}px)`;
+        return;
+      }
+      dialog.style.transform = '';
+      swipe.start = undefined;
+      if (event.type === 'touchend' && start.dy > SWIPE_CLOSE) this._expanded = false;
+    },
+    passive: true,
+  };
 
   /** Feste oder höchste Höhe aus der Konfiguration. Im Sections-Raster gilt die Höhe der Zelle. */
   private _heightStyle(): string {
@@ -426,51 +737,50 @@ export class ZonataCard extends LitElement {
     }
   }
 
+  /** Der Timer gehört zur Sonos-Integration und wirkt auf die ganze Gruppe. */
+  private _canSleep(group: RoomGroup): boolean {
+    const coordinator = group.coordinator.entityId;
+    return (
+      this.hass?.entities?.[coordinator]?.platform === 'sonos' && group.state !== 'unavailable'
+    );
+  }
+
+  /**
+   * Knöpfe der Kopfzeile. Auf schmalen Karten bleibt nur das Symbol sichtbar, der Name steht
+   * als Tooltip und für Bildschirmleser darin.
+   */
   private _headActions(
     candidates: GroupCandidate[],
     group: RoomGroup,
     t: Translate,
+    close?: () => void,
   ): TemplateResult {
     const hass = this.hass!;
     const sound = group.members.some((room) => hasEq(readRoomEq(hass, room)));
-    const coordinator = group.coordinator.entityId;
-    // Der Dienst gehört zur Sonos-Integration und wirkt auf die ganze Gruppe.
-    const sleep =
-      hass.entities?.[coordinator]?.platform === 'sonos' && group.state !== 'unavailable';
+    const button = (className: string, label: string, icon: TemplateResult, open: Dialog) =>
+      html`<button
+        type="button"
+        class=${`secondary ${className}`}
+        title=${label}
+        aria-haspopup="dialog"
+        @click=${() => (this._dialog = open)}
+      >
+        ${icon}<span class="label">${label}</span>
+      </button>`;
     return html`<div class="head-actions">
+      ${sound ? button('sound-button', t('sound'), soundIcon, 'sound') : nothing}
+      ${this._canSleep(group) ? button('sleep-button', t('sleep'), moonIcon, 'sleep') : nothing}
+      ${canGroup(candidates) ? button('group-button', t('group'), groupIcon, 'group') : nothing}
       ${
-        sound
+        close
           ? html`<button
               type="button"
-              class="secondary sound-button"
-              aria-haspopup="dialog"
-              @click=${() => (this._dialog = 'sound')}
+              class="round close-expanded"
+              title=${t('close')}
+              aria-label=${t('close')}
+              @click=${close}
             >
-              ${soundIcon}${t('sound')}
-            </button>`
-          : nothing
-      }
-      ${
-        sleep
-          ? html`<button
-              type="button"
-              class="secondary sleep-button"
-              aria-haspopup="dialog"
-              @click=${() => (this._dialog = 'sleep')}
-            >
-              ${moonIcon}${t('sleep')}
-            </button>`
-          : nothing
-      }
-      ${
-        canGroup(candidates)
-          ? html`<button
-              type="button"
-              class="secondary group-button"
-              aria-haspopup="dialog"
-              @click=${() => (this._dialog = 'group')}
-            >
-              ${groupIcon}${t('group')}
+              ${closeIcon}
             </button>`
           : nothing
       }
@@ -605,41 +915,36 @@ export class ZonataCard extends LitElement {
     this._regrouping = new Map();
   }
 
-  private _controls(playback: Playback, elapsed: number, t: Translate): TemplateResult {
+  private _controlActions(playback: Playback, t: Translate): ControlActions {
     const { entityId, playing, shuffle, repeat } = playback;
     const read = (hass: HomeAssistant) => readPlayback(hass, entityId);
-    return controlsView({
-      playback,
-      elapsed,
-      t,
-      actions: {
-        playPause: () =>
-          void this._callAndConfirm(playing ? 'media_pause' : 'media_play', entityId, {
-            key: `play:${entityId}`,
-            check: (hass) => read(hass).playing !== playing,
-          }),
-        previous: () => void this._call('media_previous_track', entityId),
-        next: () => void this._call('media_next_track', entityId),
-        shuffle: () =>
-          void this._callAndConfirm('shuffle_set', entityId, {
-            key: `shuffle:${entityId}`,
-            data: { shuffle: !shuffle },
-            check: (hass) => read(hass).shuffle !== shuffle,
-            done: t(shuffle ? 'shuffle_off' : 'shuffle_on'),
-          }),
-        repeat: () => {
-          const mode = nextRepeat(repeat);
-          void this._callAndConfirm('repeat_set', entityId, {
-            key: `repeat:${entityId}`,
-            data: { repeat: mode },
-            check: (hass) => read(hass).repeat === mode,
-            done: t(`repeat_${mode}`),
-          });
-        },
-        seekInput: (position) => this._seek.drag(playback, position),
-        seekCommit: () => this._seek.commit(playback),
+    return {
+      playPause: () =>
+        void this._callAndConfirm(playing ? 'media_pause' : 'media_play', entityId, {
+          key: `play:${entityId}`,
+          check: (hass) => read(hass).playing !== playing,
+        }),
+      previous: () => void this._call('media_previous_track', entityId),
+      next: () => void this._call('media_next_track', entityId),
+      shuffle: () =>
+        void this._callAndConfirm('shuffle_set', entityId, {
+          key: `shuffle:${entityId}`,
+          data: { shuffle: !shuffle },
+          check: (hass) => read(hass).shuffle !== shuffle,
+          done: t(shuffle ? 'shuffle_off' : 'shuffle_on'),
+        }),
+      repeat: () => {
+        const mode = nextRepeat(repeat);
+        void this._callAndConfirm('repeat_set', entityId, {
+          key: `repeat:${entityId}`,
+          data: { repeat: mode },
+          check: (hass) => read(hass).repeat === mode,
+          done: t(`repeat_${mode}`),
+        });
       },
-    });
+      seekInput: (position) => this._seek.drag(playback, position),
+      seekCommit: () => this._seek.commit(playback),
+    };
   }
 
   private readonly _volumeActions: Omit<VolumeActions, 'dragGroup'> = {

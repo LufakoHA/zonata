@@ -54,4 +54,10 @@ export interface CardConfig {
   height?: 'auto' | number;
   /** Höchstens so viele Pixel hoch; nur zusammen mit `height: auto`. */
   max_height?: number;
+  /** `auto` (Standard): `full` auf breiten Karten, `medium` auf schmalen. Siehe ADR 0004. */
+  layout?: 'auto' | 'full' | 'medium' | 'mini';
+  /** Kartenbreite in Pixeln, unter der `layout: auto` die mittlere Ansicht zeigt. Standard: 600. */
+  layout_breakpoint?: number;
+  /** Schnellzugriff unter der Wiedergabe: `grid` (Standard), `row` (wischbare Reihe) oder `off`. */
+  quick_access_style?: 'grid' | 'row' | 'off';
 }
