@@ -470,7 +470,11 @@ const scenes = SCENES.filter((scene) => scene.name.startsWith(only));
 
 mkdirSync(target, { recursive: true });
 // Eigener freier Port, damit eine offene Vorschau nicht stört.
-const server = await createServer({ server: { port: 0, strictPort: false }, logLevel: 'error' });
+const server = await createServer({
+  mode: 'check',
+  server: { port: 0, strictPort: false },
+  logLevel: 'error',
+});
 const problems = [];
 let texts = 0;
 let browser;

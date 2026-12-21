@@ -609,7 +609,11 @@ async function expanded(query, page, card) {
   expectTrue(`${query}: Seite nach dem Schließen noch gesperrt`, after === '');
 }
 
-const server = await createServer({ server: { port: 0, strictPort: false }, logLevel: 'error' });
+const server = await createServer({
+  mode: 'check',
+  server: { port: 0, strictPort: false },
+  logLevel: 'error',
+});
 let browser;
 try {
   await server.listen();
