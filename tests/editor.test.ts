@@ -134,6 +134,13 @@ describe('Formular und Konfiguration', () => {
     expect(change(red, 'custom:accent', false)).toEqual(config);
   });
 
+  it('nimmt eine geleerte Auswahl als Standard', () => {
+    const shown = base({ show_quick_access: true });
+    expect(change(shown, 'quick_show', undefined)).toEqual(base());
+    expect(change(base({ height: 700 }), 'height_mode', undefined)).toEqual(base());
+    expect(change(base({ layout: 'mini' }), 'layout', undefined)).toEqual(base());
+  });
+
   it('wechselt zwischen fester und höchster Höhe und wartet auf eine gültige Zahl', () => {
     const fixed = base({ height: 700 });
     expect(change(fixed, 'height_mode', 'max')).toEqual(base({ max_height: 700 }));
@@ -223,6 +230,15 @@ describe('Editor im Ganzen', () => {
     const form = root.querySelector<MockHaForm>('ha-form')!;
     form.emit(`name:${LIVING}`, 'Stube');
     expect(saved).toEqual([base({ title: 'Musik', names: { [LIVING]: 'Stube' } })]);
+  });
+
+  it('zeigt jede Gruppe, auch die Farben im Raster ohne Namen', async () => {
+    const { open } = await mountEditor(base({ colors: { accent: '#ff8800' } }));
+    for (const group of GROUPS) {
+      const fields = (await open(group)).querySelectorAll('ha-form label');
+      expect(fields.length, group).toBeGreaterThan(0);
+    }
+    expect((await open('colors')).querySelectorAll('ha-form label')).toHaveLength(7);
   });
 
   it('lehnt eine ungültige Konfiguration ab, damit Home Assistant das YAML zeigt', () => {

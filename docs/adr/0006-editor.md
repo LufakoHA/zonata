@@ -1,6 +1,6 @@
 # ADR 0006: Grafischer Editor
 
-- Status: angenommen mit Auftrag 6, 21.12.2026; Prüfung in der Test-Instanz steht aus
+- Status: angenommen mit Auftrag 6, 21.12.2026; in der Test-Instanz geprüft am 21.12.2026 (HA 2026.12.3)
 
 ## Frage
 
@@ -22,4 +22,4 @@ Wie lässt sich die Karte vollständig in Home Assistant einstellen, ohne dass Y
 ## Folgen
 
 - `ha-form` ist keine zugesicherte Schnittstelle. Fehlt es, zeigt der Editor einen Hinweis, das YAML bleibt bearbeitbar.
-- Vorschau und Tests nutzen einen einfachen Ersatz (`dev/mock-form.ts`). Aussehen und Verhalten der echten Felder zeigt erst die Test-Instanz.
+- Vorschau und Tests nutzen einen einfachen Ersatz (`dev/mock-form.ts`). Aussehen und Verhalten der echten Felder zeigt erst die Test-Instanz. Dort fiel auf: `ha-form` fragt auch für ein Raster ohne Namen nach einer Beschriftung (die Gruppe „Farben“ blieb leer), und Auswahlfelder ohne `required` haben einen Löschen-Knopf. Beides ist behoben, der Ersatz verhält sich beim Raster jetzt wie das Original.

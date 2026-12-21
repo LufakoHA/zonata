@@ -386,6 +386,14 @@ async function compactLayouts(browser, origin) {
     await expanded(query, page, card);
     await page.close();
   }
+  // Fünf Zeilen im Abschnitte-Layout: Ohne Favoriten passt die mittlere Ansicht ohne Scrollen.
+  const rows = 'width=500&theme=dark&layout=medium&show_quick=off&height=312';
+  const small = await open(browser, origin, rows);
+  const hidden = await small.card
+    .locator('.compact-body')
+    .evaluate((body) => body.scrollHeight - body.clientHeight);
+  expectTrue(`${rows}: ${hidden} px abgeschnitten`, hidden <= 0);
+  await small.page.close();
   const { page, card } = await open(browser, origin, 'width=800&theme=dark&layout=auto');
   expectTrue(
     'width=800&layout=auto: nicht die volle Ansicht',

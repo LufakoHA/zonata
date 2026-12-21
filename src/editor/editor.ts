@@ -128,6 +128,8 @@ export class ZonataCardEditor extends LitElement {
   }
 
   private _label(name: string, hass: HomeAssistant, t: Translate): string {
+    // Home Assistant fragt auch für das Raster ohne Namen nach einer Beschriftung.
+    if (!name) return '';
     if (name.startsWith('name:')) {
       return t('ed_name', { room: roomName(hass, name.slice('name:'.length)) });
     }

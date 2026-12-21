@@ -1484,7 +1484,7 @@ export const styles = css`
     align-content: start;
     gap: 4px;
     min-height: 0;
-    padding: 6px var(--_pad-x) 10px;
+    padding: 6px var(--_pad-x) 8px;
     margin: 0 calc(-1 * var(--_pad-x));
   }
 

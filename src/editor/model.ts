@@ -133,14 +133,14 @@ export function applyForm(
           break;
         case 'height_mode':
         case 'height_px': {
-          const mode = value['height_mode'] ?? before['height_mode'];
+          const mode = 'height_mode' in value ? value['height_mode'] : before['height_mode'];
           const pixels = (value['height_px'] ?? before['height_px'] ?? START_HEIGHT) as number;
           set('height', mode === 'fixed' ? pixels : undefined);
           set('max_height', mode === 'max' ? pixels : undefined);
           break;
         }
         case 'quick_show':
-          set('show_quick_access', entry === 'auto' ? undefined : entry === 'on');
+          set('show_quick_access', entry === 'on' ? true : entry === 'off' ? false : undefined);
           break;
         case 'quick_access_style':
           set('quick_access_style', entry as CardConfig['quick_access_style'], 'grid');

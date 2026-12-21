@@ -36,7 +36,11 @@ export class MockHaForm extends LitElement {
   }
 
   private _field(field: FormField): TemplateResult {
-    if (field.schema) return html`<div>${field.schema.map((entry) => this._field(entry))}</div>`;
+    // Wie das echte `ha-form`: Auch das Raster bekommt eine Beschriftung, mit leerem Namen.
+    if (field.schema)
+      return html`<div aria-label=${this.computeLabel(field)}>
+        ${field.schema.map((entry) => this._field(entry))}
+      </div>`;
     const help = this.computeHelper(field);
     return html`<div style="margin: 0 0 12px">
       <label>${this.computeLabel(field)} ${this._input(field.name, field.selector ?? {})}</label>

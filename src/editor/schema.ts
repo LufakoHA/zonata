@@ -12,6 +12,8 @@ import { colorField, customColorField, nameField, type FormData } from './model'
 /** Eintrag eines `ha-form`-Schemas, soweit der Editor ihn nutzt. */
 export interface FormField {
   name: string;
+  /** Auswahl ohne Löschen-Knopf: Es gilt immer genau ein Wert. */
+  required?: boolean;
   type?: 'grid';
   schema?: FormField[];
   selector?: Record<string, unknown>;
@@ -42,8 +44,14 @@ export function groupSchema(
   players: readonly string[],
   t: Translate,
 ): FormField[] {
-  const choice = (name: string, prefix: string, values: readonly string[], more = {}) => ({
+  const choice = (
+    name: string,
+    prefix: string,
+    values: readonly string[],
+    more: Record<string, unknown>,
+  ) => ({
     name,
+    ...(more.multiple ? {} : { required: true }),
     selector: {
       select: {
         options: values.map((value) => ({ value, label: t(`${prefix}${value}` as TextKey) })),
