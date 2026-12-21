@@ -2,6 +2,10 @@
 
 All notable changes to Zonata are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] – 2026-12-22
+
+Maintenance (release after successful validation). No code changes.
+
 ## [1.0.0] – 2026-12-22
 
 First public release.
@@ -33,4 +37,5 @@ First public release.
 - The card makes no network requests of its own except favorite images, which can be turned off with `show_favorite_images: false`.
 - Security problems can be reported privately, see [SECURITY.md](SECURITY.md).
 
+[1.0.1]: https://github.com/LufakoHA/zonata/releases/tag/v1.0.1
 [1.0.0]: https://github.com/LufakoHA/zonata/releases/tag/v1.0.0
