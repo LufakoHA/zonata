@@ -20,6 +20,7 @@
     "check:secrets": "gitleaks git --no-banner --redact",
     "check:layout": "node scripts/check-layout.mjs",
     "screenshots": "node scripts/screenshots.mjs",
+    "images": "node scripts/readme-images.mjs",
     "deploy:test": "node scripts/deploy-test.mjs",
     "check": "npm run lint && npm test && npm run build && npm run check:privacy"
   },
