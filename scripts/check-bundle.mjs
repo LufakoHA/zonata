@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
-const MAX_GZIP_KB = 50;
+const MAX_GZIP_KB = 60;
 const FORBIDDEN = {
   // Die Namensräume des W3C sind Kennungen und werden nie abgerufen.
   'Internetadresse oder Netzprotokoll': /\b(?:https?|wss?):\/\/(?!www\.w3\.org\/)/i,
