@@ -8,7 +8,8 @@ export const patterns = {
   'private IP': /\b(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b/i,
   Hostname: new RegExp(String.raw`\b[a-z0-9-]+\.${LOCAL_DOMAINS}\b(?!\.[a-z0-9])`, 'i'),
   Laufwerkspfad: /(?<![a-z0-9])[a-z]:[\\/](?![\\/])\w|\/(?:home|Users)\/\w/i,
-  'E-Mail-Adresse': /\b[\w.+-]+@(?!users\.noreply\.github\.com|anthropic\.com)[\w-]+\.[a-z]{2,}\b/i,
+  'E-Mail-Adresse':
+    /\b[\w.+-]+@(?!users\.noreply\.github\.com|github\.com(?![\w.-])|anthropic\.com)[\w-]+\.[a-z]{2,}\b/i,
 };
 
 /** Liefert die Arten privater Angaben, die in einer Zeile vorkommen. */

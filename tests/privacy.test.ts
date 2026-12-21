@@ -32,4 +32,15 @@ describe('Prüfung auf private Angaben', () => {
     expect(findPrivate(['C:', 'Users', 'jemand'].join('\\'))).toContain('Laufwerkspfad');
     expect(findPrivate(['person', 'example.org'].join('@'))).toContain('E-Mail-Adresse');
   });
+
+  // Fehler 22.12.: Commits von Dependabot (Committer noreply@github.com) ließen check:history auf GitHub scheitern.
+  it('lässt Adressen von GitHub-Diensten durch, aber keine ähnlichen Domains', () => {
+    const at = (name: string, domain: string) => [name, domain].join('@');
+    expect(findPrivate(at('noreply', 'github.com'))).toEqual([]);
+    expect(findPrivate(`Signed-off-by: dependabot[bot] <${at('support', 'github.com')}>`)).toEqual(
+      [],
+    );
+    expect(findPrivate(at('49699333+dependabot[bot]', 'users.noreply.github.com'))).toEqual([]);
+    expect(findPrivate(at('person', 'github.com.example.org'))).toContain('E-Mail-Adresse');
+  });
 });
