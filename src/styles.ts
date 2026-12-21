@@ -13,7 +13,11 @@ export const styles = css`
     --_raised: var(--zonata-raised, var(--secondary-background-color, #1f1f24));
     --_border: var(--zonata-border, var(--divider-color, #2e2e36));
     --_text: var(--zonata-text, var(--primary-text-color, #ffffff));
-    --_muted: var(--zonata-text-muted, var(--secondary-text-color, #9494a0));
+    /* Nebentext der Themes ist auf Flächen und Schein oft zu blass (unter 4,5 : 1), darum kräftiger. */
+    --_muted: var(
+      --zonata-text-muted,
+      color-mix(in srgb, var(--secondary-text-color, #9494a0) 65%, var(--_text))
+    );
     --_accent: var(--zonata-accent, var(--primary-color, #e2c07d));
     /* Deckend, auch wenn das Theme durchscheinende Flächen nutzt. */
     --_solid: var(--primary-background-color, #0d0d0f);
@@ -526,11 +530,6 @@ export const styles = css`
     background: var(--_raised);
   }
 
-  .glow .no-cover {
-    color: transparent;
-    background: var(--_accent);
-  }
-
   .cover .icon {
     width: 30%;
     height: 30%;
@@ -749,6 +748,11 @@ export const styles = css`
     background: color-mix(in srgb, var(--_raised) 85%, transparent);
     border: 1px solid var(--_border);
     border-radius: var(--_radius);
+  }
+
+  /* Ohne Pfeil am Ende braucht der Regler selbst Abstand zum Rahmen. */
+  .volume.single {
+    padding-inline-end: 16px;
   }
 
   /* Mittlere und Mini-Ansicht: ohne Rahmen. */
@@ -1419,6 +1423,10 @@ export const styles = css`
     scroll-snap-align: start;
   }
 
+  .favorite-grid.swipe.small {
+    justify-content: flex-start;
+  }
+
   .favorite-grid.swipe.small > li {
     flex-basis: 96px;
   }
@@ -1945,7 +1953,11 @@ export const editorStyles = css`
   :host {
     display: block;
     --_text: var(--primary-text-color, #212121);
-    --_muted: var(--secondary-text-color, #727272);
+    --_muted: color-mix(
+      in srgb,
+      var(--secondary-text-color, #727272) 65%,
+      var(--primary-text-color, #212121)
+    );
     --_border: var(--divider-color, #e0e0e0);
     --_accent: var(--primary-color, #03a9f4);
   }
@@ -2018,6 +2030,7 @@ export const editorStyles = css`
     font-size: 14px;
   }
 
+  .rooms,
   .favorites {
     min-width: 0;
     padding: 0;
@@ -2025,44 +2038,31 @@ export const editorStyles = css`
     border: 0;
   }
 
+  .rooms legend,
   .favorites legend {
     padding: 0;
     font-weight: 500;
   }
 
-  .rooms,
   .favorites .notice {
     margin-top: 8px;
   }
 
+  .rooms ul,
   .favorites ul {
     padding: 0;
     margin: 8px 0;
-  .rooms legend,
     list-style: none;
   }
 
+  .rooms li,
   .favorites li {
     display: flex;
     align-items: center;
     min-height: 48px;
     border-bottom: 1px solid var(--_border);
   }
-  .rooms ul,
 
-  .favorites label {
-    display: flex;
-    flex: 1;
-    gap: 12px;
-    align-items: center;
-  .rooms li,
-    min-width: 0;
-    min-height: 44px;
-    overflow-wrap: anywhere;
-    cursor: pointer;
-  }
-
-  .favorites input {
   .rooms ul {
     margin-bottom: 0;
   }
@@ -2113,6 +2113,18 @@ export const editorStyles = css`
     touch-action: none;
   }
 
+  .favorites label {
+    display: flex;
+    flex: 1;
+    gap: 12px;
+    align-items: center;
+    min-width: 0;
+    min-height: 44px;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+
+  .favorites input {
     flex: none;
     width: 20px;
     height: 20px;
@@ -2137,6 +2149,7 @@ export const editorStyles = css`
     opacity: 0.35;
   }
 
+  .tool,
   .move {
     display: grid;
     flex: none;
@@ -2149,7 +2162,6 @@ export const editorStyles = css`
 
   .move.up {
     transform: rotate(180deg);
-  .tool,
   }
 
   .reset {

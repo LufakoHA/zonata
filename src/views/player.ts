@@ -60,7 +60,11 @@ export function playerView({
       <div class=${onPlayer ? 'view scroller' : 'view scroller hidden'} ?inert=${!onPlayer}>
         <div class="now">
           <div class="art">
-            <div class="glow" aria-hidden="true">${cover(media.picture)}</div>
+            ${
+              media.picture
+                ? html`<div class="glow" aria-hidden="true">${cover(media.picture)}</div>`
+                : nothing
+            }
             <div class="cover">${cover(media.picture)}</div>
           </div>
           <div class="track">

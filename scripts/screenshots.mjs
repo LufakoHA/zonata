@@ -1,10 +1,11 @@
 // Fotografiert die Karte in der Vorschau und prüft dabei: keine Konsolenfehler, keine Anfragen an
-// fremde Adressen, kein waagerechter Überlauf. Nutzt das installierte Chrome.
+// fremde Adressen, kein waagerechter Überlauf, Text gut lesbar und nicht abgeschnitten. Nutzt das installierte Chrome.
 // Aufruf: npm run screenshots [-- Namensanfang] (Bilder landen in screenshots/)
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
+import { auditTexts } from './audit.mjs';
 
 const target = fileURLToPath(new URL('../screenshots/', import.meta.url));
 
@@ -285,11 +286,80 @@ const SCENES = [
     page: true,
     phone: true,
   },
+  {
+    name: 'l-editor-raeume',
+    query: 'width=390&theme=dark&editor=on',
+    steps: [loaded, renameRoom, startRename],
+    page: true,
+  },
+  {
+    name: 'l-editor-raeume-handy',
+    query: 'width=390&theme=light&editor=on&lang=en',
+    steps: [loaded, renameRoom, dragRoom, showRooms],
+    page: true,
+    phone: true,
+  },
   { name: 'l-ohne-bereiche', query: 'width=800&theme=dark&editor=on', steps: [loaded, hideAreas] },
+  // Leer- und Fehlerzustände (Paket I).
+  { name: 'n-offline', query: 'width=800&theme=dark&scenario=offline' },
+  { name: 'n-offline-handy-hell', query: 'width=390&theme=light&scenario=offline' },
+  { name: 'n-offline-mini', query: 'width=390&theme=dark&layout=mini&scenario=offline' },
+  { name: 'n-leerlauf', query: 'width=800&theme=dark&scenario=idle' },
+  { name: 'n-leerlauf-handy-hell', query: 'width=390&theme=light&scenario=idle' },
+  { name: 'n-leerlauf-mini', query: 'width=390&theme=dark&layout=mini&scenario=idle' },
+  { name: 'n-ohne-eq', query: 'width=800&theme=dark&scenario=no_eq' },
+  { name: 'n-ohne-eq-handy-hell', query: 'width=390&theme=light&scenario=no_eq' },
+  { name: 'n-leerlauf-schmal', query: 'width=390&theme=light&layout=full&scenario=idle' },
+  {
+    name: 'n-offline-favoriten',
+    query: 'width=800&theme=light&scenario=offline',
+    steps: [tab('Sonos Favoriten'), visible('.favorites-notice')],
+  },
+  {
+    name: 'n-fremd',
+    query: 'width=800&theme=dark&scenario=foreign&show_quick=on',
+    steps: [loaded, room('Bad')],
+  },
+  { name: 'n-mittel-312', query: 'width=390&theme=dark&height=312', steps: [loaded] },
+  { name: 'n-mittel-240', query: 'width=390&theme=light&height=240', steps: [loaded] },
 ];
 
 function editorGroup(name) {
   return (card) => card.page().locator(`zonata-card-editor [data-group="${name}"] summary`).click();
+}
+
+const editorRow = (card, name) =>
+  card.page().locator('zonata-card-editor .rooms li', { hasText: name });
+
+/** Anzeigename in der Zeile vergeben, mit Enter übernehmen. */
+async function renameRoom(card) {
+  await editorRow(card, 'Büro').locator('.rename').click();
+  const input = card.page().locator('zonata-card-editor .name-input');
+  await input.fill('Arbeitszimmer');
+  await input.press('Enter');
+  await editorRow(card, 'Arbeitszimmer').waitFor();
+}
+
+async function startRename(card) {
+  await editorRow(card, 'Küche').locator('.rename').click();
+}
+
+/** Zieht das Arbeitszimmer am Griff ganz nach oben und prüft, dass der Name mitkommt. */
+async function dragRoom(card) {
+  const { mouse } = card.page();
+  await editorRow(card, 'Arbeitszimmer').scrollIntoViewIfNeeded();
+  const handle = await editorRow(card, 'Arbeitszimmer').locator('.handle').boundingBox();
+  await mouse.move(handle.x + 22, handle.y + 22);
+  await mouse.down();
+  await mouse.move(handle.x + 22, handle.y - 100, { steps: 5 });
+  await mouse.move(handle.x + 22, handle.y - 400, { steps: 5 });
+  await mouse.up();
+  const first = card.page().locator('zonata-card-editor .rooms li').first();
+  if (!(await first.textContent()).includes('Arbeitszimmer')) throw new Error('Ziehen wirkt nicht');
+}
+
+async function showRooms(card) {
+  await card.page().locator('zonata-card-editor .rooms').scrollIntoViewIfNeeded();
 }
 
 /** Zwei Favoriten anhaken, den zweiten nach oben schieben. */
@@ -359,6 +429,7 @@ mkdirSync(target, { recursive: true });
 // Eigener freier Port, damit eine offene Vorschau nicht stört.
 const server = await createServer({ server: { port: 0, strictPort: false }, logLevel: 'error' });
 const problems = [];
+let texts = 0;
 let browser;
 
 async function capture(origin, scene) {
@@ -401,6 +472,9 @@ async function capture(origin, scene) {
   if (overflow > 0) problems.push(`${scene.name}: ${overflow} px zu breit`);
   // Fenster liegen über der Karte, dafür braucht es ein Bild der ganzen Seite.
   await (scene.page ? page : card).screenshot({ path: `${target}${scene.name}.png` });
+  const audit = await auditTexts(page, 'zonata-card, zonata-card-editor');
+  texts += audit.count;
+  problems.push(...audit.problems.map((entry) => `${scene.name}: ${entry}`));
   await page.close();
 }
 
@@ -419,5 +493,7 @@ try {
   await browser?.close();
   await server.close();
 }
-console.log(problems.join('\n') || `${scenes.length} Bilder, keine Auffälligkeiten.`);
+console.log(
+  problems.join('\n') || `${scenes.length} Bilder, ${texts} Texte gemessen, keine Auffälligkeiten.`,
+);
 process.exit(problems.length ? 1 : 0);

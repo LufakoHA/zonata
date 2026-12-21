@@ -40,7 +40,7 @@ Stand: Auftrag 6, flachere volle Ansicht, Einzelregler am Gruppenregler und graf
 - **Wenig Höhe:** Zuerst wird das Cover kleiner, bis 96 px. Reicht das nicht, rückt es als Vorschaubild (150, 96 oder 56 px) neben den Titel und die Abstände werden enger. So bleiben Name, Titel, Fortschritt, Knöpfe und Lautstärke ab etwa 430 px Kartenhöhe ohne Scrollen sichtbar.
 - **Beispiele:** Bei Radio steht der Sender als kleine Marke unter dem Titel. Läuft nichts, steht dort „Es läuft nichts“.
 - **Einstellungen:** Farben, siehe unten.
-- **Aufbau:** `src/data/media.ts` liest die Attribute des Koordinators, `src/views/player.ts` zeichnet, `src/views/fit.ts` wählt bei wenig Höhe die enge Form. Siehe [ADR 0005](adr/0005-flache-volle-ansicht.md). Der Schein ist das weichgezeichnete Cover.
+- **Aufbau:** `src/data/media.ts` liest die Attribute des Koordinators, `src/views/player.ts` zeichnet, `src/views/fit.ts` wählt bei wenig Höhe die enge Form. Siehe [ADR 0005](adr/0005-flache-volle-ansicht.md). Der Schein ist das weichgezeichnete Cover; ohne Cover gibt es keinen.
 - **Rechte und Grenzen:** nur lesend. Musikdienste wie Spotify nennt Home Assistant meist nicht, daher fehlt diese Angabe.
 - **Fehlerbilder:** Statt des Covers ein Notensymbol: Es gibt kein Cover, oder es lässt sich nicht laden.
 
@@ -291,7 +291,7 @@ Die Farben kommen aus dem HA-Theme, `colors` geht vor. Eigene Werte setzt man im
 | `zonata-raised` | `secondary-background-color`, `#1f1f24` | gewählter Raum, Marken |
 | `zonata-border` | `divider-color`, `#2e2e36` | Rahmen und Trennlinien |
 | `zonata-text` | `primary-text-color`, `#ffffff` | Text |
-| `zonata-text-muted` | `secondary-text-color`, `#9494a0` | Nebentext |
+| `zonata-text-muted` | `secondary-text-color`, `#9494a0`, zu 35 % mit der Textfarbe gemischt | Nebentext; die Mischung hält den Kontrast über 4,5 : 1, ein eigener Wert gilt unverändert |
 | `zonata-accent` | `primary-color`, `#e2c07d` | Laufanzeige, Auswahl, Fokus |
 | `zonata-glow-opacity` | `0.42` | Stärke des Scheins, `0` schaltet ihn aus |
 | `zonata-radius` | `16px` | Eckenradius, das Cover nutzt den doppelten Wert |
@@ -365,5 +365,5 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 | `npm run check` | alle Prüfungen außer Gitleaks |
 | `npm run check:secrets` | Gitleaks über alle Commits |
 | `npm run deploy:test` | Karte bauen und in die Test-Instanz ausrollen |
-| `npm run screenshots` | Bilder nach `screenshots/`, mit `-- b-` nur die eines Pakets |
+| `npm run screenshots` | Bilder nach `screenshots/`, mit `-- b-` nur die eines Pakets; misst dabei Textkontrast und abgeschnittene Texte |
 | `npm run check:layout` | prüft in Chrome Kartenhöhe, Ansichten, Fenster, Einzelregler und Schnellzugriff |

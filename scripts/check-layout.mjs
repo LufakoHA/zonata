@@ -341,7 +341,12 @@ async function quickStyles(browser, origin) {
       const row = await card.locator('.swipe').evaluate((element) => ({
         overflow: element.scrollWidth - element.clientWidth,
         end: element.hasAttribute('data-fade-end'),
+        // Zentriert läge der Anfang links außerhalb und wäre auch mit Wischen nicht zu erreichen.
+        start:
+          element.firstElementChild.getBoundingClientRect().left -
+          element.getBoundingClientRect().left,
       }));
+      expectTrue(`${query}: erste Kachel um ${row.start} px verschoben`, Math.abs(row.start) < 1);
       expectTrue(`${query}: Reihe wischt nicht`, row.overflow > 0 && row.end);
     } else if (layout === 'full') {
       expectTrue(

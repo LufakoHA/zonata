@@ -36,7 +36,7 @@ export function volumeView(options: VolumeOptions): TemplateResult | typeof noth
   if (!first) return nothing;
   const className = compact ? 'volume compact-volume' : 'volume';
   if (rooms.length === 1) {
-    return html`<div class=${className}>
+    return html`<div class=${`${className} single`}>
       ${roomVolumeView(first, t('volume'), t, actions, compact)}
     </div>`;
   }
