@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import { readMedia } from '../data/media';
+import { missingTitle, readMedia } from '../data/media';
 import { groupName, type RoomGroup } from '../data/rooms';
 import type { Translate } from '../localize';
 import type { HomeAssistant } from '../types';
@@ -44,8 +44,7 @@ export function playerView({
   const count = group.members.length;
   const status = [t(`state_${group.state}`), count === 1 ? group.coordinator.model : undefined];
   const onPlayer = tab === 'player';
-  const title =
-    media.title ?? t(group.state === 'unavailable' ? 'state_unavailable' : 'nothing_playing');
+  const title = media.title ?? t(missingTitle(group.state));
   return html`<section class="player" aria-label=${t('now_playing')} ?inert=${covered}>
     <header class="player-head">
       <div class="head-text">

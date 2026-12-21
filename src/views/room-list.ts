@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import { readMedia } from '../data/media';
+import { missingTitle, readMedia } from '../data/media';
 import { groupName, type RoomGroup } from '../data/rooms';
 import type { Translate } from '../localize';
 import type { HomeAssistant } from '../types';
@@ -35,7 +35,7 @@ function roomView(
       ? t('speakers', { count: group.members.length })
       : group.coordinator.model;
   // Ist der Lautsprecher nicht erreichbar, ist unbekannt, ob etwas läuft.
-  const fallback = group.state === 'unavailable' ? nothing : t('nothing_playing');
+  const fallback = group.state === 'unavailable' ? nothing : t(missingTitle(group.state));
   const nowPlaying = [media.title, media.artist].filter(Boolean).join(' · ') || fallback;
   return html`<button
     type="button"

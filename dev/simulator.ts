@@ -45,6 +45,10 @@ export class Simulator {
     setInterval(() => this.playOn(), 1000);
   }
 
+  setDark(darkMode: boolean): void {
+    this.update({ ...this.hass, themes: { darkMode } });
+  }
+
   setLanguage(language: string): void {
     this.update({ ...this.hass, language, locale: { language } });
   }

@@ -10,6 +10,7 @@ export const de: Record<TextKey, string> = {
   grouped: '{count} Räume gruppiert',
   now_playing: 'Aktuelle Wiedergabe',
   nothing_playing: 'Es läuft nichts',
+  no_title: 'Kein Titel gemeldet',
   no_players:
     'Keine Sonos-Lautsprecher gefunden. Richte die Sonos-Integration ein oder wähle Lautsprecher aus.',
   play: 'Wiedergabe',

@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import { readMedia } from '../data/media';
+import { missingTitle, readMedia } from '../data/media';
 import type { Playback } from '../data/playback';
 import { groupName, type RoomGroup } from '../data/rooms';
 import type { Translate } from '../localize';
@@ -50,8 +50,7 @@ export interface CompactOptions {
 export function compactView(options: CompactOptions): TemplateResult {
   const { mode, hass, group, t, cover, playback, elapsed, controls, open } = options;
   const media = readMedia(hass, group.coordinator.entityId);
-  const title =
-    media.title ?? t(group.state === 'unavailable' ? 'state_unavailable' : 'nothing_playing');
+  const title = media.title ?? t(missingTitle(group.state));
   const mini = mode === 'mini';
   const action = (
     className: string,

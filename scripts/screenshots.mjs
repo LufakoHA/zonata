@@ -307,6 +307,8 @@ const SCENES = [
   { name: 'n-leerlauf', query: 'width=800&theme=dark&scenario=idle' },
   { name: 'n-leerlauf-handy-hell', query: 'width=390&theme=light&scenario=idle' },
   { name: 'n-leerlauf-mini', query: 'width=390&theme=dark&layout=mini&scenario=idle' },
+  { name: 'n-ohne-titel', query: 'width=800&theme=light&scenario=untitled' },
+  { name: 'n-ohne-titel-handy', query: 'width=390&theme=dark&scenario=untitled' },
   { name: 'n-ohne-eq', query: 'width=800&theme=dark&scenario=no_eq' },
   { name: 'n-ohne-eq-handy-hell', query: 'width=390&theme=light&scenario=no_eq' },
   { name: 'n-leerlauf-schmal', query: 'width=390&theme=light&layout=full&scenario=idle' },

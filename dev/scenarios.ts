@@ -2,7 +2,8 @@ import type { HomeAssistant } from '../src/types';
 import { withState } from './mock-hass';
 
 /** Besondere Lagen für die Vorschau und die Prüfung der Leer- und Fehlerzustände. */
-export type Scenario = 'normal' | 'offline' | 'idle' | 'foreign' | 'no_eq' | 'dissolve';
+export type Scenario =
+  'normal' | 'offline' | 'idle' | 'untitled' | 'foreign' | 'no_eq' | 'dissolve';
 
 const players = (hass: HomeAssistant) =>
   Object.keys(hass.entities ?? {}).filter(
@@ -28,6 +29,13 @@ export function applyScenario(hass: HomeAssistant, scenario: string): HomeAssist
                 'shuffle',
                 'repeat',
               ]),
+        hass,
+      );
+    // Spielt, meldet aber keinen Titel, wie manche Player bei fremden Quellen.
+    case 'untitled':
+      return ['media_player.wohnzimmer', 'media_player.kueche'].reduce(
+        (now, id) =>
+          bare(now, id, 'playing', ['volume_level', 'supported_features', 'group_members']),
         hass,
       );
     // „Bad“ gehört zu einer anderen Integration.

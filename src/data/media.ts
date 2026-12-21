@@ -28,3 +28,9 @@ export function readMedia(hass: HomeAssistant, entityId: string): MediaInfo {
   };
   return Object.fromEntries(Object.entries(entries).filter(([, value]) => value !== undefined));
 }
+
+/** Text anstelle eines Titels. Spielt der Raum trotzdem, meldet nur niemand den Titel. */
+export function missingTitle(state: string): 'state_unavailable' | 'no_title' | 'nothing_playing' {
+  if (state === 'unavailable') return 'state_unavailable';
+  return state === 'playing' ? 'no_title' : 'nothing_playing';
+}

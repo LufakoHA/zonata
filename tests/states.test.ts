@@ -168,3 +168,30 @@ describe('Die Gruppe zerfällt', () => {
     expect(expanded.find<HTMLDialogElement>('dialog.expanded')!.open).toBe(true);
   });
 });
+
+describe('Spielt ohne gemeldeten Titel', () => {
+  it.each([
+    ['full', '.track h3'],
+    ['medium', '.compact-track h3'],
+    ['mini', '.compact-track h3'],
+  ] as const)('sagt in der Ansicht „%s“ nicht „Es läuft nichts“', async (layout, title) => {
+    const view = await mount('untitled', { layout, entities: [LIVING, KITCHEN] });
+    expect(view.text(title)).toBe('Kein Titel gemeldet');
+  });
+
+  it('gilt auch in der Raumliste; ein leerer Raum bleibt bei „Es läuft nichts“', async () => {
+    const view = await mount('untitled', { entities: [LIVING, ROAM] });
+    const rows = view.all('.room').map((room) => room.querySelector('.line')?.textContent);
+    expect(rows).toEqual(['Kein Titel gemeldet', 'Es läuft nichts']);
+  });
+});
+
+describe('Helles Theme', () => {
+  it('nutzt den kräftigeren Akzent und folgt dem Umschalten', async () => {
+    const view = await mountCard({ ...createMockHass(), themes: { darkMode: false } });
+    expect(view.find('ha-card')!.classList.contains('light')).toBe(true);
+    view.card.hass = { ...view.card.hass!, themes: { darkMode: true } };
+    await view.card.updateComplete;
+    expect(view.find('ha-card')!.classList.contains('light')).toBe(false);
+  });
+});

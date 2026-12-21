@@ -76,6 +76,8 @@ interface GridOptions {
 type View = 'full' | CompactMode;
 type Dialog = 'group' | 'sound' | 'sleep' | 'rooms';
 
+const lightClass = (hass: HomeAssistant) => (hass.themes?.darkMode === false ? 'light' : '');
+
 /** Was jede Ansicht zum Zeichnen braucht, einmal je Durchlauf berechnet. */
 interface ViewContext {
   hass: HomeAssistant;
@@ -255,7 +257,8 @@ export class ZonataCard extends LitElement {
       before.entities !== now.entities ||
       before.devices !== now.devices ||
       before.locale !== now.locale ||
-      before.language !== now.language
+      before.language !== now.language ||
+      before.themes?.darkMode !== now.themes?.darkMode
     ) {
       return true;
     }
@@ -426,7 +429,11 @@ export class ZonataCard extends LitElement {
     };
     const mode = this._mode();
     if (mode !== 'full') return this._renderCompact(view, mode);
-    return html`<ha-card style=${this._heightStyle()} @scroll=${scrollListener}>
+    return html`<ha-card
+      class=${lightClass(hass)}
+      style=${this._heightStyle()}
+      @scroll=${scrollListener}
+    >
       ${toastView(this._dialog ? undefined : this._toast.toast)} ${this._fullLayout(view)}
       ${this._subDialog(view)}
     </ha-card>`;
@@ -439,7 +446,7 @@ export class ZonataCard extends LitElement {
     const quick = this._config?.quick_access_style ?? 'grid';
     const toast = this._toast.toast;
     return html`<ha-card
-      class="compact-card"
+      class=${`compact-card ${lightClass(hass)}`}
       style=${this._heightStyle()}
       @scroll=${scrollListener}
     >

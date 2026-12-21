@@ -31,6 +31,14 @@ export const styles = css`
     height: 100%;
   }
 
+  /* Helle Themes: Die Akzentfarbe ist auf Weiß oft zu blass für Balken und Regler (unter 3 : 1). */
+  ha-card.light {
+    --_accent: var(
+      --zonata-accent,
+      color-mix(in srgb, var(--primary-color, #e2c07d) 75%, var(--_text))
+    );
+  }
+
   * {
     box-sizing: border-box;
   }

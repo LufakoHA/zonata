@@ -3,7 +3,7 @@
 // mittlere und die Mini-Ansicht am Handy, das Fenster der vollen Ansicht, die einzeilige
 // Kopfzeile und alle Varianten des Schnellzugriffs (ADR 0004).
 // Nutzt das installierte Chrome. Aufruf: npm run check:layout
-/* global location */
+/* global getComputedStyle, location */
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 import { checkSections } from './check-sections.mjs';
@@ -460,6 +460,42 @@ async function mediumHeights(browser, origin) {
   await page.close();
 }
 
+/** Helles Theme: Laufbalken und Regler heben sich mit mindestens 3 : 1 vom Untergrund ab. */
+async function lightAccent(browser, origin) {
+  for (const query of ['width=1280', 'width=390']) {
+    const { page, card } = await open(browser, origin, `theme=light&${query}`);
+    const ratios = await card.evaluate((element) => {
+      const root = element.shadowRoot;
+      const context = document.createElement('canvas').getContext('2d');
+      const luminance = (color) => {
+        context.fillStyle = color;
+        context.fillRect(0, 0, 1, 1);
+        const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((value) => {
+          const part = value / 255;
+          return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const probe = document.createElement('i');
+      root.querySelector('ha-card').append(probe);
+      const read = (value) => {
+        probe.style.color = value;
+        return luminance(getComputedStyle(probe).color);
+      };
+      const bars = root.querySelector('.bars.playing');
+      const accent = bars ? luminance(getComputedStyle(bars).color) : read('var(--_accent)');
+      return ['var(--_surface)', 'var(--_raised)'].map(
+        (back) => (read(back) + 0.05) / (accent + 0.05),
+      );
+    });
+    expectTrue(
+      `${query}, hell: Akzent nur ${ratios.map((ratio) => ratio.toFixed(2)).join(' und ')} : 1`,
+      ratios.every((ratio) => ratio >= 3),
+    );
+    await page.close();
+  }
+}
+
 /**
  * Lauftext: Nur zu lange Namen laufen, einmal durch und wieder von vorn, ohne beim Neuzeichnen von
  * vorn zu beginnen. Abgeschaltet oder bei „weniger Bewegung“ stehen sie still.
@@ -591,6 +627,7 @@ try {
       mediumHeights,
       popovers,
       marquees,
+      lightAccent,
       previewSettings,
     ].map((check) => () => check(browser, origin)),
     ...SECTIONS.map(
@@ -598,7 +635,7 @@ try {
         () =>
           checkSections(open, browser, origin, layout, section, extra, expectTrue),
     ),
-  ].filter((_, index) => !only || index >= WIDTHS.length * 5 + 9);
+  ].filter((_, index) => !only || index >= WIDTHS.length * 5 + 10);
   await Promise.all(
     Array.from({ length: 4 }, async () => {
       while (tasks.length) await tasks.shift()();

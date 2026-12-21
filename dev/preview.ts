@@ -95,6 +95,7 @@ function apply(): void {
   stage.style.width = `${width + 32}px`;
   stage.style.height = rows ? `${rows * 64 - 8 + 32}px` : '';
   document.documentElement.dataset['theme'] = String(data.get('theme'));
+  simulator.setDark(data.get('theme') !== 'light');
   simulator.setLanguage(String(data.get('lang')));
   simulator.mode = data.get('services') as ServiceMode;
   simulator.favorites = data.get('favorites') as FavoritesMode;

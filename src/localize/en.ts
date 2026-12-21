@@ -8,6 +8,7 @@ export const en = {
   grouped: '{count} rooms grouped',
   now_playing: 'Now playing',
   nothing_playing: 'Nothing is playing',
+  no_title: 'No title reported',
   no_players: 'No Sonos speakers found. Set up the Sonos integration or select speakers.',
   play: 'Play',
   pause: 'Pause',
