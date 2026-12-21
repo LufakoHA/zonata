@@ -115,16 +115,24 @@ function apply(): void {
   });
 }
 
+/** Safari erlaubt nur 100 Änderungen der Adresse in 10 Sekunden, daher gesammelt. */
+let saving: ReturnType<typeof setTimeout> | undefined;
+
 form.addEventListener('change', (event) => {
   // Die Auswahl steht in der Adresse, damit sie ein Neuladen übersteht.
   const query = new URLSearchParams(
     [...new FormData(form)].map(([key, value]) => [key, String(value)]),
   );
-  history.replaceState(null, '', `?${query}`);
+  const save = () => history.replaceState(null, '', `?${query}`);
+  clearTimeout(saving);
   // Favoriten lädt die Karte einmal, die Lage gilt ab dem Start: Beides braucht ein Neuladen.
-  if (['favorites', 'scenario'].includes((event.target as HTMLSelectElement).name))
+  if (['favorites', 'scenario'].includes((event.target as HTMLSelectElement).name)) {
+    save();
     location.reload();
-  else apply();
+  } else {
+    saving = setTimeout(save, 200);
+    apply();
+  }
 });
 apply();
 if (new FormData(form).get('scenario') === 'dissolve') {

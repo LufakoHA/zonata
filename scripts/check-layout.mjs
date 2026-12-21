@@ -2,10 +2,10 @@
 // (wenige, viele, keine), mit offener Raumliste und mit fester oder begrenzter Höhe. Dazu die
 // mittlere und die Mini-Ansicht am Handy, das Fenster der vollen Ansicht, die einzeilige
 // Kopfzeile und alle Varianten des Schnellzugriffs (ADR 0004).
-// Nutzt das installierte Chrome. Aufruf: npm run check:layout
+// Aufruf: npm run check:layout (Chrome) oder npm run check:layout -- webkit (Technik von Safari)
 /* global getComputedStyle, location */
-import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
+import { ENGINE, launch } from './browser.mjs';
 import { checkSections } from './check-sections.mjs';
 
 const WIDTHS = [1280, 800, 390];
@@ -250,6 +250,17 @@ async function popovers(browser, origin) {
     const dialog = card.locator('dialog.expanded');
     if (inWindow) {
       await card.locator('.expand-button').click();
+      const first = () =>
+        card.evaluate((element) => {
+          const { tagName, className } = element.shadowRoot.activeElement ?? {};
+          return `${tagName}.${className}`;
+        });
+      expectTrue(
+        `${label}: Fenster ohne Fokus (${await first()})`,
+        (await first()) === 'DIALOG.expanded',
+      );
+      await page.keyboard.press(ENGINE === 'webkit' ? 'Alt+Tab' : 'Tab');
+      expectTrue(`${label}: Tab führt zu ${await first()}`, (await first()).startsWith('BUTTON'));
       await essentials(`${query} (Fenster)`, dialog);
       await spacing(`${query} (Fenster)`, dialog);
     }
@@ -601,43 +612,45 @@ let browser;
 try {
   await server.listen();
   const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
-  browser = await chromium.launch({ channel: 'chrome' });
+  browser = await launch();
   // Jede Prüfung nutzt eine eigene Seite, deshalb dürfen sie nebeneinander laufen.
-  const tasks = [
-    ...WIDTHS.flatMap((width) => [
-      ...['normal', 'many', 'empty'].map(
-        (favorites) => () => tabSwitch(browser, origin, width, favorites),
-      ),
+  // Die langen Reihen kommen zuerst, sonst wartet am Ende alles auf eine davon.
+  const tasks = SECTIONS.map(
+    ([layout, section, extra]) =>
       () =>
-        configured(browser, origin, width, 'fixed', (query, value) =>
-          expectClose(`${query}: feste Höhe`, value, 480),
+        checkSections(open, browser, origin, layout, section, extra, expectTrue),
+  );
+  if (!only)
+    tasks.push(
+      ...WIDTHS.flatMap((width) => [
+        ...['normal', 'many', 'empty'].map(
+          (favorites) => () => tabSwitch(browser, origin, width, favorites),
         ),
-      () =>
-        configured(browser, origin, width, 'max', (query, value) => {
-          checks += 1;
-          if (value > 560.5) problems.push(`${query}: ${value} px, höchstens 560 px erlaubt`);
-        }),
-    ]),
-    ...[
-      compactLayouts,
-      quickStyles,
-      fixedHeights,
-      flat,
-      tablets,
-      mediumHeights,
-      popovers,
-      marquees,
-      lightAccent,
-      previewSettings,
-    ].map((check) => () => check(browser, origin)),
-    ...SECTIONS.map(
-      ([layout, section, extra]) =>
         () =>
-          checkSections(open, browser, origin, layout, section, extra, expectTrue),
-    ),
-  ].filter((_, index) => !only || index >= WIDTHS.length * 5 + 10);
+          configured(browser, origin, width, 'fixed', (query, value) =>
+            expectClose(`${query}: feste Höhe`, value, 480),
+          ),
+        () =>
+          configured(browser, origin, width, 'max', (query, value) => {
+            checks += 1;
+            if (value > 560.5) problems.push(`${query}: ${value} px, höchstens 560 px erlaubt`);
+          }),
+      ]),
+      ...[
+        compactLayouts,
+        quickStyles,
+        fixedHeights,
+        flat,
+        tablets,
+        mediumHeights,
+        popovers,
+        marquees,
+        lightAccent,
+        previewSettings,
+      ].map((check) => () => check(browser, origin)),
+    );
   await Promise.all(
-    Array.from({ length: 4 }, async () => {
+    Array.from({ length: 8 }, async () => {
       while (tasks.length) await tasks.shift()();
     }),
   );
@@ -647,6 +660,6 @@ try {
 }
 console.log(
   problems.join('\n') ||
-    `${checks} Prüfungen bestanden: Kartenhöhe, Ansichten, Fenster und Schnellzugriff.`,
+    `${checks} Prüfungen in ${ENGINE} bestanden: Kartenhöhe, Ansichten, Fenster und Schnellzugriff.`,
 );
 process.exit(problems.length ? 1 : 0);

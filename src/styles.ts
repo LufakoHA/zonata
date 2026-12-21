@@ -109,6 +109,11 @@ export const styles = css`
     height: 20px;
   }
 
+  /* Das Fenster hat beim Öffnen den Fokus, mit Tab geht es zum ersten Knopf weiter. */
+  dialog {
+    outline: none;
+  }
+
   button:focus-visible {
     outline: 2px solid var(--_accent);
     outline-offset: 2px;

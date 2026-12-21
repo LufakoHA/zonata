@@ -90,6 +90,20 @@ describe('Einzelregler der Gruppe', () => {
     expect(dialog.open).toBe(true);
   });
 
+  it('bleiben offen, wenn Safari dem Fenster statt dem Pfeil den Fokus gibt', async () => {
+    const view = await open({ layout: 'mini' });
+    const popover = view.find('.volume-popover')!;
+    const leave = (relatedTarget: Element) =>
+      popover.dispatchEvent(new FocusEvent('focusout', { relatedTarget }));
+    leave(popover.parentElement!);
+    await view.card.updateComplete;
+    expect(view.find('.volume-popover')).not.toBeNull();
+    // Auf ein Element daneben, etwa mit Tab: Dann schließt es.
+    leave(view.find('.play')!);
+    await view.card.updateComplete;
+    expect(view.find('.volume-popover')).toBeNull();
+  });
+
   it('schließen, wenn die Gruppe aufgelöst oder ein anderer Raum gewählt wird', async () => {
     const view = await open();
     await view.change(LIVING, { attributes: { group_members: [LIVING] } });

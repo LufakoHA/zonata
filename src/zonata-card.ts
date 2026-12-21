@@ -76,6 +76,15 @@ interface GridOptions {
 type View = 'full' | CompactMode;
 type Dialog = 'group' | 'sound' | 'sleep' | 'rooms';
 
+/**
+ * Das Fenster bekommt selbst den ersten Fokus. Sonst umrahmt Safari auch nach einem Tippen den
+ * ersten Knopf, und ein Bildschirmleser nennt den Knopf statt des Titels.
+ */
+const openDialog = (dialog: HTMLDialogElement) => {
+  dialog.showModal();
+  dialog.focus({ preventScroll: true });
+};
+
 const lightClass = (hass: HomeAssistant) => (hass.themes?.darkMode === false ? 'light' : '');
 
 /** Was jede Ansicht zum Zeichnen braucht, einmal je Durchlauf berechnet. */
@@ -338,7 +347,7 @@ export class ZonataCard extends LitElement {
     // Zuerst das Fenster der vollen Ansicht, damit ein Fenster daraus darüber liegt.
     const expanded = root.querySelector<HTMLDialogElement>('dialog.expanded');
     if (this._expanded && expanded && !expanded.open && this.isConnected) {
-      expanded.showModal();
+      openDialog(expanded);
       this._lockPage(true);
     }
     if (!this._expanded) {
@@ -347,7 +356,7 @@ export class ZonataCard extends LitElement {
       this._lockPage(false);
     }
     const dialog = root.querySelector<HTMLDialogElement>('dialog.sub');
-    if (this._dialog && dialog && !dialog.open && this.isConnected) dialog.showModal();
+    if (this._dialog && dialog && !dialog.open && this.isConnected) openDialog(dialog);
     if (!this._dialog && dialog?.open) dialog.close();
     this._watch([...root.querySelectorAll<HTMLElement>('.layout, .compact')]);
     this._fit();
@@ -491,6 +500,7 @@ export class ZonataCard extends LitElement {
       ${this._subDialog(view)}
       <dialog
         class="expanded"
+        tabindex="-1"
         aria-label=${t('expanded')}
         @pointerdown=${onBackdropDown}
         @click=${onBackdropClick}
@@ -623,6 +633,7 @@ export class ZonataCard extends LitElement {
     const { hass, selected, candidates, t } = view;
     return html`<dialog
       class="sub"
+      tabindex="-1"
       aria-labelledby="dialog-title"
       @pointerdown=${onBackdropDown}
       @click=${onBackdropClick}

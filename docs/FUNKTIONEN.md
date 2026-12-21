@@ -386,5 +386,6 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 | `npm run check` | alle Prüfungen außer Gitleaks |
 | `npm run check:secrets` | Gitleaks über alle Commits |
 | `npm run deploy:test` | Karte bauen und in die Test-Instanz ausrollen |
-| `npm run screenshots` | Bilder nach `screenshots/`, mit `-- b-` nur die eines Pakets; misst dabei Textkontrast und abgeschnittene Texte |
-| `npm run check:layout` | prüft in Chrome Kartenhöhe, Ansichten, Fenster, Einzelregler, Schnellzugriff und alle Größen im Abschnitte-Layout; `-- sections` prüft nur diese Größen |
+| `npm run screenshots` | Bilder nach `screenshots/`, mit `-- b-` nur die eines Pakets; misst dabei Textkontrast und abgeschnittene Texte. Mit `-- webkit` in der Technik von Safari, nach `screenshots/webkit/` |
+| `npm run check:layout` | prüft in Chrome Kartenhöhe, Ansichten, Fenster, Einzelregler, Schnellzugriff und alle Größen im Abschnitte-Layout; `-- sections` prüft nur diese Größen, `-- webkit` prüft alles in der Technik von Safari |
+| `npx playwright-core install webkit` | lädt WebKit, die Technik von Safari, einmalig für die beiden Prüfungen mit `-- webkit` |

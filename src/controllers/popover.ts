@@ -153,6 +153,9 @@ export class PopoverController implements ReactiveController {
     const next = event.relatedTarget;
     if (!(next instanceof Node) || this._shown?.contains(next)) return;
     if (next instanceof Element && next.matches(this._button)) return;
+    // Safari gibt einem angeklickten Knopf keinen Fokus, sondern dem Fenster darum. Ohne diese
+    // Zeile schlösse der Knopf das Popover schon beim Drücken und öffnete es beim Loslassen neu.
+    if (next.contains(this._shown ?? null)) return;
     this.close();
   };
 }

@@ -1,4 +1,4 @@
-// Misst in Chrome, wie gut Text lesbar ist: Schriftfarbe gegen die Bildpunkte, die wirklich
+// Misst im Browser, wie gut Text lesbar ist: Schriftfarbe gegen die Bildpunkte, die wirklich
 // dahinter liegen, also samt Verlauf, Schein und Cover. Dazu abgeschnittene Texte.
 /* global DOMRect, getComputedStyle, Image, innerHeight, innerWidth */
 

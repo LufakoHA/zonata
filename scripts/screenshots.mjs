@@ -1,13 +1,16 @@
 // Fotografiert die Karte in der Vorschau und prüft dabei: keine Konsolenfehler, keine Anfragen an
-// fremde Adressen, kein waagerechter Überlauf, Text gut lesbar und nicht abgeschnitten. Nutzt das installierte Chrome.
-// Aufruf: npm run screenshots [-- Namensanfang] (Bilder landen in screenshots/)
+// fremde Adressen, kein waagerechter Überlauf, Text gut lesbar und nicht abgeschnitten.
+// Aufruf: npm run screenshots [-- webkit] [Namensanfang]. Bilder landen in screenshots/, mit
+// „webkit“ (Technik von Safari) in screenshots/webkit/.
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
+import { ENGINE, launch } from './browser.mjs';
 import { auditTexts } from './audit.mjs';
 
-const target = fileURLToPath(new URL('../screenshots/', import.meta.url));
+const target = fileURLToPath(
+  new URL(ENGINE === 'webkit' ? '../screenshots/webkit/' : '../screenshots/', import.meta.url),
+);
 
 const room = (name) => (card) => card.locator('.room', { hasText: name }).click();
 const button = (name) => (card) => card.getByRole('button', { name, exact: true }).click();
@@ -462,7 +465,7 @@ async function openList(card) {
   await card.locator('.toggle').click();
 }
 
-const only = process.argv[2] ?? '';
+const only = process.argv.slice(2).find((argument) => argument !== 'webkit') ?? '';
 const scenes = SCENES.filter((scene) => scene.name.startsWith(only));
 
 mkdirSync(target, { recursive: true });
@@ -521,11 +524,11 @@ async function capture(origin, scene) {
 try {
   await server.listen();
   const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
-  browser = await chromium.launch({ channel: 'chrome' });
+  browser = await launch();
   // Einige Seiten gleichzeitig, sonst dauert ein voller Lauf mehrere Minuten.
   const queue = [...scenes];
   await Promise.all(
-    Array.from({ length: 4 }, async () => {
+    Array.from({ length: 8 }, async () => {
       while (queue.length) await capture(origin, queue.shift());
     }),
   );
@@ -534,6 +537,7 @@ try {
   await server.close();
 }
 console.log(
-  problems.join('\n') || `${scenes.length} Bilder, ${texts} Texte gemessen, keine Auffälligkeiten.`,
+  problems.join('\n') ||
+    `${scenes.length} Bilder in ${ENGINE}, ${texts} Texte gemessen, keine Auffälligkeiten.`,
 );
 process.exit(problems.length ? 1 : 0);

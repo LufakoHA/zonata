@@ -10,7 +10,7 @@ Current state: room list, now-playing view, playback controls, volume (including
 
 ## Development
 
-Requires Node.js 22.12 or newer, Gitleaks and Google Chrome (screenshots only).
+Requires Node.js 22.12 or newer, Gitleaks and Google Chrome (browser checks and screenshots only).
 
 ```sh
 npm ci
@@ -18,6 +18,8 @@ git config core.hooksPath .githooks   # secret and privacy checks before each co
 npm run dev                           # preview at http://127.0.0.1:5190/
 npm run check                         # lint, tests, build, bundle and privacy checks
 npm run screenshots                   # writes to screenshots/
+npm run check:layout                  # sizes and controls in Chrome
+npm run check:layout -- webkit        # the same in WebKit (Safari), also for screenshots
 ```
 
 The preview uses simulated data. It never connects to a Home Assistant instance.
