@@ -157,6 +157,28 @@ async function spacing(query, root) {
   );
 }
 
+/** Breiten, wie sie auf Tablets vorkommen, und der Bereich um jede Umschaltstelle. */
+async function tablets(browser, origin) {
+  const widths = [500, 599, 600, 700, 744, 759, 761, 762, 768, 780, 790, 820, 900, 1000, 1080];
+  await Promise.all(
+    [0, 1].map(async (offset) => {
+      for (const width of widths.filter((_, index) => index % 2 === offset)) {
+        const query = `width=${width}&theme=dark`;
+        const { page, card } = await open(browser, origin, query);
+        const value = await height(card);
+        const medium = (await card.locator('.compact.medium').count()) === 1;
+        if (process.env.VERBOSE)
+          console.log(`${width} px: ${medium ? 'mittel' : 'voll'}, ${value} px`);
+        expectTrue(`${query}: falsche Ansicht`, medium === width < 600);
+        expectTrue(`${query}: ${value} px hoch`, value <= (medium ? 400 : 600));
+        if (!medium) await essentials(query, card);
+        await spacing(query, card);
+        await page.close();
+      }
+    }),
+  );
+}
+
 /** Feste Höhen, die Klein-Handys und Raster vorgeben. */
 async function fixedHeights(browser, origin) {
   for (const [width, value] of [
@@ -434,7 +456,7 @@ try {
           if (value > 560.5) problems.push(`${query}: ${value} px, höchstens 560 px erlaubt`);
         }),
     ]),
-    ...[compactLayouts, quickStyles, fixedHeights, flat, popovers, previewSettings].map(
+    ...[compactLayouts, quickStyles, fixedHeights, flat, tablets, popovers, previewSettings].map(
       (check) => () => check(browser, origin),
     ),
   ];

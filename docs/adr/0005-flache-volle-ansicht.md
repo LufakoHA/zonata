@@ -8,7 +8,7 @@ Bei 800 px Breite war die volle Ansicht rund 1150 px hoch, und bei fester Höhe 
 
 ## Entscheidung
 
-- **Zweispaltig ab 460 px Platz für die Wiedergabe.** Gemessen wird der Bereich neben der Raumliste, nicht die Karte (eigener Container `player`). Rechts vom Cover brauchen fünf Knöpfe mit je 44 px Klickfläche etwa 235 px, dazu 150 px Cover und die Abstände. Telefone im Hochformat bleiben darunter und damit einspaltig.
+- **Zweispaltig ab 460 px Platz für die Wiedergabe.** Gemessen wird der Bereich neben der Raumliste, nicht die Karte (eigener Container `player`). Die Abfrage im Stil steht auf 420 px, weil Container-Abfragen den Innenabstand nicht mitzählen; mit 460 px war die Karte zwischen 762 und 785 px Breite versehentlich einspaltig und über 840 px hoch. Rechts vom Cover brauchen fünf Knöpfe mit je 44 px Klickfläche etwa 235 px, dazu 150 px Cover und die Abstände. Telefone im Hochformat bleiben darunter und damit einspaltig.
 - **Raumliste links erst ab 760 px** (vorher 720 px), damit daneben immer Platz für zwei Spalten ist.
 - **Mindesthöhe 560 px neben der Raumliste**, damit dort etwa fünf Räume Platz haben. Eine begrenzte Höhe geht vor.
 - **Das Cover gibt bei wenig Höhe zuerst nach.** Bis 96 px schrumpft es allein über CSS (Flexbox), auch im Fenster und bei `max_height`. Passt die Bedienung dann noch nicht, setzt `src/views/fit.ts` das Attribut `data-tight`: Vorschaubild neben dem Titel (150, 96 oder 56 px), engere Abstände. Gemessen wird immer in der normalen Form, damit die Karte nicht in der engen hängen bleibt.

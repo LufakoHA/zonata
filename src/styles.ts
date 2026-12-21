@@ -1760,8 +1760,8 @@ export const styles = css`
     }
   }
 
-  /* Ab 460 px neben der Raumliste: Cover links, Titel und Bedienung rechts. */
-  @container player (min-width: 460px) {
+  /* Ab 460 px Platz (420 px ohne Innenabstand): Cover links, Titel und Bedienung rechts. */
+  @container player (min-width: 420px) {
     .now {
       display: grid;
       flex-shrink: 0;
