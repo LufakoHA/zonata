@@ -28,6 +28,10 @@ export function findSonosPlayers(hass: HomeAssistant): string[] {
     .sort((a, b) => roomName(hass, a).localeCompare(roomName(hass, b)));
 }
 
+export function isSonos(hass: HomeAssistant, entityId: string): boolean {
+  return hass.entities?.[entityId]?.platform === 'sonos';
+}
+
 /**
  * Vorbelegung einer neuen Karte: die Sonos-Player, sonst erreichbare andere Player, damit die
  * Kartenauswahl auch ohne Sonos etwas zeigt.

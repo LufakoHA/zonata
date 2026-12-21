@@ -4,6 +4,7 @@ import type { CardConfig } from '../src/types';
 import type { ZonataCardEditor } from '../src/editor/editor';
 import './mock-form';
 import { createMockHass } from './mock-hass';
+import { applyScenario } from './scenarios';
 import { readSettings } from './settings';
 import { Simulator, type FavoritesMode, type ServiceMode } from './simulator';
 
@@ -54,7 +55,7 @@ for (const [name, value] of readSettings(location.search)) {
 
 // Pfade wie /mock-art/… liefert der Vorschauserver selbst aus, nicht ein Home Assistant.
 const initial = {
-  ...createMockHass(),
+  ...applyScenario(createMockHass(), String(new FormData(form).get('scenario'))),
   hassUrl: (path = '') => new URL(path, location.origin).href,
 };
 const editor = document.createElement('zonata-card-editor') as ZonataCardEditor;
@@ -104,8 +105,16 @@ form.addEventListener('change', (event) => {
     [...new FormData(form)].map(([key, value]) => [key, String(value)]),
   );
   history.replaceState(null, '', `?${query}`);
-  // Favoriten lädt die Karte einmal. Eine andere Antwort zeigt sich erst nach dem Neuladen.
-  if ((event.target as HTMLSelectElement).name === 'favorites') location.reload();
+  // Favoriten lädt die Karte einmal, die Lage gilt ab dem Start: Beides braucht ein Neuladen.
+  if (['favorites', 'scenario'].includes((event.target as HTMLSelectElement).name))
+    location.reload();
   else apply();
 });
 apply();
+if (new FormData(form).get('scenario') === 'dissolve') {
+  setTimeout(
+    () =>
+      void card.hass?.callService('media_player', 'unjoin', {}, { entity_id: config.entities[1]! }),
+    8000,
+  );
+}

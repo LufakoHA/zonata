@@ -1632,6 +1632,38 @@ export const styles = css`
     margin-top: 6px;
   }
 
+  /* Zu wenig Höhe (fit.ts): erst ohne Favoriten, dann kleiner. Die Bedienung bleibt sichtbar. */
+  [data-fit] .medium-favorites {
+    display: none;
+  }
+
+  .medium[data-fit='tight'] {
+    padding-top: 4px;
+  }
+
+  .medium[data-fit='tight'] .compact-body {
+    gap: 0;
+    padding-block: 0 2px;
+  }
+
+  .medium[data-fit='tight'] .compact-cover {
+    width: 48px;
+    height: 48px;
+  }
+
+  .medium[data-fit='tight'] .compact-track .muted {
+    display: none;
+  }
+
+  .medium[data-fit='tight'] .round.play {
+    width: 44px;
+    height: 44px;
+  }
+
+  .medium[data-fit='tight'] .volume {
+    margin-top: 0;
+  }
+
   .compact .favorite-grid.swipe.small > li {
     flex-basis: 64px;
   }

@@ -20,6 +20,7 @@ import {
   findSonosPlayers,
   groupMemberIds,
   groupName,
+  isSonos,
   selectGroup,
   suggestPlayers,
   type RoomGroup,
@@ -50,7 +51,7 @@ import { playerView } from './views/player';
 import { roomListView } from './views/room-list';
 import { sleepView } from './views/sleep';
 import { soundView } from './views/sound';
-import { fitHeight } from './views/fit';
+import { fitCompact, fitHeight } from './views/fit';
 import { scrollListener, updateFades } from './views/scroll-fade';
 import { toastView } from './views/toast';
 import { volumeView, type VolumeActions } from './views/volume';
@@ -157,8 +158,8 @@ export class ZonataCard extends LitElement {
   private _forced = false;
   private _tick?: ReturnType<typeof setTimeout> | undefined;
   private _resize?: ResizeObserver;
-  /** Beobachtete volle Ansicht, in der Karte oder im Fenster. */
-  private _layoutElement?: Element | undefined;
+  /** Beobachtete Ansichten: die volle (in der Karte oder im Fenster) und die kompakte. */
+  private _watched: Element[] = [];
   private _width = 0;
   private _fitFrame = 0;
   /**
@@ -283,17 +284,18 @@ export class ZonataCard extends LitElement {
     this._resize ??= new ResizeObserver((entries) => {
       for (const { target, contentRect } of entries) {
         if (target === this._probe) this._measure(contentRect.width);
-        else if (contentRect.width > 0) this._narrow = contentRect.width < NARROW;
+        else if (target.matches('.layout') && contentRect.width > 0)
+          this._narrow = contentRect.width < NARROW;
       }
       // Erst im nächsten Bild: Das Anpassen ändert Größen, die der Beobachter selbst meldet.
       cancelAnimationFrame(this._fitFrame);
       this._fitFrame = requestAnimationFrame(() => {
-        fitHeight(this._layoutElement);
+        this._fit();
         updateFades(this.renderRoot);
       });
     });
     this._resize.observe(this._probe);
-    if (this._layoutElement) this._resize.observe(this._layoutElement);
+    for (const element of this._watched) this._resize.observe(element);
   }
 
   override disconnectedCallback(): void {
@@ -324,17 +326,26 @@ export class ZonataCard extends LitElement {
     const dialog = root.querySelector<HTMLDialogElement>('dialog.sub');
     if (this._dialog && dialog && !dialog.open && this.isConnected) dialog.showModal();
     if (!this._dialog && dialog?.open) dialog.close();
-    this._observeLayout(root.querySelector('.layout') ?? undefined);
-    fitHeight(this._layoutElement);
+    this._watch([...root.querySelectorAll('.layout, .compact')]);
+    this._fit();
     updateFades(root);
   }
 
-  /** Die Breite der vollen Ansicht entscheidet, ob die Raumliste darüber klappt. */
-  private _observeLayout(layout: Element | undefined): void {
-    if (layout === this._layoutElement) return;
-    if (this._layoutElement) this._resize?.unobserve(this._layoutElement);
-    if (layout) this._resize?.observe(layout);
-    this._layoutElement = layout;
+  /**
+   * Die Breite der vollen Ansicht entscheidet, ob die Raumliste darüber klappt, die Höhe beider
+   * Ansichten, wie viel hineinpasst.
+   */
+  private _watch(elements: Element[]): void {
+    for (const old of this._watched) if (!elements.includes(old)) this._resize?.unobserve(old);
+    for (const next of elements) if (!this._watched.includes(next)) this._resize?.observe(next);
+    this._watched = elements;
+  }
+
+  private _fit(): void {
+    for (const element of this._watched) {
+      if (element.matches('.layout')) fitHeight(element);
+      else fitCompact(element);
+    }
   }
 
   protected override render(): TemplateResult {
@@ -417,7 +428,10 @@ export class ZonataCard extends LitElement {
           compact: true,
         }),
         favorites:
-          mode === 'medium' && quick !== 'off' && this._config?.show_quick_access !== false
+          mode === 'medium' &&
+          quick !== 'off' &&
+          this._config?.show_quick_access !== false &&
+          isSonos(hass, selected.coordinator.entityId)
             ? mediumFavoritesView(view.favorites, quick === 'row', this._config?.quick_access_count)
             : nothing,
         open: {
@@ -457,7 +471,9 @@ export class ZonataCard extends LitElement {
     const { hass, t, groups, selected, title, active, playback, elapsed, volumes } = view;
     const toggleText = t(this._listOpen ? 'hide_rooms' : 'show_rooms');
     const quick = this._config?.quick_access_style ?? 'grid';
-    const favoritesTab = this._config?.show_favorites !== false;
+    // Sonos-Favoriten spielt der Koordinator. Ist er kein Sonos-Player, entfallen sie.
+    const sonos = isSonos(hass, selected.coordinator.entityId);
+    const favoritesTab = sonos && this._config?.show_favorites !== false;
     const tab = favoritesTab ? this._tab : 'player';
     const sidebar = html`<aside
       class="sidebar"
@@ -519,7 +535,7 @@ export class ZonataCard extends LitElement {
         tab,
         tabs: favoritesTab ? tabsView(tab, t, (next) => this._showTab(next)) : nothing,
         quick:
-          quick === 'off' || !this._config?.show_quick_access
+          !sonos || quick === 'off' || !this._config?.show_quick_access
             ? nothing
             : quickFavoritesView(
                 view.favorites,
@@ -754,12 +770,14 @@ export class ZonataCard extends LitElement {
     };
   }
 
-  /** Die Favoriten gelten für alle Räume. Geladen wird über den gewählten oder einen erreichbaren. */
+  /** Die Favoriten gelten für alle Sonos-Räume. Geladen wird über den gewählten oder einen erreichbaren. */
   private _browsePlayer(hass: HomeAssistant): string | undefined {
     const groups = buildGroups(hass, this._playerIds(hass), this._roomOptions);
     const selected = selectGroup(groups, this._selected);
-    return [selected, ...groups].find((group) => group && group.state !== 'unavailable')
-      ?.coordinator.entityId;
+    return [selected, ...groups].find(
+      (group) =>
+        group && group.state !== 'unavailable' && isSonos(hass, group.coordinator.entityId),
+    )?.coordinator.entityId;
   }
 
   private _showTab(tab: Tab): void {
@@ -814,7 +832,8 @@ export class ZonataCard extends LitElement {
     const coordinator = group.coordinator.entityId;
     return (
       this._config?.show_sleep_timer !== false &&
-      this.hass?.entities?.[coordinator]?.platform === 'sonos' &&
+      this.hass !== undefined &&
+      isSonos(this.hass, coordinator) &&
       group.state !== 'unavailable'
     );
   }

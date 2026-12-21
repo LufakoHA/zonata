@@ -402,6 +402,39 @@ async function compactLayouts(browser, origin) {
   await page.close();
 }
 
+/**
+ * Mittlere Ansicht bei wenig Höhe: Die Bedienung bleibt ohne Scrollen sichtbar. Die Favoriten
+ * stehen entweder ganz da oder gar nicht, und kommen bei mehr Höhe zurück.
+ */
+async function mediumHeights(browser, origin) {
+  const { page, card } = await open(browser, origin, 'width=390&theme=dark&layout=medium');
+  for (const px of [420, 390, 376, 340, 312, 280, 240, 420]) {
+    await page.evaluate((height) => {
+      const element = document.querySelector('zonata-card');
+      element.setConfig({ ...element._config, height });
+    }, px);
+    await page.waitForTimeout(120);
+    const found = await card.evaluate((element) => {
+      const root = element.shadowRoot;
+      const body = root.querySelector('.compact-body');
+      const edge = body.getBoundingClientRect().bottom + 1;
+      const row = root.querySelector('.medium-favorites').getBoundingClientRect();
+      return {
+        cut: ['.compact-track h3', '.progress', '.transport', '.volume'].filter(
+          (selector) => root.querySelector(selector).getBoundingClientRect().bottom > edge,
+        ),
+        scroll: body.scrollHeight - body.clientHeight,
+        favorites: row.height > 0,
+      };
+    });
+    const query = `mittel, ${px} px hoch`;
+    expectTrue(`${query}: abgeschnitten ${found.cut.join(', ')}`, !found.cut.length);
+    expectTrue(`${query}: ${found.scroll} px zu scrollen`, found.scroll <= 1);
+    expectTrue(`${query}: Favoriten falsch`, found.favorites === px >= 390);
+  }
+  await page.close();
+}
+
 /** Fenster der vollen Ansicht: höchstens Displayhöhe, scrollt innen, Seite bleibt stehen. */
 async function expanded(query, page, card) {
   await page.evaluate(() => {
@@ -464,9 +497,16 @@ try {
           if (value > 560.5) problems.push(`${query}: ${value} px, höchstens 560 px erlaubt`);
         }),
     ]),
-    ...[compactLayouts, quickStyles, fixedHeights, flat, tablets, popovers, previewSettings].map(
-      (check) => () => check(browser, origin),
-    ),
+    ...[
+      compactLayouts,
+      quickStyles,
+      fixedHeights,
+      flat,
+      tablets,
+      mediumHeights,
+      popovers,
+      previewSettings,
+    ].map((check) => () => check(browser, origin)),
   ];
   await Promise.all(
     Array.from({ length: 4 }, async () => {
