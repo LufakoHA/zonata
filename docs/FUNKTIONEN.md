@@ -424,20 +424,25 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 ## Test-Instanz
 
 - **Wozu:** Die Karte in der eigenen Home-Assistant-Test-Instanz ausprobieren (Editor, Themes, Sections), ohne von Hand zu kopieren. Der echte Home Assistant bleibt unberührt.
-- **Aufruf:** im Projektordner `npm run deploy:test` (in PowerShell bei gesperrter Skriptausführung `npm.cmd run deploy:test`).
+- **Aufruf:** im Projektordner `npm run deploy:test` (in PowerShell bei gesperrter Skriptausführung `npm.cmd run deploy:test`). Ist Zonata auf der Test-Instanz über den Marketplace installiert: `npm.cmd run deploy:test -- --switch` stellt nach Rückfrage auf die manuelle Ressource um.
 - **Ablauf:**
   1. `.env` lesen und prüfen (`HA_TEST_URL`, `HA_TEST_TOKEN`).
   2. Per WebSocket an der Test-Instanz anmelden. Ist dort die Sonos-Integration eingerichtet, ist es nicht die Test-Instanz: Abbruch ohne Änderung.
   3. Prüfen, ob die Samba-Freigabe `\\<Host aus HA_TEST_URL>\config` erreichbar ist.
-  4. Bauen wie mit `npm run build` (Typen, Bundle-Prüfung).
-  5. `dist/zonata-card.js` nach `config/www/` kopieren; fehlt `www`, wird es angelegt.
-  6. Die Dashboard-Ressource `/local/zonata-card.js?v=…` um eins hochzählen oder mit `?v=1` anlegen.
-- **Beispiele:** Ausgabe bei Erfolg: „Anmelden an der Test-Instanz …“, „Bauen …“, „zonata-card.js nach config/www kopiert.“, „Ressource aktualisiert: /local/zonata-card.js?v=5“, „Fertig. Im Browser die Seite neu laden (Strg+F5).“
+  4. Ressourcen lesen. Gibt es einen Zonata-Eintrag außer `/local/zonata-card.js` (Marketplace oder HACS, etwa `/local/community/zonata/zonata-card.js` oder `/hacsfiles/zonata/zonata-card.js`), bricht das Skript ab und ändert nichts, denn daneben lüde die Karte doppelt. Mit `-- --switch` zeigt es den Eintrag und fragt in der Konsole nach; nur nach „ja“ geht es weiter. Ohne Konsole (nicht interaktiv) stellt es nie um.
+  5. Bauen wie mit `npm run build` (Typen, Bundle-Prüfung).
+  6. `dist/zonata-card.js` nach `config/www/` kopieren; fehlt `www`, wird es angelegt.
+  7. Nur nach „ja“ bei `--switch`: den Marketplace-Eintrag unter den Ressourcen löschen.
+  8. Die Dashboard-Ressource `/local/zonata-card.js?v=…` um eins hochzählen oder mit `?v=1` anlegen.
+  9. Zum Schluss an den Rückweg erinnern: Einstellungen > Marketplace > Zonata > Redownload, danach die Ressource `/local/zonata-card.js` und die Datei `config/www/zonata-card.js` entfernen.
+- **Beispiele:** Ausgabe bei Erfolg: „Anmelden an der Test-Instanz …“, „Bauen …“, „zonata-card.js nach config/www kopiert.“, „Ressource aktualisiert: /local/zonata-card.js?v=5“, „Fertig. Im Browser die Seite neu laden (Strg+F5).“ und der Rückweg zum Marketplace. Neben dem Marketplace: „Abbruch: Zonata ist auf der Test-Instanz über den Marketplace installiert (/local/community/zonata/…). … Es wurde nichts verändert. Zum Umstellen …: npm.cmd run deploy:test -- --switch“.
 - **Einstellungen:** `.env` im Projektordner (Vorlage `.env.example`): `HA_TEST_URL` (nur Protokoll, Host und Port, etwa `http://ha-test.example`; neue Installationen nutzen seit 2026.8 Port 80, ältere `:8123`) und `HA_TEST_TOKEN` (langlebiges Token eines Administratorkontos der Test-Instanz). Voraussetzungen: Samba-Add-on auf der Test-Instanz, Freigabe einmal im Explorer geöffnet und angemeldet (Windows merkt sich die Anmeldung), Dashboards im UI-Modus (Standard). Zeitgrenze je Schritt 60 Sekunden, weil die Test-Instanz langsam ist.
 - **Aufbau:** `scripts/deploy-test.mjs` (Aufruf), `scripts/deploy-lib.mjs` (Ablauf), Tests mit nachgestelltem WebSocket und Dateisystem in `tests/deploy.test.ts`. Kein zusätzliches Paket: Node bringt WebSocket mit.
-- **Rechte und Grenzen:** schreibend, nur auf der Test-Instanz: eine Datei in `config/www/` und die Ressource der Karte. Spricht nur die Adresse aus `.env` an. Adresse und Token erscheinen in keiner Ausgabe; der Token steht nur in der Anmeldenachricht, nie in einer Adresse. Das Samba-Passwort kennt das Skript nicht, es nutzt die Anmeldung von Windows.
+- **Rechte und Grenzen:** schreibend, nur auf der Test-Instanz: eine Datei in `config/www/` und die Ressource der Karte; einen Marketplace-Eintrag löscht es nur mit `--switch` und nach „ja“ in der Konsole. Spricht nur die Adresse aus `.env` an. Adresse und Token erscheinen in keiner Ausgabe; der Token steht nur in der Anmeldenachricht, nie in einer Adresse. Das Samba-Passwort kennt das Skript nicht, es nutzt die Anmeldung von Windows.
 - **Fehlerbilder:**
   - „.env fehlt …“: `.env.example` nach `.env` kopieren und ausfüllen.
+  - „Abbruch: Zonata ist … über den Marketplace installiert“: Entweder beim Marketplace bleiben (nichts tun) oder mit `npm.cmd run deploy:test -- --switch` umstellen.
+  - „Umstellen geht nur mit Rückfrage in einer Konsole“: Der Befehl lief ohne Konsole, etwa aus einem anderen Programm. In PowerShell direkt starten.
   - „Die Samba-Freigabe „config“ der Test-Instanz ist nicht erreichbar …“: Samba-Add-on starten und `\\<Host>\config` einmal im Explorer öffnen.
   - „Anmeldung abgelehnt …“: Token ungültig oder abgelaufen; neues Token anlegen.
   - „Keine Verbindung zur Test-Instanz …“ oder „antwortet nicht“: VM aus, Adresse oder Port in `.env` falsch (neue Installationen können auf Port 80 laufen) oder Instanz überlastet.
@@ -484,7 +489,8 @@ Die Oberfläche ist bei deutscher HA-Sprache deutsch, sonst englisch.
 | `npm run check:secrets` | Gitleaks über alle Commits |
 | `npm run check:history` | private Angaben in jeder Fassung jeder Datei aller Commits und Zweige, dazu Nachrichten, Autor- und Committer-Adressen; dazu Dateien, die nur lokal bleiben (`.env`, `.private-words`, `CLAUDE.md`, `docs/KONZEPT.md`, `referenz/`, `screenshots/`); `-- main` prüft nur den Verlauf von `main`; Pflicht vor jedem Push |
 | `npm run images` | Bilder der README aus der Vorschau nach `docs/images/` (Englisch, ohne Bedienleiste); danach `npm run check:privacy` und die Bilder ansehen |
-| `npm run deploy:test` | Karte bauen und in die Test-Instanz ausrollen |
+| `npm run deploy:test` | Karte bauen und in die Test-Instanz ausrollen; bricht neben einer Marketplace-Installation ab |
+| `npm run deploy:test -- --switch` | wie oben, stellt nach Rückfrage („ja“) vom Marketplace auf die manuelle Ressource um |
 | `npm run screenshots` | Bilder nach `screenshots/`, mit `-- b-` nur die eines Pakets; misst dabei Textkontrast und abgeschnittene Texte. Mit `-- webkit` in der Technik von Safari, nach `screenshots/webkit/` |
 | `npm run check:layout` | prüft in Chrome Kartenhöhe, Ansichten, Fenster, Einzelregler, Schnellzugriff und alle Größen im Abschnitte-Layout; `-- sections` prüft nur diese Größen, `-- tiles` nur Kachelbilder in allen Formaten, `-- header` nur Popover unter der Kopfzeile, `-- webkit` prüft alles in der Technik von Safari |
 | `npx playwright-core install webkit` | lädt WebKit, die Technik von Safari, einmalig für die beiden Prüfungen mit `-- webkit` |

@@ -37,6 +37,16 @@ export declare function readSettings(env: Record<string, string | undefined>): D
 export declare function redact(text: unknown, settings?: Partial<DeploySettings>): string;
 export declare function findResource(resources: Resource[]): Resource | undefined;
 export declare function nextResourceUrl(current?: string): string;
+export declare function findStoreResources(resources: Resource[]): Resource[];
+export declare const WAY_BACK: string;
+export declare function checkStore(
+  session: Session,
+  options: {
+    switchStore: boolean;
+    confirm?: ((question: string) => Promise<string>) | undefined;
+    log: (line: string) => void;
+  },
+): Promise<Resource[]>;
 export declare function openSession(
   settings: DeploySettings,
   options: { WebSocket: WebSocketLike; timeoutMs?: number },
@@ -59,4 +69,13 @@ export declare function deploy(options: {
   WebSocket: WebSocketLike;
   log: (line: string) => void;
   timeoutMs?: number;
-}): Promise<{ action: 'updated' | 'created'; url: string; createdWww: boolean }>;
+  /** `--switch`: einen Marketplace-Eintrag nach Rückfrage durch die manuelle Ressource ersetzen. */
+  switchStore?: boolean;
+  /** Rückfrage in der Konsole; fehlt sie (nicht interaktiv), wird nie umgestellt. */
+  confirm?: ((question: string) => Promise<string>) | undefined;
+}): Promise<{
+  action: 'updated' | 'created';
+  url: string;
+  createdWww: boolean;
+  removed: string[];
+}>;

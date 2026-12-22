@@ -77,6 +77,23 @@ export function findResource(resources) {
   return resources.find((resource) => new URL(resource.url, 'http://x').pathname === RESOURCE_PATH);
 }
 
+/**
+ * Zonata-Einträge außer der manuellen Ressource: eine Installation über den Marketplace oder HACS
+ * (etwa `/local/community/zonata/zonata-card.js?v=…` oder `/hacsfiles/zonata/zonata-card.js`).
+ * Daneben lüde die Karte doppelt.
+ */
+export function findStoreResources(resources) {
+  return resources.filter((resource) => {
+    const path = new URL(resource.url, 'http://x').pathname;
+    return path.endsWith(`/${BUNDLE_NAME}`) && path !== RESOURCE_PATH;
+  });
+}
+
+/** Rückweg von der manuellen Installation zum Marketplace. */
+export const WAY_BACK =
+  'Rückweg zum Marketplace: Einstellungen > Marketplace > Zonata > Redownload, danach unter ' +
+  `Dashboards > Ressourcen ${RESOURCE_PATH} und die Datei config/www/${BUNDLE_NAME} entfernen.`;
+
 /** Nächste Adresse der Ressource: `?v=` um eins höher, sonst 1. */
 export function nextResourceUrl(current) {
   const version = current ? Number(new URL(current, 'http://x').searchParams.get('v')) : 0;
@@ -226,20 +243,71 @@ export function copyBundle(settings, source, fs) {
 }
 
 /**
- * Ablauf: Einstellungen prüfen, anmelden und Test-Instanz bestätigen, Freigabe prüfen, bauen,
- * kopieren, Ressource hochzählen. Bricht beim ersten Fehler ab.
+ * Prüft vor jeder Änderung, ob Zonata über den Marketplace installiert ist. Ohne `switchStore`
+ * bricht es dann ab. Mit `switchStore` fragt es über `confirm` nach; ohne Konsole (`confirm`
+ * fehlt) wird nie umgestellt. Liefert die Einträge, die nach dem Kopieren entfernt werden.
  */
-export async function deploy({ env, fs, build, source, WebSocket, log, timeoutMs = TIMEOUT_MS }) {
+export async function checkStore(session, { switchStore, confirm, log }) {
+  const resources = await session.call({ type: 'lovelace/resources' });
+  const store = findStoreResources(Array.isArray(resources) ? resources : []);
+  if (!store.length) {
+    if (switchStore) log('Kein Marketplace-Eintrag für Zonata, nichts umzustellen.');
+    return [];
+  }
+  const urls = store.map((resource) => resource.url).join(', ');
+  if (!switchStore) {
+    throw new DeployError(
+      `Abbruch: Zonata ist auf der Test-Instanz über den Marketplace installiert (${urls}). ` +
+        'Daneben lüde die Karte doppelt. Es wurde nichts verändert. Zum Umstellen auf die ' +
+        'manuelle Ressource: npm.cmd run deploy:test -- --switch',
+    );
+  }
+  if (!confirm) {
+    throw new DeployError(
+      'Abbruch: Umstellen geht nur mit Rückfrage in einer Konsole. Es wurde nichts verändert.',
+    );
+  }
+  log(`Marketplace-Eintrag: ${urls}`);
+  const answer = await confirm(
+    `Diesen Eintrag löschen und stattdessen ${RESOURCE_PATH} anlegen? Zum Bestätigen „ja“ eingeben: `,
+  );
+  if (String(answer).trim().toLowerCase() !== 'ja') {
+    throw new DeployError('Abbruch auf Wunsch. Es wurde nichts verändert.');
+  }
+  return store;
+}
+
+/**
+ * Ablauf: Einstellungen prüfen, anmelden und Test-Instanz bestätigen, Marketplace-Eintrag prüfen,
+ * Freigabe prüfen, bauen, kopieren, Marketplace-Eintrag (nur nach „ja“) entfernen, Ressource
+ * hochzählen. Bricht beim ersten Fehler ab.
+ */
+export async function deploy({
+  env,
+  fs,
+  build,
+  source,
+  WebSocket,
+  log,
+  timeoutMs = TIMEOUT_MS,
+  switchStore = false,
+  confirm,
+}) {
   const settings = readSettings(env);
   log('Anmelden an der Test-Instanz …');
   const session = await openSession(settings, { WebSocket, timeoutMs });
   try {
     await assertTestInstance(session);
     assertShare(settings, fs);
+    const store = await checkStore(session, { switchStore, confirm, log });
     log('Bauen …');
     await build();
     const { createdWww } = copyBundle(settings, source, fs);
     log(`${BUNDLE_NAME} nach config/www kopiert.`);
+    for (const resource of store) {
+      await session.call({ type: 'lovelace/resources/delete', resource_id: resource.id });
+      log(`Marketplace-Eintrag entfernt: ${resource.url}`);
+    }
     const { action, url } = await syncResource(session);
     log(action === 'created' ? `Ressource angelegt: ${url}` : `Ressource aktualisiert: ${url}`);
     if (createdWww) {
@@ -249,7 +317,8 @@ export async function deploy({ env, fs, build, source, WebSocket, log, timeoutMs
       );
     }
     log('Fertig. Im Browser die Seite neu laden (Strg+F5).');
-    return { action, url, createdWww };
+    log(WAY_BACK);
+    return { action, url, createdWww, removed: store.map((resource) => resource.url) };
   } finally {
     session.close();
   }

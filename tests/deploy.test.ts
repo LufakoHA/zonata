@@ -3,12 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   deploy,
   DeployError,
+  findStoreResources,
   nextResourceUrl,
   parseEnv,
   readSettings,
   redact,
   type DeployFs,
   type Resource,
+  WAY_BACK,
 } from '../scripts/deploy-lib.mjs';
 
 /** Beispielwerte; keine echte Adresse und kein echter Token. */
@@ -89,6 +91,9 @@ function fakeSocket(server: Server) {
         const resource = server.resources.find((entry) => entry.id === message['resource_id']);
         if (resource) resource.url = String(message['url']);
       }
+      if (message.type === 'lovelace/resources/delete') {
+        server.resources = server.resources.filter((entry) => entry.id !== message['resource_id']);
+      }
       if (message.type === 'lovelace/resources/create') {
         server.resources.push({ id: 'neu', url: String(message['url']), type: 'module' });
       }
@@ -116,7 +121,13 @@ function fakeFs(paths: string[] = [SHARE, WWW]) {
 
 async function run(
   server: Server,
-  options: { paths?: string[]; env?: Record<string, string>; build?: () => void } = {},
+  options: {
+    paths?: string[];
+    env?: Record<string, string>;
+    build?: () => void;
+    switchStore?: boolean;
+    confirm?: (question: string) => Promise<string>;
+  } = {},
 ) {
   const files = fakeFs(options.paths);
   const lines: string[] = [];
@@ -132,6 +143,8 @@ async function run(
       WebSocket: fakeSocket(server),
       log: (line) => lines.push(line),
       timeoutMs: 200,
+      switchStore: options.switchStore ?? false,
+      confirm: options.confirm,
     });
   } catch (caught) {
     error = caught;
@@ -209,6 +222,7 @@ describe('Ausrollen in die Test-Instanz', () => {
       action: 'updated',
       url: '/local/zonata-card.js?v=5',
       createdWww: false,
+      removed: [],
     });
   });
 
@@ -298,5 +312,86 @@ describe('Ausrollen in die Test-Instanz', () => {
     const done = await run(server, { env: { HA_TEST_TOKEN: TOKEN } });
     expect(done.output).toContain('HA_TEST_URL fehlt');
     expect(server.sent).toEqual([]);
+  });
+});
+
+describe('Schutz vor doppeltem Laden neben dem Marketplace', () => {
+  const STORE = '/hacsfiles/zonata/zonata-card.js?hacstag=1234';
+  const store = () => [
+    { id: 'andere', url: '/local/andere-karte.js?v=3' },
+    { id: 'markt', url: STORE },
+  ];
+
+  it('erkennt nur Zonata-Einträge außerhalb von /local/', () => {
+    expect(
+      findStoreResources([
+        { id: '1', url: '/local/zonata-card.js?v=2' },
+        { id: '2', url: STORE },
+        { id: '3', url: '/hacsfiles/andere/andere-card.js' },
+        // So legt der Marketplace von Home Assistant 2026.12 die Ressource an.
+        { id: '4', url: '/local/community/zonata/zonata-card.js?v=1506340787-v1.0.1' },
+      ]).map((resource) => resource.id),
+    ).toEqual(['2', '4']);
+  });
+
+  it('nur Marketplace: bricht ab, ohne zu bauen, zu kopieren oder Ressourcen zu ändern', async () => {
+    const server = fakeServer({ resources: store() });
+    const done = await run(server);
+    expect(done.error).toBeInstanceOf(DeployError);
+    expect(done.output).toContain('über den Marketplace installiert');
+    expect(done.output).toContain('--switch');
+    expect(done.build).not.toHaveBeenCalled();
+    expect(done.copied).toEqual([]);
+    expect(server.resources).toEqual(store());
+    expect(server.sent.map((message) => message.type)).not.toContain('lovelace/resources/delete');
+  });
+
+  it('nur manuell: zählt wie bisher hoch und erinnert an den Rückweg', async () => {
+    const server = fakeServer({ resources: [{ id: 'b', url: '/local/zonata-card.js?v=4' }] });
+    const done = await run(server);
+    expect(done.error).toBeUndefined();
+    expect(server.resources[0]!.url).toBe('/local/zonata-card.js?v=5');
+    expect(done.lines.at(-1)).toBe(WAY_BACK);
+    expect(WAY_BACK).toContain('Redownload');
+  });
+
+  it('keine Ressource: legt /local/zonata-card.js an', async () => {
+    const server = fakeServer();
+    const done = await run(server, { switchStore: true });
+    expect(done.error).toBeUndefined();
+    expect(done.output).toContain('nichts umzustellen');
+    expect(server.resources.map((resource) => resource.url)).toEqual(['/local/zonata-card.js?v=1']);
+  });
+
+  it('--switch ohne Konsole: stellt nie um', async () => {
+    const server = fakeServer({ resources: store() });
+    const done = await run(server, { switchStore: true });
+    expect(done.output).toContain('nur mit Rückfrage in einer Konsole');
+    expect(done.build).not.toHaveBeenCalled();
+    expect(server.resources).toEqual(store());
+  });
+
+  it('--switch mit anderer Antwort als „ja“: ändert nichts', async () => {
+    const server = fakeServer({ resources: store() });
+    const confirm = vi.fn(() => Promise.resolve('j'));
+    const done = await run(server, { switchStore: true, confirm });
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(done.output).toContain('Abbruch auf Wunsch');
+    expect(done.copied).toEqual([]);
+    expect(server.resources).toEqual(store());
+  });
+
+  it('--switch mit „ja“: zeigt den Eintrag, ersetzt ihn durch die manuelle Ressource', async () => {
+    const server = fakeServer({ resources: store() });
+    const done = await run(server, { switchStore: true, confirm: () => Promise.resolve(' Ja ') });
+    expect(done.error).toBeUndefined();
+    expect(done.output).toContain(`Marketplace-Eintrag: ${STORE}`);
+    expect(done.copied).toHaveLength(1);
+    expect(server.resources.map((resource) => resource.url)).toEqual([
+      '/local/andere-karte.js?v=3',
+      '/local/zonata-card.js?v=1',
+    ]);
+    expect(done.result?.removed).toEqual([STORE]);
+    expect(done.lines.at(-1)).toBe(WAY_BACK);
   });
 });

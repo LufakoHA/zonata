@@ -2,8 +2,11 @@
 // Samba-Freigabe \\<Host aus HA_TEST_URL>\config\www und zählt ?v= der Lovelace-Ressource hoch
 // (legt sie an, falls sie fehlt). Adresse und Token stehen nur in der ignorierten .env und werden
 // nie ausgegeben. Aufruf: npm run deploy:test (siehe docs/FUNKTIONEN.md, „Test-Instanz“).
+// Ist Zonata dort über den Marketplace installiert, bricht es ab; `-- --switch` stellt nach
+// Rückfrage in der Konsole auf die manuelle Ressource um.
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
+import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { deploy, DeployError, parseEnv, readSettings, redact } from './deploy-lib.mjs';
 
@@ -35,8 +38,21 @@ function build() {
   if (result.status !== 0) throw new DeployError('Bauen fehlgeschlagen, nichts ausgerollt.');
 }
 
+/** Rückfrage nur in einer echten Konsole; sonst fehlt sie, und es wird nie umgestellt. */
+const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY);
+async function confirm(question) {
+  const prompt = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    return await prompt.question(question);
+  } finally {
+    prompt.close();
+  }
+}
+
 try {
   await deploy({
+    switchStore: process.argv.includes('--switch'),
+    confirm: interactive ? confirm : undefined,
     env,
     fs,
     build,
